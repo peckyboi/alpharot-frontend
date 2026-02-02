@@ -28,3 +28,6 @@ dist-ssr
 .env.production
 secret.json
 
+# Claude Code settings
+.claude/
+
