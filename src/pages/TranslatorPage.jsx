@@ -1,0 +1,10 @@
+export default function TranslatorPage() {
+    return (
+        <main className="flex-1 overflow-y-auto p-8">
+            <h1 className="text-2xl font-bold mb-1">Translator</h1>
+            <p className="text-text-muted text-sm">
+                Translation tools will appear here.
+            </p>
+        </main>
+    );
+}
