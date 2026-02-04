@@ -147,7 +147,7 @@ export default function UserProfilePage(){
                         </div>
 
                         {/* 2. User statistics */}
-                        <div className="flex w-full justify-between text-sm mt-6 mb-6 text-gray-400">
+                        <div className="flex w-full gap-5 text-sm mt-6 mb-6 text-gray-400">
                             <span><strong className="text-white">67</strong> Brainrot categories </span>
                             <span><strong className="text-white">68</strong> Brainrot Terms </span>
                             <span><strong className="text-white">69%</strong> Gen Alpha </span>
