@@ -1,5 +1,6 @@
 import { useState } from "react";
 import GoogleButton from "./GoogleButton";
+import { signUpWithEmail } from "../services/authService";
 
 const passwordRules = [
     { label: "At least 8 characters", test: (pw) => pw.length >= 8 },
@@ -14,10 +15,11 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const allRulesPass = passwordRules.every((r) => r.test(password));
 
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
         e.preventDefault();
         setError("");
 
@@ -31,15 +33,53 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
             return;
         }
 
-        // TODO: real sign up logic
-        onSignUp();
+        setLoading(true);
+
+        try {
+            const { user, backendUser } = await signUpWithEmail(email, password);
+            console.log("Sign up successful:", user, backendUser);
+            onSignUp(user, backendUser);
+        } catch (error) {
+            console.error("Sign up error:", error);
+
+            if (error.code === "auth/email-already-in-use") {
+                setError("An account with this email already exists.");
+            } else if (error.code === "auth/invalid-email") {
+                setError("Invalid email address.");
+            } else if (error.code === "auth/weak-password") {
+                setError("Password is too weak. Please use a stronger password.");
+            } else {
+                setError("Sign up failed. Please try again.");
+            }
+        } finally {
+            setLoading(false);
+        }
     }
+
+    const handleGoogleSuccess = (user, backendUser) => {
+        onSignUp(user, backendUser);
+    };
+
+    const handleGoogleError = (error) => {
+        console.error("Google sign in error:", error);
+        if (error.code === "auth/popup-closed-by-user") {
+            setError("Sign-in popup was closed. Please try again.");
+        } else if (error.code === "auth/cancelled-popup-request") {
+            // User closed popup
+        } else {
+            setError("Google sign-in failed. Please try again.");
+        }
+    };
 
     return (
         <div className="bg-dark-card border border-dark-border rounded-lg w-md h-auto p-10 flex flex-col justify-center">
             <h2 className="text-2xl font-bold text-white mb-6 text-center">Sign Up for AlphaRot</h2>
 
-            <GoogleButton label="Continue with Google" />
+            <GoogleButton
+                label="Continue with Google"
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+            />
 
             <div className="flex items-center gap-3 my-3">
                 <div className="flex-1 h-px bg-dark-border" />
@@ -58,7 +98,9 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors"
+                        required
+                        disabled={loading}
+                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
 
@@ -72,7 +114,9 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors"
+                        required
+                        disabled={loading}
+                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                     {password && (
                         <ul className="mt-1 flex flex-col gap-0.5">
@@ -103,7 +147,9 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors"
+                        required
+                        disabled={loading}
+                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                     {confirmPassword && (
                         <p className={`text-xs mt-1 flex items-center gap-1.5 ${
@@ -123,9 +169,10 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
 
                 <button
                     type="submit"
-                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer"
+                    disabled={loading}
+                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    Create Account
+                    {loading ? "Creating Account..." : "Create Account"}
                 </button>
             </form>
 
