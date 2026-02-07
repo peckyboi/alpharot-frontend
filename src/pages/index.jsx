@@ -6,17 +6,19 @@ import LearningPage from "./LearningPage";
 import CompletedPage from "./CompletedPage";
 import TranslatorPage from "./TranslatorPage";
 import AuthPage from "./AuthPage";
+import UserProfile from "./UserProfile"
 
 const pages = {
     "For You": ForYouPage,
     Learning: LearningPage,
     Completed: CompletedPage,
     Translator: TranslatorPage,
+    UserProfile: UserProfile,
 };
 
 export default function IndexPage() {
     const [collapsed, setCollapsed] = useState(false);
-    const [activeNav, setActiveNav] = useState("For You");
+    const [activeNav, setActiveNav] = useState("UserProfile")
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [showLogin, setShowLogin] = useState(false);
 
