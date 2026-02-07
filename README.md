@@ -1,45 +1,99 @@
-**Edit a file, create a new file, and clone from Bitbucket in under 2 minutes**
+# AlphaRot 🧠💀
 
-When you're done, you can delete the content in this README and update the file with details for others getting started with your repository.
+A reverse TikTok-style learning platform for understanding Gen Alpha "brainrot" content. Learn to identify and categorize different types of slop through an engaging, reinforcement-based learning experience.
 
-*We recommend that you open this README in another tab as you perform the tasks below. You can [watch our video](https://youtu.be/0ocf7u76WSo) for a full demo of all the steps in this tutorial. Open the video in a new tab to avoid leaving Bitbucket.*
+## 📖 Overview
 
----
+AlphaRot is an educational app that helps users understand Gen Alpha internet culture and content trends (commonly referred to as "slop" or "brainrot"). Instead of traditional learning methods, users learn through exposure and interactive quizzes embedded in a TikTok-like video feed.
 
-## Edit a file
+## ✨ Key Features
 
-You’ll start by editing this README file to learn how to edit a file in Bitbucket.
+### 🏠 Home Feed
+- **Personalized Video Feed**: Shows videos from all categories the user has already learned
+- **Doomscroll Experience**: TikTok-style infinite scroll interface
+- **Smart Recommendations**: Algorithm-based video suggestions based on user behavior and reactions
+- **Multi-Category Support**: Videos can belong to multiple slop categories
 
-1. Click **Source** on the left side.
-2. Click the README.md link from the list of files.
-3. Click the **Edit** button.
-4. Delete the following text: *Delete this line to make a change to the README from Bitbucket.*
-5. After making your change, click **Commit** and then **Commit** again in the dialog. The commit page will open and you’ll see the change you just made.
-6. Go back to the **Source** page.
+### 📈 Trending
+- Browse all available slop categories
+- Discover new trends and content types
+- View category definitions and examples
 
----
+### 🎓 Learning Mode
+When users select a category from Trending:
 
-## Create a file
+1. **Definition Display**: First shows the definition of the selected category
+2. **Focused Feed**: Temporarily replaces home feed with videos only from that category
+3. **Interactive Quizzes**: After a certain number of scrolls, the feed pauses with quiz questions
+   - Users identify whether a video belongs to the selected category
+   - Reinforcement-based learning through exposure rather than memorization
+   - Helps users understand slop variations beyond cookie-cutter definitions
+4. **Progress Tracking**: 
+   - Progress bar increases with correct answers
+   - Completed categories move to the "Completed" tab
 
-Next, you’ll add a new file to this repository.
+### ✅ Completed Tab
+- View all completed slop categories
+- Revisit category videos with practice quiz questions
+- Reinforce learning through continued exposure
 
-1. Click the **New file** button at the top of the **Source** page.
-2. Give the file a filename of **contributors.txt**.
-3. Enter your name in the empty file space.
-4. Click **Commit** and then **Commit** again in the dialog.
-5. Go back to the **Source** page.
+### 🏆 Achievements (Planned)
+- Sort slop by year
+- Earn badges for completing multiple categories from specific years
+- Track learning milestones
 
-Before you move on, go ahead and explore the repository. You've already seen the **Source** page, but check out the **Commits**, **Branches**, and **Settings** pages.
+### 🎬 Video Management
+- **Categorization**: Videos are uploaded and tagged with slop categories
+- **Multi-Category Support**: Videos can belong to multiple categories simultaneously
+- **Source Attribution**: Video sources and definitions can be scraped from the internet (legality to be verified)
 
----
+### 👮 Moderation System
+- **Contributor Uploads**: Content uploaded by approved contributors
+- **Moderator Review**: Moderators vet content and definitions to ensure:
+  - No random AI-generated slop
+  - Content is part of actual trends
+  - No harmful or inaccurate content
+- **Recategorization**: Moderators can recategorize miscategorized videos
 
-## Clone a repository
+## Tech Stack
 
-Use these steps to clone from SourceTree, our client for using the repository command-line free. Cloning allows you to work on your files locally. If you don't yet have SourceTree, [download and install first](https://www.sourcetreeapp.com/). If you prefer to clone from the command line, see [Clone a repository](https://confluence.atlassian.com/x/4whODQ).
+- **React 19** - UI library
+- **Vite 7** - Build tool and dev server
+- **Tailwind CSS 4** - Utility-first CSS framework
+- **Lucide React** - Icon library
 
-1. You’ll see the clone button under the **Source** heading. Click that button.
-2. Now click **Check out in SourceTree**. You may need to create a SourceTree account or log in.
-3. When you see the **Clone New** dialog in SourceTree, update the destination path and name if you’d like to and then click **Clone**.
-4. Open the directory you just created to see your repository’s files.
 
-Now that you're more familiar with your Bitbucket repository, go ahead and add a new file locally. You can [push your change back to Bitbucket with SourceTree](https://confluence.atlassian.com/x/iqyBMg), or you can [add, commit,](https://confluence.atlassian.com/x/8QhODQ) and [push from the command line](https://confluence.atlassian.com/x/NQ0zDQ).
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+ and npm
+
+### Installation
+
+1. Navigate to the frontend directory (when created)
+```bash
+cd alpharot-frontend
+```
+
+2. Install dependencies
+```bash
+npm install
+```
+
+3. Start the development server
+```bash
+npm run dev
+```
+
+4. Build for production
+```bash
+npm run build
+```
+
+## Available Scripts
+
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build locally
+- `npm run lint` - Run ESLint
