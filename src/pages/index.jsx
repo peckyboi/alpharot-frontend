@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../config/firebase";
+import { logOut } from "../services/authService";
 import Header from "../components/Header";
 import Sidebar from "../components/Sidebar";
 import ForYouPage from "./ForYouPage";
@@ -21,8 +24,54 @@ export default function IndexPage() {
     const [activeNav, setActiveNav] = useState("For You")
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [showLogin, setShowLogin] = useState(false);
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+            setUser(currentUser);
+            setIsLoggedIn(!!currentUser);
+            setLoading(false);
+
+            if (currentUser) {
+                console.log("User is logged in:", currentUser.email);
+            } else {
+                console.log("User is logged out");
+            }
+        });
+
+        return () => unsubscribe();
+    }, []);
+
+    const handleAuth = (firebaseUser, backendUser) => {
+        setUser(firebaseUser);
+        setIsLoggedIn(true);
+        setShowLogin(false);
+        console.log("Authentication successful:", firebaseUser.email, backendUser);
+    };
+
+    const handleLogout = async () => {
+        try {
+            await logOut();
+            setIsLoggedIn(false);
+            setUser(null);
+            setShowLogin(false);
+            setActiveNav("For You");
+            console.log("User logged out successfully");
+        } catch (error) {
+            console.error("Logout error:", error);
+        }
+    };
 
     const ActivePage = pages[activeNav];
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center h-screen bg-dark-bg text-white">
+                <p>Loading...</p>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col h-screen bg-dark-bg text-white overflow-hidden">
@@ -41,21 +90,13 @@ export default function IndexPage() {
                     }}
                     isLoggedIn={isLoggedIn}
                     onLoginClick={() => setShowLogin(true)}
-                    onLogoutClick={() => {
-                        setIsLoggedIn(false);
-                        setShowLogin(false);
-                    }}
+                    onLogoutClick={handleLogout}
                 />
 
                 {showLogin ? (
-                    <AuthPage
-                        onAuth={() => {
-                            setIsLoggedIn(true);
-                            setShowLogin(false);
-                        }}
-                    />
+                    <AuthPage onAuth={handleAuth} />
                 ) : (
-                    <ActivePage />
+                    <ActivePage user={user} />
                 )}
             </div>
         </div>
