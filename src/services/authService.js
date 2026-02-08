@@ -1,0 +1,103 @@
+import {
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signInWithPopup,
+    GoogleAuthProvider,
+    signOut
+} from "firebase/auth";
+import { auth } from "../config/firebase";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
+
+export const signUpWithEmail = async (email, password) => {
+    try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        const idToken = await user.getIdToken();
+
+        const response = await fetch(`${API_URL}/auth/verify`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ idToken }),
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to verify user with backend");
+        }
+
+        const data = await response.json();
+        return { user, backendUser: data.user };
+    } catch (error) {
+        console.error("Sign up error:", error);
+        throw error;
+    }
+};
+
+export const signInWithEmail = async (email, password) => {
+    try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        const idToken = await user.getIdToken();
+
+        const response = await fetch(`${API_URL}/auth/verify`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ idToken }),
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to verify user with backend");
+        }
+
+        const data = await response.json();
+        return { user, backendUser: data.user };
+    } catch (error) {
+        console.error("Sign in error:", error);
+        throw error;
+    }
+};
+
+export const signInWithGoogle = async () => {
+    try {
+        const provider = new GoogleAuthProvider();
+
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        const idToken = await user.getIdToken();
+
+        const response = await fetch(`${API_URL}/auth/verify`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ idToken }),
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to verify user with backend");
+        }
+
+        const data = await response.json();
+        return { user, backendUser: data.user };
+    } catch (error) {
+        console.error("Google sign in error:", error);
+        throw error;
+    }
+};
+
+
+export const logOut = async () => {
+    try {
+        await signOut(auth);
+    } catch (error) {
+        console.error("Sign out error:", error);
+        throw error;
+    }
+};

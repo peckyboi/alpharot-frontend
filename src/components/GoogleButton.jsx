@@ -1,7 +1,26 @@
-export default function GoogleButton({ label }) {
+import { signInWithGoogle } from "../services/authService";
+
+export default function GoogleButton({ label, onSuccess, onError }) {
+
+    const handleGoogleSignIn = async () => {
+        try {
+            const { user, backendUser } = await signInWithGoogle();
+            console.log("Google sign in successful:", user);
+            if (onSuccess) {
+                onSuccess(user, backendUser);
+            }
+        } catch (error) {
+            console.error("Google sign in failed:", error);
+            if (onError) {
+                onError(error);
+            }
+        }
+    };
+
     return (
         <button
             type="button"
+            onClick={handleGoogleSignIn}
             className="flex items-center justify-center gap-3 w-full py-2.5 rounded-full border border-dark-border bg-dark-bg text-sm font-medium text-white hover:bg-dark-hover hover:border-text-muted active:scale-[0.98] transition-all duration-200 ease-out cursor-pointer"
         >
             <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">

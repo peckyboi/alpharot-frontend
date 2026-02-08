@@ -1,15 +1,55 @@
 import { useState } from "react";
 import GoogleButton from "./GoogleButton";
+import { signInWithEmail } from "../services/authService";
 
 export default function LoginCard({ onLogin, onSwitchToSignUp }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
         e.preventDefault();
-        // TODO: real login logic
-        onLogin();
+        setError("");
+        setLoading(true);
+
+        try {
+            const { user, backendUser } = await signInWithEmail(email, password);
+            console.log("Login successful:", user, backendUser);
+            onLogin(user, backendUser);
+        } catch (error) {
+            console.error("Login error:", error);
+
+            if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password") {
+                setError("Invalid email or password.");
+            } else if (error.code === "auth/user-not-found") {
+                setError("No account found with this email.");
+            } else if (error.code === "auth/invalid-email") {
+                setError("Invalid email address.");
+            } else if (error.code === "auth/too-many-requests") {
+                setError("Too many failed attempts. Please try again later.");
+            } else {
+                setError("Login failed. Please try again.");
+            }
+        } finally {
+            setLoading(false);
+        }
     }
+
+    const handleGoogleSuccess = (user, backendUser) => {
+        onLogin(user, backendUser);
+    };
+
+    const handleGoogleError = (error) => {
+        console.error("Google sign in error:", error);
+        if (error.code === "auth/popup-closed-by-user") {
+            setError("Sign-in popup was closed. Please try again.");
+        } else if (error.code === "auth/cancelled-popup-request") {
+            // User closed popup, no error message needed
+        } else {
+            setError("Google sign-in failed. Please try again.");
+        }
+    };
 
     return (
         <div className="bg-dark-card border border-dark-border rounded-lg w-md h-144 p-10 flex flex-col justify-center">
@@ -26,7 +66,9 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors"
+                        required
+                        disabled={loading}
+                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
 
@@ -40,17 +82,36 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors"
+                        required
+                        disabled={loading}
+                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
 
+                {error && (
+                    <p className="text-xs text-red-400">{error}</p>
+                )}
+
                 <button
                     type="submit"
-                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer"
+                    disabled={loading}
+                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    Sign in
+                    {loading ? "Signing in..." : "Sign in"}
                 </button>
             </form>
+
+            <div className="flex items-center gap-3 my-4">
+                <div className="flex-1 h-px bg-dark-border" />
+                <span className="text-sm text-text-muted">or</span>
+                <div className="flex-1 h-px bg-dark-border" />
+            </div>
+
+            <GoogleButton
+                label="Continue with Google"
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+            />
 
             <p className="mt-4 text-sm text-text-muted text-center">
                 Don't have an account?{" "}
