@@ -71,11 +71,18 @@ export default function Sidebar({
 
             <div className="px-2 pb-4">
                 <button
-                    className={`flex w-auto items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-text-muted hover:text-white hover:bg-dark-hover transition-colors cursor-pointer ${
+                    onClick={() => onNavChange("Settings")}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer w-full ${
                         collapsed ? "justify-center" : ""
+                    } ${
+                        activeNav === "Settings" 
+                            ? "bg-dark-hover text-cyan-accent"
+                            : "text-text-secondary hover:bg-dark-hover hover:text-white"
                     }`}
+                    title={collapsed ? "Settings" : undefined}
                 >
-                    <Settings />
+                    <Settings className="w-5 h-5 shrink-0" />
+                    {!collapsed && <span>Settings</span>}
                 </button>
             </div>
         </aside>
