@@ -216,7 +216,7 @@ export default function UserProfilePage(){
                     {/* 6. Achievements */}
                     {activeTab === 'achievements'  &&(
                         <div className="grid grid-cols-4 gap-6 w-full pb-10 mt-6">
-                            {achievements.map((badge => (
+                            {achievementList.map((badge => (
                                 <div key={badge.id} className="flex flex-col items-center gap-2 group">
                                     {/* Badge Circle */}
                                     <div className="w-24 h-24 rounded-full border-2 border-gray-700 p-1 group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
