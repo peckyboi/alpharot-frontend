@@ -1,0 +1,204 @@
+import React, {useState, useEffect} from 'react';
+import {getUserProfile, saveUserProfile} from "../services/userService.js";
+
+const TEST_UID = "test-user-1" //to be replaced later with linking
+
+export default function UserProfilePage(){
+    //global states
+    const [profile, setProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [isEditing, setIsEditing] = useState(false);
+
+
+    //fetching data on load
+    useEffect(() => {
+        const loadData = async () => {
+            try {
+                const data = await getUserProfile(TEST_UID);
+                //if user exists, set profile, otherwise use defaults
+                if (data) {
+                    setProfile(data);
+                } else {
+                    setProfile({ name: "New User", username: "guest", bio: "", completedCategories: [], achievements: [] });
+                }
+            } catch (err) {
+                console.error("Failed to load profile", err);
+            } finally {
+                setLoading(false);
+            }
+        };
+        loadData();
+    }, []);
+
+    //change handler, updates user profile once save is confirmed
+    const handleSave = async(updatedData) => {
+        const newProfile = {...profile, ...updatedData}
+
+        try{
+            await saveUserProfile(TEST_UID, newProfile);
+            setProfile(newProfile);
+            setIsEditing(false);
+        } catch(err){
+            alert("Failed to save changes!");
+        }
+    };
+
+    //loading check
+    if (loading) return <div className="text-white bg-black h-screen p-10">Loading...</div>;
+    if (!profile) return <div className="text-white bg-black h-screen p-10">User not found</div>;
+
+    //refactored to have other views as separate subcomponents
+    return (
+        <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen">
+            {isEditing ? (
+                <ProfileEdit
+                    initialData={profile}
+                    onSave={handleSave}
+                    onCancel={() => setIsEditing(false)}
+                />
+            ) : (
+                <ProfileView
+                    profile={profile}
+                    onEdit={() => setIsEditing(true)}
+                />
+            )}
+        </main>
+    );
+}
+
+function ProfileView({profile, onEdit}){
+    const [activeTab, setActiveTab] = useState('completed');
+
+    //fallbacks
+    const videos = profile.completedCategories || [];
+    const achievementList = profile.achievements || [];
+
+    return (
+        <div className="w-full max-w-3xl animate-fade-in pt-12">
+            {/* Header */}
+            <div className="flex gap-8">
+                {/* Avatar */}
+                <div className="rounded-full shrink-0">
+                    <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover w-32 h-32" />
+                </div>
+                {/* Main Information */}
+                <div className="flex flex-col w-full justify-between">
+                    <div>
+                        <h1 className="text-4xl font-bold mb-1">{profile.name}</h1>
+                        <p className="text-gray-400 text-lg mb-4">{profile.username}</p>
+                    </div>
+                    {/* Swap to editing profile */}
+                    <button onClick={onEdit} className="w-full bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition cursor-pointer">
+                        Edit Profile
+                    </button>
+                </div>
+            </div>
+
+            {/* User Stats -- to be implemented later */}
+            <div className="flex w-full gap-5 text-sm mt-6 mb-6 text-gray-400">
+                <span><strong className="text-white">67</strong> Brainrot categories </span>
+                <span><strong className="text-white">68</strong> Brainrot Terms </span>
+                <span><strong className="text-white">69%</strong> Gen Alpha </span>
+            </div>
+
+            {/* User Bio */}
+            <div className="pl-0 text-gray-400 italic">
+                {profile.bio || "No bio yet!"}
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-8 mt-8 w-full border-b border-gray-800">
+                <TabButton label="Completed" active={activeTab === 'completed'} onClick={() => setActiveTab('completed')} />
+                <TabButton label="Achievements" active={activeTab === 'achievements'} onClick={() => setActiveTab('achievements')} />
+            </div>
+
+            {/* Video Grid */}
+            <div className="mt-6 pb-10">
+                {activeTab === 'completed' && (
+                    <div className='grid grid-cols-4 gap-4'>
+                        {videos.map((video) => (
+                            <div key={video.categoryId} className="aspect-[3/4] bg-gray-900 rounded-xl overflow-hidden relative group border border-gray-800 cursor-pointer">
+                                <img src={video.thumbnailUrl} alt={video.name} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition duration-300" />
+                                <div className="absolute inset-0 flex items-center justify-center"><span className="text-8xl drop-shadow-lg">✓</span></div>
+                                <div className="absolute bottom-3 left-3 font-bold text-sm drop-shadow-md">{video.name}</div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {activeTab === 'achievements' && (
+                    <div className="grid grid-cols-4 gap-6">
+                        {achievementList.map((badge) => (
+                            <div key={badge.id || badge.title} className="flex flex-col items-center gap-2 group">
+                                <div className="w-24 h-24 rounded-full border-2 border-gray-700 p-1 group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
+                                    <img src={badge.badgeUrl} alt={badge.title} className="w-full h-full rounded-full object-cover" />
+                                </div>
+                                <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.title || "Unknown Badge"}</span>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function ProfileEdit({initialData, onSave, onCancel}){
+    //sets form data with current data immediately if it exists
+    const [formData, setFormData] = useState({
+        name: initialData.name || "",
+        username: initialData.username || "",
+        bio: initialData.bio || ""
+    });
+
+    return (
+        <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12">
+            <h1 className="text-3xl font-bold mb-10 text-center">Edit Profile</h1>
+
+            <div className="flex flex-col items-center mb-12">
+                <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover mb-5 w-32 h-32" />
+                <button type="button" className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition">Change Photo</button>
+            </div>
+
+            <div className="space-y-4">
+                <InputRow label="Name" value={formData.name} onChange={(val) => setFormData({...formData, name: val})} />
+                <InputRow label="Username" value={formData.username} onChange={(val) => setFormData({...formData, username: val})} />
+                <InputRow label="Bio" value={formData.bio} onChange={(val) => setFormData({...formData, bio: val})} />
+            </div>
+
+            <div className="flex gap-4 pt-6">
+                <button onClick={onCancel} className="w-1/2 bg-gray-800 text-white font-bold py-3 rounded hover:bg-gray-700 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button onClick={() => onSave(formData)} className="w-1/2 bg-cyan-500 text-white font-bold py-3 rounded hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+                    Save
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function InputRow({ label, value, onChange }) {
+    return (
+        <div className="flex w-full justify-between items-center py-2 border-b border-gray-900">
+            <span className="text-gray-400 font-medium w-1/3">{label}</span>
+            <input
+                type="text"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                className="w-2/3 bg-transparent text-right text-white focus:outline-none focus:text-cyan-400 transition-colors"
+            />
+        </div>
+    );
+}
+
+function TabButton({ label, active, onClick }) {
+    return (
+        <button
+            onClick={onClick}
+            className={`text-lg font-bold pb-2 transition border-b-2 ${active ? 'text-white border-white' : 'text-gray-500 border-transparent hover:text-gray-300'} cursor-pointer`}
+        >
+            {label}
+        </button>
+    );
+}
