@@ -88,7 +88,7 @@ function ProfileView({profile, onEdit}){
                         <p className="text-gray-400 text-lg mb-4">{profile.username}</p>
                     </div>
                     {/* Swap to editing profile */}
-                    <button onClick={onEdit} className="w-full bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition">
+                    <button onClick={onEdit} className="w-full bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition cursor-pointer">
                         Edit Profile
                     </button>
                 </div>
@@ -115,7 +115,7 @@ function ProfileView({profile, onEdit}){
             {/* Video Grid */}
             <div className="mt-6 pb-10">
                 {activeTab === 'completed' && (
-                    <div className='grid grid-cols-3 gap-4'>
+                    <div className='grid grid-cols-4 gap-4'>
                         {videos.map((video) => (
                             <div key={video.categoryId} className="aspect-[3/4] bg-gray-900 rounded-xl overflow-hidden relative group border border-gray-800 cursor-pointer">
                                 <img src={video.thumbnailUrl} alt={video.name} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition duration-300" />
@@ -157,7 +157,7 @@ function ProfileEdit({initialData, onSave, onCancel}){
 
             <div className="flex flex-col items-center mb-12">
                 <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover mb-5 w-32 h-32" />
-                <button type="button" className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm">Change Photo</button>
+                <button type="button" className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition">Change Photo</button>
             </div>
 
             <div className="space-y-4">
@@ -167,10 +167,10 @@ function ProfileEdit({initialData, onSave, onCancel}){
             </div>
 
             <div className="flex gap-4 pt-6">
-                <button onClick={onCancel} className="w-1/2 bg-gray-800 text-white font-bold py-3 rounded hover:bg-gray-700 transition">
+                <button onClick={onCancel} className="w-1/2 bg-gray-800 text-white font-bold py-3 rounded hover:bg-gray-700 transition cursor-pointer">
                     Cancel
                 </button>
-                <button onClick={() => onSave(formData)} className="w-1/2 bg-cyan-500 text-white font-bold py-3 rounded hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20">
+                <button onClick={() => onSave(formData)} className="w-1/2 bg-cyan-500 text-white font-bold py-3 rounded hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20 transition cursor-pointer">
                     Save
                 </button>
             </div>
@@ -196,7 +196,7 @@ function TabButton({ label, active, onClick }) {
     return (
         <button
             onClick={onClick}
-            className={`text-lg font-bold pb-2 transition border-b-2 ${active ? 'text-white border-white' : 'text-gray-500 border-transparent hover:text-gray-300'}`}
+            className={`text-lg font-bold pb-2 transition border-b-2 ${active ? 'text-white border-white' : 'text-gray-500 border-transparent hover:text-gray-300'} cursor-pointer`}
         >
             {label}
         </button>
