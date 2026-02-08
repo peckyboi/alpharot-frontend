@@ -13,12 +13,12 @@ const pages = {
     Learning: LearningPage,
     Completed: CompletedPage,
     Translator: TranslatorPage,
-    UserProfile: UserProfile,
+    "Settings": UserProfile,
 };
 
 export default function IndexPage() {
     const [collapsed, setCollapsed] = useState(false);
-    const [activeNav, setActiveNav] = useState("UserProfile")
+    const [activeNav, setActiveNav] = useState("For You")
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [showLogin, setShowLogin] = useState(false);
 
