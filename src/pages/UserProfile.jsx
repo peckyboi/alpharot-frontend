@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {getUserProfile, saveUserProfile} from "../services/userService.js";
 import {getAuth, onAuthStateChanged} from "firebase/auth";
 import ChangePasswordCard from "../components/ChangePasswordCard.jsx";
@@ -27,6 +27,7 @@ export default function UserProfilePage(){
                             name: "User",
                             username: "guest",
                             bio: "No bio yet!",
+                            profilePictureUrl: "",
                             completedCategories: [],
                             achievements: []
                         })
@@ -110,7 +111,7 @@ function ProfileView({profile, onEdit}){
             <div className="flex gap-8">
                 {/* Avatar */}
                 <div className="rounded-full shrink-0">
-                    <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover w-32 h-32" />
+                    <img src={profile.profilePictureUrl} alt="Profile" className="rounded-full object-cover w-32 h-32" />
                 </div>
                 {/* Main Information */}
                 <div className="flex flex-col w-full justify-between">
@@ -175,20 +176,76 @@ function ProfileView({profile, onEdit}){
 }
 
 function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
+    const fileInputRef = useRef(null)
+    const [uploading, setUploading] = useState(false)
+
     //sets form data with current data immediately if it exists
     const [formData, setFormData] = useState({
         name: initialData.name || "",
         username: initialData.username || "",
-        bio: initialData.bio || ""
+        bio: initialData.bio || "",
+        profilePictureUrl: initialData.profilePictureUrl || ""
     });
+
+    const handleFileChange = async(event) => {
+        const file = event.target.files[0];
+        if(!file) return;
+
+        setUploading(true);
+        try{
+            const uploadData = new FormData();
+            uploadData.append("file",file);
+
+            const API_URL = `${import.meta.env.VITE_API_URL}/s3/upload-image`;
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                body: uploadData
+            })
+
+            if(!response.ok) throw new Error("Upload failed");
+
+            const data = await response.json();
+
+            setFormData(prev => ({...prev, profilePictureUrl: data.url}))
+        } catch (err){
+            console.error("Upload failed", err);
+            alert("Failed to upload image: " + err.message);
+        } finally{
+            setUploading(false);
+        }
+    }
 
     return (
         <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12">
             <h1 className="text-3xl font-bold mb-10 text-center">Edit Profile</h1>
 
             <div className="flex flex-col items-center mb-12">
-                <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover mb-5 w-32 h-32" />
-                <button type="button" className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition">Change Photo</button>
+                {/* Profile Image Preview */}
+                <img
+                    src={formData.profilePictureUrl || "https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar"}
+                    alt="Profile"
+                    className={`rounded-full object-cover mb-5 w-32 h-32 border-2 border-gray-800 ${uploading ? 'opacity-50' : ''}`}
+                />
+
+                {/* Upload Button */}
+                <button
+                    type="button"
+                    onClick={() => fileInputRef.current.click()} // Trigger hidden input
+                    disabled={uploading}
+                    className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition"
+                >
+                    {uploading ? "Uploading..." : "Change Photo"}
+                </button>
+
+                {/* Hidden File Input */}
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/*"
+                    className="hidden"
+                />
             </div>
 
             <div className="space-y-4">
