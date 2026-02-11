@@ -1,44 +1,57 @@
 import React, {useState, useEffect} from 'react';
 import {getUserProfile, saveUserProfile} from "../services/userService.js";
+import {getAuth, onAuthStateChanged} from "firebase/auth";
 
-const TEST_UID = "test-user-1" //to be replaced later with linking
+const TEST_UID = "IrWinQ7GBNZIqxd7TjzEuXk0K7U2" //to be replaced later with linking
 
 export default function UserProfilePage(){
     //global states
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
-
+    const [currUser, setCurrentUser] = useState(null);
 
     //fetching data on load
     useEffect(() => {
-        const loadData = async () => {
-            try {
-                const data = await getUserProfile(TEST_UID);
-                //if user exists, set profile, otherwise use defaults
-                if (data) {
-                    setProfile(data);
-                } else {
-                    setProfile({ name: "New User", username: "guest", bio: "", completedCategories: [], achievements: [] });
-                }
-            } catch (err) {
-                console.error("Failed to load profile", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadData();
-    }, []);
+        const auth = getAuth();
 
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                setCurrentUser(user);
+                try {
+                    const data = await getUserProfile(user.uid);
+                    if (data) {
+                        setProfile(data);
+                    } else {
+                        console.warn("Profile missing on backend, falling back to empty state")
+                        setProfile({
+                            name: "User",
+                            username: "guest",
+                            bio: "No bio yet!",
+                            completedCategories: [],
+                            achievements: []
+                        })
+                    }
+                } catch (err) {
+                    console.error("Failed to load profile", err);
+                }
+            } else {
+                setProfile(null);
+                setCurrentUser(null);
+            }
+            setLoading(false);
+        })
+        return () => unsubscribe();
+    }, []);
     //change handler, updates user profile once save is confirmed
     const handleSave = async(updatedData) => {
         const newProfile = {...profile, ...updatedData}
 
         try{
-            await saveUserProfile(TEST_UID, newProfile);
+            await saveUserProfile(currUser.uid, newProfile);
             setProfile(newProfile);
             setIsEditing(false);
-        } catch(err){
+        } catch {
             alert("Failed to save changes!");
         }
     };
@@ -85,7 +98,7 @@ function ProfileView({profile, onEdit}){
                 <div className="flex flex-col w-full justify-between">
                     <div>
                         <h1 className="text-4xl font-bold mb-1">{profile.name}</h1>
-                        <p className="text-gray-400 text-lg mb-4">{profile.username}</p>
+                        <p className="text-gray-400 text-lg mb-4">@{profile.username}</p>
                     </div>
                     {/* Swap to editing profile */}
                     <button onClick={onEdit} className="w-full bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition cursor-pointer">
