@@ -10,7 +10,6 @@ import {
 
 const navItems = [
     { label: "For You", icon: User },
-    { label: "Learning", icon: BookOpen },
     { label: "Completed", icon: CircleCheckBig },
     { label: "Translator", icon: Languages },
 ];
