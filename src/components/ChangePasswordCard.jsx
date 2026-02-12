@@ -50,8 +50,8 @@ export default function ChangePasswordCard({ onCancel, onSuccess }) {
             onSuccess();
         } catch (err) {
             console.error(err);
-            if (err.code === 'auth/wrong-password') {
-                setError("Incorrect current password.");
+            if (err.code === 'auth/invalid-credential') {
+                setError("Current password is incorrect.");
             } else if (err.code === 'auth/too-many-requests') {
                 setError("Too many requests, try again later.")
             } else if (err.code === 'auth/requires-recent-login') {
