@@ -29,6 +29,11 @@ export default function ChangePasswordCard({ onCancel, onSuccess }) {
             return;
         }
 
+        if (newPassword === currentPassword){
+            setError("New password cannot be the same as the current one.");
+            return;
+        }
+
         if (!allRulesPass) {
             setError("Password does not meet all the criteria");
             return;
