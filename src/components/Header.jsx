@@ -1,9 +1,10 @@
 import { Settings, PanelLeft, PanelRight } from "lucide-react";
+import AlphaRot from "../assets/alpharot.png"
 
 export default function Header({ collapsed, onToggleSidebar }) {
     return (
         <header className="flex items-center gap-3 px-4 h-14 bg-dark-sidebar border-b border-dark-border shrink-0">
-            <Settings />
+            <img src={AlphaRot} className="w-16 h-12" />
             <span className="text-white font-bold text-lg tracking-wide whitespace-nowrap">
                 AlphaRot
             </span>
