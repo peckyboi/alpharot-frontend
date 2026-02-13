@@ -1,65 +1,97 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useRef} from 'react';
 import {getUserProfile, saveUserProfile} from "../services/userService.js";
-
-const TEST_UID = "test-user-1" //to be replaced later with linking
+import {getAuth, onAuthStateChanged} from "firebase/auth";
+import ChangePasswordCard from "../components/ChangePasswordCard.jsx";
 
 export default function UserProfilePage(){
     //global states
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [isEditing, setIsEditing] = useState(false);
-
+    const [viewMode, setViewMode] = useState("view");
+    const [currUser, setCurrentUser] = useState(null);
 
     //fetching data on load
     useEffect(() => {
-        const loadData = async () => {
-            try {
-                const data = await getUserProfile(TEST_UID);
-                //if user exists, set profile, otherwise use defaults
-                if (data) {
-                    setProfile(data);
-                } else {
-                    setProfile({ name: "New User", username: "guest", bio: "", completedCategories: [], achievements: [] });
-                }
-            } catch (err) {
-                console.error("Failed to load profile", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadData();
-    }, []);
+        const auth = getAuth();
 
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                setCurrentUser(user);
+                try {
+                    const data = await getUserProfile(user.uid);
+                    if (data) {
+                        setProfile(data);
+                    } else {
+                        console.warn("Profile missing on backend, falling back to empty state")
+                        setProfile({
+                            name: "User",
+                            username: "guest",
+                            bio: "No bio yet!",
+                            profilePictureUrl: "",
+                            completedCategories: [],
+                            achievements: []
+                        })
+                    }
+                } catch (err) {
+                    console.error("Failed to load profile", err);
+                }
+            } else {
+                setProfile(null);
+                setCurrentUser(null);
+            }
+            setLoading(false);
+        })
+        return () => unsubscribe();
+    }, []);
     //change handler, updates user profile once save is confirmed
     const handleSave = async(updatedData) => {
+        if(!currUser) return;
         const newProfile = {...profile, ...updatedData}
 
         try{
-            await saveUserProfile(TEST_UID, newProfile);
+            await saveUserProfile(currUser.uid, newProfile);
             setProfile(newProfile);
-            setIsEditing(false);
-        } catch(err){
+            setViewMode("view");
+        } catch {
             alert("Failed to save changes!");
         }
     };
 
     //loading check
     if (loading) return <div className="text-white bg-black h-screen p-10">Loading...</div>;
+    if(!currUser) return <div className="text-white bg-black h-screen p-10">Please log in</div>;
     if (!profile) return <div className="text-white bg-black h-screen p-10">User not found</div>;
 
     //refactored to have other views as separate subcomponents
     return (
         <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen">
-            {isEditing ? (
+
+            {/* VIEW 1: Main Profile View */}
+            {viewMode === 'view' && (
+                <ProfileView
+                    profile={profile}
+                    onEdit={() => setViewMode('edit')}
+                />
+            )}
+
+            {/* VIEW 2: Edit Details (Name, Bio, etc.) */}
+            {viewMode === 'edit' && (
                 <ProfileEdit
                     initialData={profile}
                     onSave={handleSave}
-                    onCancel={() => setIsEditing(false)}
+                    onCancel={() => setViewMode('view')}
+                    onChangePassword={() => setViewMode('password')}
                 />
-            ) : (
-                <ProfileView
-                    profile={profile}
-                    onEdit={() => setIsEditing(true)}
+            )}
+
+            {/* VIEW 3: Change Password Card */}
+            {viewMode === 'password' && (
+                <ChangePasswordCard
+                    onCancel={() => setViewMode('view')}
+                    onSuccess={() => {
+                        alert("Password changed successfully!");
+                        setViewMode('view');
+                    }}
                 />
             )}
         </main>
@@ -79,16 +111,16 @@ function ProfileView({profile, onEdit}){
             <div className="flex gap-8">
                 {/* Avatar */}
                 <div className="rounded-full shrink-0">
-                    <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover w-32 h-32" />
+                    <img src={profile.profilePictureUrl} alt="Profile" className="rounded-full object-cover w-32 h-32" />
                 </div>
                 {/* Main Information */}
                 <div className="flex flex-col w-full justify-between">
                     <div>
                         <h1 className="text-4xl font-bold mb-1">{profile.name}</h1>
-                        <p className="text-gray-400 text-lg mb-4">{profile.username}</p>
+                        <p className="text-gray-400 text-lg mb-4">@{profile.username}</p>
                     </div>
                     {/* Swap to editing profile */}
-                    <button onClick={onEdit} className="w-full bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition cursor-pointer">
+                    <button onClick={onEdit} className="flex-1 bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition cursor-pointer">
                         Edit Profile
                     </button>
                 </div>
@@ -143,27 +175,95 @@ function ProfileView({profile, onEdit}){
     );
 }
 
-function ProfileEdit({initialData, onSave, onCancel}){
+function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
+    const fileInputRef = useRef(null)
+    const [uploading, setUploading] = useState(false)
+
     //sets form data with current data immediately if it exists
     const [formData, setFormData] = useState({
         name: initialData.name || "",
         username: initialData.username || "",
-        bio: initialData.bio || ""
+        bio: initialData.bio || "",
+        profilePictureUrl: initialData.profilePictureUrl || ""
     });
+
+    const handleFileChange = async(event) => {
+        const file = event.target.files[0];
+        if(!file) return;
+
+        setUploading(true);
+        try{
+            const uploadData = new FormData();
+            uploadData.append("file",file);
+
+            const API_URL = `${import.meta.env.VITE_API_URL}/s3/upload-image`;
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                body: uploadData
+            })
+
+            if(!response.ok) throw new Error("Upload failed");
+
+            const data = await response.json();
+
+            setFormData(prev => ({...prev, profilePictureUrl: data.url}))
+        } catch (err){
+            console.error("Upload failed", err);
+            alert("Failed to upload image: " + err.message);
+        } finally{
+            setUploading(false);
+        }
+    }
 
     return (
         <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12">
             <h1 className="text-3xl font-bold mb-10 text-center">Edit Profile</h1>
 
             <div className="flex flex-col items-center mb-12">
-                <img src="https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar" alt="Profile" className="rounded-full object-cover mb-5 w-32 h-32" />
-                <button type="button" className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition">Change Photo</button>
+                {/* Profile Image Preview */}
+                <img
+                    src={formData.profilePictureUrl || "https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar"}
+                    alt="Profile"
+                    className={`rounded-full object-cover mb-5 w-32 h-32 border-2 border-gray-800 ${uploading ? 'opacity-50' : ''}`}
+                />
+
+                {/* Upload Button */}
+                <button
+                    type="button"
+                    onClick={() => fileInputRef.current.click()} // Trigger hidden input
+                    disabled={uploading}
+                    className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition"
+                >
+                    {uploading ? "Uploading..." : "Change Photo"}
+                </button>
+
+                {/* Hidden File Input */}
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept="image/*"
+                    className="hidden"
+                />
             </div>
 
             <div className="space-y-4">
                 <InputRow label="Name" value={formData.name} onChange={(val) => setFormData({...formData, name: val})} />
                 <InputRow label="Username" value={formData.username} onChange={(val) => setFormData({...formData, username: val})} />
                 <InputRow label="Bio" value={formData.bio} onChange={(val) => setFormData({...formData, bio: val})} />
+            </div>
+
+            <div className="pt-6 border-t border-gray-800">
+                <div className="flex justify-between items-center">
+                    <span className="text-gray-400 font-medium">Password</span>
+                    <button
+                        onClick={onChangePassword}
+                        className="text-cyan-400 text-sm hover:text-cyan-300 hover:underline cursor-pointer"
+                    >
+                        Change Password
+                    </button>
+                </div>
             </div>
 
             <div className="flex gap-4 pt-6">
