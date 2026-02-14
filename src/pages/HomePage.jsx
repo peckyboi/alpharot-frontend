@@ -10,7 +10,7 @@ const videoCards = [
     { id: 6, thumbnail: "/thumbnails/6.jpg", views: "31.2M", caption: "#6: ohio" },
 ];
 
-export default function ForYouPage() {
+export default function HomePage() {
     const [activeTab, setActiveTab] = useState("Trending");
     const [showPlayButton, setShowPlayButton] = useState(false);
     const videoRef = useRef(null);
