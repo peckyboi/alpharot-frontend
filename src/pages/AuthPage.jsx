@@ -27,12 +27,12 @@ export default function AuthPage() {
             {isLoginView ? (
                 <SignUpCard
                     onSignUp={handleAuth}
-                    onSwitchToLogin={() => setIsLoginView(true)}
+                    onSwitchToLogin={() => setIsLoginView(false)}
                 />
             ) : (
                 <LoginCard
                     onLogin={handleAuth}
-                    onSwitchToSignUp={() => setIsLoginView(false)}
+                    onSwitchToSignUp={() => setIsLoginView(true)}
                 />
             )}
         </main>
