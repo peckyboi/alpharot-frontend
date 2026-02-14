@@ -24,13 +24,21 @@ export default function UserProfilePage(){
                     } else {
                         console.warn("Profile missing on backend, falling back to empty state")
                         setProfile({
-                            name: "User",
+                        userId: "",
+                            email: "",
+                            role: "USER",
+                            createdAt: "",
+                            lastLoginAt: "",
+                            completedQuizzes: {},
+
+                        name: "User",
                             username: "guest",
                             bio: "No bio yet!",
                             profilePictureUrl: "",
-                            completedCategories: [],
-                            achievements: []
-                        })
+
+                            achievements: [],
+                            completedCategories: []
+                    })
                     }
                 } catch (err) {
                     console.error("Failed to load profile", err);
