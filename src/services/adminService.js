@@ -3,15 +3,14 @@ import { auth } from '../config/firebase';
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 /**
- * Invite someone to be a moderator (they must NOT have an account yet)
- * When they sign up with this email, they'll automatically get moderator role
+ * Assign moderator role to user by email
  */
-export const inviteModerator = async (email) => {
+export const assignModeratorRole = async (email) => {
     try {
         // Get current user's auth token
         const token = await auth.currentUser.getIdToken();
 
-        const response = await fetch(`${API_BASE}/admin/invite-moderator`, {
+        const response = await fetch(`${API_BASE}/admin/assign-moderator`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -23,13 +22,13 @@ export const inviteModerator = async (email) => {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || 'Failed to send moderator invitation');
+            throw new Error(data.error || 'Failed to assign moderator role');
         }
 
         return data;
 
     } catch (error) {
-        console.error('Error sending moderator invitation:', error);
+        console.error('Error assigning moderator role:', error);
         throw error;
     }
 };
