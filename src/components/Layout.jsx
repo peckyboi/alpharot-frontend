@@ -10,20 +10,34 @@ export default function Layout() {
     const [collapsed, setCollapsed] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [user, setUser] = useState(null);
+    const [userRole, setUserRole] = useState(null);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             setUser(currentUser);
             setIsLoggedIn(!!currentUser);
-            setLoading(false);
 
             if (currentUser) {
                 console.log("User is logged in:", currentUser.email);
+
+                // Get user role from token claims
+                try {
+                    const tokenResult = await currentUser.getIdTokenResult();
+                    const role = tokenResult.claims.role || 'user';
+                    setUserRole(role);
+                    console.log("User role:", role);
+                } catch (error) {
+                    console.error("Error fetching user role:", error);
+                    setUserRole('user');
+                }
             } else {
                 console.log("User is logged out");
+                setUserRole(null);
             }
+
+            setLoading(false);
         });
 
         return () => unsubscribe();
@@ -34,6 +48,7 @@ export default function Layout() {
             await logOut();
             setIsLoggedIn(false);
             setUser(null);
+            setUserRole(null);
             navigate("/auth");
             console.log("User logged out successfully");
         } catch (error) {
@@ -64,6 +79,7 @@ export default function Layout() {
                 <Sidebar
                     collapsed={collapsed}
                     isLoggedIn={isLoggedIn}
+                    userRole={userRole}
                     onLoginClick={handleLoginClick}
                     onLogoutClick={handleLogout}
                 />
