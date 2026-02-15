@@ -80,9 +80,7 @@ export default function ContributorPage() {
                     </div>
 
                     <div className="flex w-full gap-5 text-sm mt-6 mb-6 text-gray-400">
-                        <span><strong className="text-white">67</strong> Brainrot categories </span>
-                        <span><strong className="text-white">68</strong> Brainrot Terms </span>
-                        <span><strong className="text-white">69%</strong> Gen Alpha </span>
+                        <span><strong className="text-white">67</strong> videos uploaded </span>
                     </div>
 
                     <div className="pl-0 text-gray-400 italic">{profile.bio || "No bio yet!"}</div>
