@@ -8,6 +8,7 @@ import TranslatorPage from "./pages/TranslatorPage";
 import AuthPage from "./pages/AuthPage";
 import UserProfile from "./pages/UserProfile";
 import AdminPage from './pages/AdminPage';
+import AdminRoute from './components/AdminRoute';
 
 function App() {
     return (
@@ -20,7 +21,8 @@ function App() {
                 <Route path="translator" element={<ProtectedRoute><TranslatorPage /></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
                 <Route path="auth" element={<AuthPage />} />
-                <Route path="admin" element={<AdminPage />} />
+                <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>
+                } />
             </Route>
         </Routes>
     );
