@@ -61,6 +61,7 @@ export default function Sidebar({
                     </NavLink>
                 ))}
 
+                {/* Logout Button */}
                 {/* Contributor Section - Show for Contributors and Admins */}
                 {isContributor && (
                     <NavLink
