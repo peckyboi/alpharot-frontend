@@ -244,7 +244,7 @@ function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
     }
 
     return (
-        <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12">
+        <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12 pb-24">
             <h1 className="text-3xl font-bold mb-10 text-center">Edit Profile</h1>
 
             <div className="flex flex-col items-center mb-12">
