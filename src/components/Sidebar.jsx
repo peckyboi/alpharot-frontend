@@ -7,21 +7,32 @@ import {
     LogOut,
     User,
     Settings,
+    Shield,
 } from "lucide-react";
 
-const navItems = [
+const regularNavItems = [
     { label: "Home", icon: User, path: "/home" },
     { label: "Learning", icon: BookOpen, path: "/learning" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
     { label: "Translator", icon: Languages, path: "/translator" },
 ];
 
+const adminNavItems = [
+    { label: "Moderator Administration", icon: Shield, path: "/admin" },
+];
+
 export default function Sidebar({
-    collapsed,
-    isLoggedIn,
-    onLoginClick,
-    onLogoutClick,
-}) {
+                                    collapsed,
+                                    isLoggedIn,
+                                    userRole,
+                                    onLoginClick,
+                                    onLogoutClick,
+                                }) {
+    const isAdmin = userRole === 'admin';
+
+    // Choose which nav items to show based on role
+    const navItems = isAdmin ? adminNavItems : regularNavItems;
+
     return (
         <aside
             className={`${
@@ -29,6 +40,7 @@ export default function Sidebar({
             } flex flex-col bg-dark-sidebar border-r border-dark-border shrink-0 transition-all duration-300 ease-in-out overflow-hidden`}
         >
             <nav className="flex flex-col items-center gap-1 mt-4 px-2 flex-1">
+                {/* Navigation Items - Admin or Regular */}
                 {navItems.map((item) => (
                     <NavLink
                         key={item.label}
@@ -47,6 +59,7 @@ export default function Sidebar({
                     </NavLink>
                 ))}
 
+                {/* Logout Button */}
                 {isLoggedIn ? (
                     <button
                         onClick={onLogoutClick}
@@ -70,6 +83,7 @@ export default function Sidebar({
                 )}
             </nav>
 
+            {/* Settings at Bottom */}
             <div className="px-2 pb-4">
                 <NavLink
                     to="/settings"
