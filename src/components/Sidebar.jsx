@@ -7,10 +7,14 @@ import {
     LogOut,
     User,
     Settings,
+    House,
 } from "lucide-react";
+import {useEffect, useState} from "react";
+import {getAuth, onAuthStateChanged} from "firebase/auth";
+import {getUserProfile} from "../services/userService.js";
 
 const navItems = [
-    { label: "Home", icon: User, path: "/home" },
+    { label: "Home", icon: House, path: "/home" },
     { label: "Learning", icon: BookOpen, path: "/learning" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
     { label: "Translator", icon: Languages, path: "/translator" },
@@ -22,6 +26,27 @@ export default function Sidebar({
     onLoginClick,
     onLogoutClick,
 }) {
+    const [userRole, setUserRole] = useState("USER"); //USER by default
+
+    useEffect(() => {
+        const auth = getAuth();
+        const unsubscribe = onAuthStateChanged(auth, async(user) =>{
+            if(user){
+                try{
+                    const data = await getUserProfile(user.uid);
+
+                    if(data && data.role){
+                        setUserRole(data.role);
+                    }
+                }catch(err){
+                    console.error("Sidebar failed to load user role", err);
+                }
+            } else{
+                setUserRole("USER"); //resets if logged out
+            }
+        });
+        return () => unsubscribe();
+    },[]);
     return (
         <aside
             className={`${
@@ -46,6 +71,23 @@ export default function Sidebar({
                         {!collapsed && <span>{item.label}</span>}
                     </NavLink>
                 ))}
+
+                {(userRole?.toUpperCase() === 'CONTRIBUTOR' || userRole?.toUpperCase() === 'ADMIN') && (
+                    <NavLink
+                        to="/contributor"
+                        className={({ isActive }) =>
+                        `flex items-center justify-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors w-full ${
+                            isActive
+                                ? "bg-dark-hover text-cyan-accent"
+                                : "text-text-secondary hover:bg-dark-hover hover:text-white"
+                        }`
+                    }
+                        title={collapsed ? "Contributor" : undefined}
+                        >
+                        <User className="w-5 h-5 shrink-0" />
+                        {!collapsed && <span>Contribute</span>}
+                    </NavLink>
+                )}
 
                 {isLoggedIn ? (
                     <button
