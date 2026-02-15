@@ -24,13 +24,21 @@ export default function UserProfilePage(){
                     } else {
                         console.warn("Profile missing on backend, falling back to empty state")
                         setProfile({
-                            name: "User",
+                        userId: "",
+                            email: "",
+                            role: "USER",
+                            createdAt: "",
+                            lastLoginAt: "",
+                            completedQuizzes: {},
+
+                        name: "User",
                             username: "guest",
                             bio: "No bio yet!",
                             profilePictureUrl: "",
-                            completedCategories: [],
-                            achievements: []
-                        })
+
+                            achievements: [],
+                            completedCategories: []
+                    })
                     }
                 } catch (err) {
                     console.error("Failed to load profile", err);
@@ -105,13 +113,23 @@ function ProfileView({profile, onEdit}){
     const videos = profile.completedCategories || [];
     const achievementList = profile.achievements || [];
 
+    //helps when the image has an error
+    const handleImageError = (e) => {
+        e.target.onerror = null; // Prevents infinite loops if placeholder also fails
+        e.target.src = "https://placehold.co/150x150/1a1a1a/666666?text=Image+Missing";
+    };
+
     return (
         <div className="w-full max-w-3xl animate-fade-in pt-12">
             {/* Header */}
             <div className="flex gap-8">
                 {/* Avatar */}
                 <div className="rounded-full shrink-0">
-                    <img src={profile.profilePictureUrl} alt="Profile" className="rounded-full object-cover w-32 h-32" />
+                    <img
+                        src={profile.profilePictureUrl || "https://placehold.co/150x150?text=No+Photo"}
+                        alt="Profile"
+                        className="rounded-full object-cover w-32 h-32"
+                    />
                 </div>
                 {/* Main Information */}
                 <div className="flex flex-col w-full justify-between">
@@ -150,7 +168,7 @@ function ProfileView({profile, onEdit}){
                     <div className='grid grid-cols-4 gap-4'>
                         {videos.map((video) => (
                             <div key={video.categoryId} className="aspect-[3/4] bg-gray-900 rounded-xl overflow-hidden relative group border border-gray-800 cursor-pointer">
-                                <img src={video.thumbnailUrl} alt={video.name} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition duration-300" />
+                                <img src={video.thumbnailUrl} alt={video.name} onError={handleImageError} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition duration-300" />
                                 <div className="absolute inset-0 flex items-center justify-center"><span className="text-8xl drop-shadow-lg">✓</span></div>
                                 <div className="absolute bottom-3 left-3 font-bold text-sm drop-shadow-md">{video.name}</div>
                             </div>
@@ -163,7 +181,7 @@ function ProfileView({profile, onEdit}){
                         {achievementList.map((badge) => (
                             <div key={badge.id || badge.title} className="flex flex-col items-center gap-2 group">
                                 <div className="w-24 h-24 rounded-full border-2 border-gray-700 p-1 group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
-                                    <img src={badge.badgeUrl} alt={badge.title} className="w-full h-full rounded-full object-cover" />
+                                    <img src={badge.badgeUrl} alt={badge.title} onError={handleImageError} className="w-full h-full rounded-full object-cover" />
                                 </div>
                                 <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.title || "Unknown Badge"}</span>
                             </div>
@@ -193,6 +211,12 @@ function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
 
         setUploading(true);
         try{
+            const auth = getAuth();
+            const user = auth.currentUser;
+            if (!user) throw new Error("Not authenticated");
+
+            const token = await user.getIdToken();
+
             const uploadData = new FormData();
             uploadData.append("file",file);
 
@@ -200,6 +224,9 @@ function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
 
             const response = await fetch(API_URL, {
                 method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                },
                 body: uploadData
             })
 
