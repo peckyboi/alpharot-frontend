@@ -7,46 +7,34 @@ import {
     LogOut,
     User,
     Settings,
+    Shield,
     House,
 } from "lucide-react";
-import {useEffect, useState} from "react";
-import {getAuth, onAuthStateChanged} from "firebase/auth";
-import {getUserProfile} from "../services/userService.js";
 
-const navItems = [
+const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
     { label: "Learning", icon: BookOpen, path: "/learning" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
     { label: "Translator", icon: Languages, path: "/translator" },
 ];
 
+const adminNavItems = [
+    { label: "Moderator Administration", icon: Shield, path: "/admin" },
+];
+
 export default function Sidebar({
-    collapsed,
-    isLoggedIn,
-    onLoginClick,
-    onLogoutClick,
-}) {
-    const [userRole, setUserRole] = useState("USER"); //USER by default
+                                    collapsed,
+                                    isLoggedIn,
+                                    userRole,
+                                    onLoginClick,
+                                    onLogoutClick,
+                                }) {
+    const isAdmin = userRole === 'admin';
+    const isContributor = userRole?.toUpperCase() === 'CONTRIBUTOR' || userRole?.toUpperCase() === 'ADMIN';
 
-    useEffect(() => {
-        const auth = getAuth();
-        const unsubscribe = onAuthStateChanged(auth, async(user) =>{
-            if(user){
-                try{
-                    const data = await getUserProfile(user.uid);
+    // Choose which nav items to show based on role
+    const navItems = isAdmin ? adminNavItems : regularNavItems;
 
-                    if(data && data.role){
-                        setUserRole(data.role);
-                    }
-                }catch(err){
-                    console.error("Sidebar failed to load user role", err);
-                }
-            } else{
-                setUserRole("USER"); //resets if logged out
-            }
-        });
-        return () => unsubscribe();
-    },[]);
     return (
         <aside
             className={`${
@@ -68,27 +56,30 @@ export default function Sidebar({
                         title={collapsed ? item.label : undefined}
                     >
                         <item.icon className="w-5 h-5 shrink-0" />
-                        {!collapsed && <span>{item.label}</span>}
+                        {!collapsed && <span className="whitespace-pre-line text-center">{item.label}</span>}
                     </NavLink>
                 ))}
 
-                {(userRole?.toUpperCase() === 'CONTRIBUTOR' || userRole?.toUpperCase() === 'ADMIN') && (
+                {/* Logout Button */}
+                {/* Contributor Section - Show for Contributors and Admins */}
+                {isContributor && (
                     <NavLink
                         to="/contributor"
                         className={({ isActive }) =>
-                        `flex items-center justify-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors w-full ${
-                            isActive
-                                ? "bg-dark-hover text-cyan-accent"
-                                : "text-text-secondary hover:bg-dark-hover hover:text-white"
-                        }`
-                    }
+                            `flex items-center justify-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors w-full ${
+                                isActive
+                                    ? "bg-dark-hover text-cyan-accent"
+                                    : "text-text-secondary hover:bg-dark-hover hover:text-white"
+                            }`
+                        }
                         title={collapsed ? "Contributor" : undefined}
-                        >
+                    >
                         <User className="w-5 h-5 shrink-0" />
                         {!collapsed && <span>Contribute</span>}
                     </NavLink>
                 )}
 
+                {/* Logout Button */}
                 {isLoggedIn ? (
                     <button
                         onClick={onLogoutClick}
