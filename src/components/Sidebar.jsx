@@ -28,13 +28,13 @@ export default function Sidebar({
                 collapsed ? "w-16" : "w-60"
             } flex flex-col bg-dark-sidebar border-r border-dark-border shrink-0 transition-all duration-300 ease-in-out overflow-hidden`}
         >
-            <nav className="flex flex-col items-center gap-1 mt-4 px-2 flex-1">
+            <nav className="flex flex-col gap-1 mt-4 pl-4 pr-2 flex-1">
                 {navItems.map((item) => (
                     <NavLink
                         key={item.label}
                         to={item.path}
                         className={({ isActive }) =>
-                            `flex items-center justify-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors w-full ${
+                            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors w-full ${
                                 isActive
                                     ? "bg-dark-hover text-cyan-accent"
                                     : "text-text-secondary hover:bg-dark-hover hover:text-white"
@@ -50,8 +50,8 @@ export default function Sidebar({
                 {isLoggedIn ? (
                     <button
                         onClick={onLogoutClick}
-                        className={`flex items-center justify-center gap-2 mt-6 rounded-full text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer ${
-                            collapsed ? "w-10 h-10 p-0" : "px-6 py-2"
+                        className={`flex items-center gap-2 mt-6 rounded-full text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer ${
+                            collapsed ? "w-10 h-10 p-0 justify-center" : "px-6 py-2 w-fit"
                         }`}
                     >
                         <LogOut className="w-4 h-4 shrink-0" />
@@ -60,8 +60,8 @@ export default function Sidebar({
                 ) : (
                     <button
                         onClick={onLoginClick}
-                        className={`flex items-center justify-center gap-2 mt-6 rounded-full text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer ${
-                            collapsed ? "w-10 h-10 p-0" : "px-6 py-2"
+                        className={`flex items-center gap-2 mt-6 rounded-full text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer ${
+                            collapsed ? "w-10 h-10 p-0 justify-center" : "px-6 py-2 w-fit"
                         }`}
                     >
                         <LogIn className="w-4 h-4 shrink-0" />
@@ -70,13 +70,11 @@ export default function Sidebar({
                 )}
             </nav>
 
-            <div className="px-2 pb-4">
+            <div className="pl-4 pr-2 pb-4">
                 <NavLink
                     to="/settings"
                     className={({ isActive }) =>
                         `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors w-full ${
-                            collapsed ? "justify-center" : ""
-                        } ${
                             isActive
                                 ? "bg-dark-hover text-cyan-accent"
                                 : "text-text-secondary hover:bg-dark-hover hover:text-white"
