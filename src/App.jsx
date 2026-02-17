@@ -23,8 +23,8 @@ function App() {
                 <Route path="translator" element={<ProtectedRoute><TranslatorPage /></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
                 <Route path="auth" element={<AuthPage />} />
-                <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
-                <Route path="contributor" element={<ContributorRoute><Contributor /></ContributorRoute>} />
+                <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
+                <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
             </Route>
         </Routes>
     );
