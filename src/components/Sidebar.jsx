@@ -15,7 +15,6 @@ const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
     { label: "Learning", icon: BookOpen, path: "/learning" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
-    { label: "Translator", icon: Languages, path: "/translator" },
 ];
 
 const adminNavItems = [
