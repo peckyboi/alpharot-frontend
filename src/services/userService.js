@@ -1,22 +1,38 @@
-const API_URL = `${import.meta.env.VITE_API_URL}/users`;
-export const getUserProfile = async (uid) =>{
-    try{
-        const response = await fetch(`${API_URL}/${uid}`)
-        if(!response.ok){
-            if(response.status === 404) return null;
-            throw new Error("Failed to fetch user profile");
+import {getAuth} from "firebase/auth";
+
+const API_URL = `${import.meta.env.VITE_API_URL}`;
+export const getUserProfile = async (uid) => {
+    const auth = getAuth();
+    const user = auth.currentUser;
+    if(!user) throw new Error("User not authenticated");
+
+    const token = await auth.currentUser.getIdToken(); // Get the user token
+
+    const response = await fetch(`${API_URL}/users/${uid}`, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${token}`, // Present the badge to the server
+            'Content-Type': 'application/json'
         }
-        return await response.json();
-    }catch(error){
-        console.error("Error fetching user:",error)
-    }
-}
+    });
+
+    if (!response.ok) throw new Error("Failed to fetch profile");
+    return response.json();
+};
 
 export const saveUserProfile = async(uid, profileData) =>{
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if(!user) throw new Error("User not authenticated");
+
+    const token = await auth.currentUser.getIdToken(); // Get the user token
+
     try {
-        const response = await fetch(`${API_URL}/${uid}`, {
+        const response = await fetch(`${API_URL}/users/${uid}`, {
             method: "POST",
             headers: {
+                "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json",
             },
             body: JSON.stringify(profileData),
