@@ -1,11 +1,63 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X } from "lucide-react";
+import { getTagsByName } from '../../services/tagService';
 
-export default function VideoDetailsForm({ file, onSubmit }) {
+export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [tags, setTags] = useState(["skibidi", "sigma"]);
     const [tagInput, setTagInput] = useState("");
+    const [tagSuggestions, setTagSuggestions] = useState([]);
+    const [showDropdown, setShowDropdown] = useState(false);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
+    const searchTimeoutRef = useRef(null);
+
+    // Throttled search for tags - triggers 3 seconds after user stops typing
+    useEffect(() => {
+        if (tagInput.trim().length > 0) {
+            // Clear previous timeout
+            if (searchTimeoutRef.current) {
+                clearTimeout(searchTimeoutRef.current);
+            }
+
+            // Set new timeout for 3 seconds
+            searchTimeoutRef.current = setTimeout(async () => {
+                setIsLoadingTags(true);
+                try {
+                    const response = await getTagsByName(tagInput.trim());
+                    if (response.data && Array.isArray(response.data)) {
+                        setTagSuggestions(response.data);
+                        setShowDropdown(true);
+                    }
+                } catch (error) {
+                    console.error('Error fetching tags:', error);
+                    setTagSuggestions([]);
+                } finally {
+                    setIsLoadingTags(false);
+                }
+            }, 1000); // 3 seconds throttle
+        } else {
+            setTagSuggestions([]);
+            setShowDropdown(false);
+        }
+
+        // Cleanup function
+        return () => {
+            if (searchTimeoutRef.current) {
+                clearTimeout(searchTimeoutRef.current);
+            }
+        };
+    }, [tagInput]);
+
+    const handleSelectTag = (tagName) => {
+        const normalizedTag = tagName.trim().toLowerCase();
+        if (!tags.includes(normalizedTag)) {
+            setTags([...tags, normalizedTag]);
+        }
+        setTagInput("");
+        setShowDropdown(false);
+        setTagSuggestions([]);
+    };
 
     const handleKeyDown = (e) => {
         if (e.key === 'Enter') {
@@ -15,6 +67,10 @@ export default function VideoDetailsForm({ file, onSubmit }) {
                 setTags([...tags, newTag]);
             }
             setTagInput("");
+            setShowDropdown(false);
+            setTagSuggestions([]);
+        } else if (e.key === 'Escape') {
+            setShowDropdown(false);
         }
     };
 
@@ -53,14 +109,34 @@ export default function VideoDetailsForm({ file, onSubmit }) {
                             </span>
                         ))}
                     </div>
-                    <input
-                        type="text"
-                        placeholder="Add Custom Category + (Press Enter)"
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        className="w-full bg-gray-900/50 border border-gray-700 text-gray-300 text-sm px-4 py-3 rounded-lg focus:outline-none focus:border-cyan-400 transition-colors"
-                    />
+                    <div className="relative">
+                        <input
+                            type="text"
+                            placeholder="Add Custom Category + (Press Enter)"
+                            value={tagInput}
+                            onChange={(e) => setTagInput(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            className="w-full bg-gray-900/50 border border-gray-700 text-gray-300 text-sm px-4 py-3 rounded-lg focus:outline-none focus:border-cyan-400 transition-colors"
+                        />
+                        {isLoadingTags && (
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                            </div>
+                        )}
+                        {showDropdown && tagSuggestions.length > 0 && (
+                            <div className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                                {tagSuggestions.map((tag, index) => (
+                                    <div
+                                        key={tag.tagId || index}
+                                        onClick={() => handleSelectTag(tag.tagName)}
+                                        className="px-4 py-2 hover:bg-gray-700 cursor-pointer text-gray-300 text-sm border-b border-gray-700 last:border-b-0 transition-colors"
+                                    >
+                                        {tag.tagName}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <div className="space-y-2">
@@ -76,9 +152,17 @@ export default function VideoDetailsForm({ file, onSubmit }) {
 
                 <button
                     onClick={() => onSubmit({ title, tags, description, file })}
-                    className="w-full bg-cyan-500 text-white font-bold py-3.5 rounded-lg hover:bg-cyan-400 transition shadow-[0_0_15px_rgba(0,229,255,0.2)] cursor-pointer mt-4"
+                    disabled={isLoading}
+                    className={`w-full font-bold py-3.5 rounded-lg transition shadow-[0_0_15px_rgba(0,229,255,0.2)] mt-4 flex items-center justify-center gap-2 ${
+                        isLoading 
+                            ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
+                            : 'bg-cyan-500 text-white hover:bg-cyan-400 cursor-pointer'
+                    }`}
                 >
-                    Submit Request
+                    {isLoading && (
+                        <div className="w-5 h-5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                    )}
+                    {isLoading ? 'Uploading...' : 'Submit Request'}
                 </button>
             </div>
         </div>
