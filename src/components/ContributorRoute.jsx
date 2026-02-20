@@ -17,11 +17,12 @@ export default function ContributorRoute({ children }) {
                     return;
                 }
 
-                const tokenResult = await user.getIdTokenResult();
+                const tokenResult = await user.getIdTokenResult(true); // Force refresh to get updated claims
                 const role = tokenResult.claims.role || 'user';
-
+                console.log(tokenResult.claims.role);
+                
                 // Allow both contributors and admins to access
-                setIsContributor(role === 'contributor' || role === 'admin');
+                setIsContributor(role.toUpperCase() === 'CONTRIBUTOR' || role.toUpperCase() === 'ADMIN');
                 setLoading(false);
             } catch (error) {
                 console.error('Error checking contributor role:', error);
@@ -35,14 +36,14 @@ export default function ContributorRoute({ children }) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-screen bg-black text-white">
+            <div className="flex items-center justify-center w-screen h-screen bg-black text-white">
                 <p>Loading...</p>
             </div>
         );
     }
 
     if (!isContributor) {
-        return <Navigate to="/home" replace />;
+        return <h1>Apply for contributor please</h1>
     }
 
     return children;
