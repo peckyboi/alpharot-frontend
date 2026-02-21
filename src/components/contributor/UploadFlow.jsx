@@ -1,9 +1,9 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import VideoDetailsForm from "./VideoDetailsForm";
 import SuccessScreen from "./SuccessScreen";
 import FailureScreen from "./FailureScreen"; // <-- NEW IMPORT
 import { Clock } from "lucide-react"; // <-- NEW IMPORT
-import { uploadVideo, checkJobStatus } from "../../services/videoService";
+import { uploadVideo, checkJobStatus, checkCircultBreakerStatus } from "../../services/videoService";
 import { uploadContent } from "../../services/contentService";
 
 export default function UploadFlow() {
@@ -13,10 +13,31 @@ export default function UploadFlow() {
     const [isLoading, setIsLoading] = useState(false);
     const fileInputRef = useRef(null);
 
-    // --- NEW: Suspended State Toggle ---
-    // In the future, you will fetch this boolean from your backend/Firebase.
-    // For now, we control it via the Dev Menu!
+    // --- Circuit Breaker State ---
     const [isSuspended, setIsSuspended] = useState(false);
+    const [isCheckingCircuitBreaker, setIsCheckingCircuitBreaker] = useState(true);
+
+    // Check circuit breaker status on component mount
+    useEffect(() => {
+        const checkCircuitBreaker = async () => {
+            try {
+                const response = await checkCircultBreakerStatus();
+                if (response.data && response.data.state === 'OPEN') {
+                    setIsSuspended(true);
+                } else {
+                    setIsSuspended(false);
+                }
+            } catch (error) {
+                console.error('Error checking circuit breaker status:', error);
+                // If there's an error, allow uploads (fail open)
+                setIsSuspended(false);
+            } finally {
+                setIsCheckingCircuitBreaker(false);
+            }
+        };
+
+        checkCircuitBreaker();
+    }, []);
 
     const handleDragOver = (e) => {
         e.preventDefault();
@@ -48,6 +69,12 @@ export default function UploadFlow() {
     };
 
     const onSubmit = async(formData) => {
+        // Check circuit breaker status before upload
+        if (isSuspended) {
+            alert('Video upload is currently disabled. Please try again later.');
+            return;
+        }
+
         try {
             setIsLoading(true);
             
@@ -135,16 +162,8 @@ export default function UploadFlow() {
         <div className="w-full flex flex-col items-center transition-all duration-500 animate-fade-in pt-4 pb-20">
             {/* === TEMPORARY DEV MENU === */}
             <div
-                className={`w-full flex justify-between items-center mb-4 ${containerWidth}`}
+                className={`w-full flex justify-end items-center mb-4 ${containerWidth}`}
             >
-                <div>
-                    <button
-                        onClick={() => setIsSuspended(!isSuspended)}
-                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer border ${isSuspended ? "bg-red-500/20 text-red-400 border-red-500" : "bg-gray-800 text-gray-400 border-gray-600 hover:text-white"}`}
-                    >
-                        Toggle Suspended State
-                    </button>
-                </div>
                 <div className="flex gap-2">
                     <span className="text-gray-500 text-xs flex items-center mr-2 font-bold">
                         DEV MODE:
@@ -180,7 +199,15 @@ export default function UploadFlow() {
             {/* STEP 1: UPLOAD BOX (OR SUSPENDED BOX) */}
             {step === 1 && (
                 <div className="w-full max-w-2xl">
-                    {isSuspended ? (
+                    {isCheckingCircuitBreaker ? (
+                        // --- LOADING STATE ---
+                        <div className="border-2 border-dashed border-gray-700 bg-gray-900/20 rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300">
+                            <div className="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-6"></div>
+                            <p className="text-lg font-medium text-center text-white">
+                                Checking upload availability...
+                            </p>
+                        </div>
+                    ) : isSuspended ? (
                         // --- SUSPENDED UI ---
                         <div className="border-2 border-dashed border-gray-700 bg-gray-900/20 rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 pointer-events-none">
                             <Clock
@@ -188,10 +215,10 @@ export default function UploadFlow() {
                                 strokeWidth={1.5}
                             />
                             <p className="text-lg font-medium text-center text-white">
-                                Uploading of videos is temporarily suspended.
+                                Video upload has been disabled.
                             </p>
                             <p className="text-lg font-medium text-center text-white">
-                                Come back again later!
+                                Please try again later!
                             </p>
                         </div>
                     ) : (
