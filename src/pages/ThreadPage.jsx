@@ -1,0 +1,438 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle } from 'lucide-react';
+import {
+    getThread,
+    getThreadPosts,
+    addPost,
+    editPost,
+    deletePost,
+    likePost,
+    likeThread,
+    editThread,
+    deleteThread,
+} from '../services/forumService';
+import { auth } from '../config/firebase';
+
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = String(d.getFullYear()).slice(2);
+    const hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const h = hours % 12 || 12;
+    return `${month}-${day}-${year}, ${h}:${minutes}${ampm}`;
+}
+
+function Avatar({ url, username, size = 10 }) {
+    const letter = username?.charAt(0)?.toUpperCase() || '?';
+    if (url) {
+        return (
+            <img
+                src={url}
+                alt={username}
+                className={`w-${size} h-${size} rounded-full object-cover shrink-0`}
+                onError={(e) => { e.target.style.display = 'none'; }}
+            />
+        );
+    }
+    return (
+        <div className={`w-${size} h-${size} rounded-full bg-purple-300/20 flex items-center justify-center shrink-0 text-purple-200 font-semibold text-sm`}>
+            {letter}
+        </div>
+    );
+}
+
+function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
+    const [editing, setEditing] = useState(false);
+    const [editContent, setEditContent] = useState(post.content || '');
+    const [likeCount, setLikeCount] = useState(post.likeCount ?? post.likes ?? 0);
+    const [liked, setLiked] = useState(post.likedByCurrentUser ?? false);
+    const [loading, setLoading] = useState(false);
+
+    const postId = post.id || post.postId;
+    const authorId = post.authorId || post.userId;
+    const isOwner = currentUserId && authorId && currentUserId === authorId;
+    const username = post.authorUsername || post.author || post.username || 'Unknown';
+    const avatarUrl = post.authorProfilePicture || post.authorAvatar || post.profilePictureUrl;
+
+    const handleLike = async () => {
+        if (!currentUserId) return;
+        try {
+            const res = await likePost(threadId, postId);
+            setLikeCount(res.likeCount ?? res.likes ?? likeCount + (liked ? -1 : 1));
+            setLiked((prev) => !prev);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const handleSaveEdit = async () => {
+        setLoading(true);
+        try {
+            const updated = await editPost(threadId, postId, { content: editContent });
+            onUpdated({ ...post, ...updated, content: editContent });
+            setEditing(false);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!confirm('Delete this post?')) return;
+        try {
+            await deletePost(threadId, postId);
+            onDeleted(postId);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    return (
+        <div className="flex gap-4 p-5 bg-dark-hover rounded-xl border border-dark-border">
+            <Avatar url={avatarUrl} username={username} />
+
+            <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                        <span className="font-semibold text-white text-sm">{username}</span>
+                        <span className="text-text-muted text-xs">{formatDate(post.createdAt || post.timestamp)}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {isOwner && !editing && (
+                            <>
+                                <button
+                                    onClick={() => setEditing(true)}
+                                    className="text-text-muted hover:text-white transition cursor-pointer"
+                                    title="Edit"
+                                >
+                                    <Pencil className="w-4 h-4" />
+                                </button>
+                                <button
+                                    onClick={handleDelete}
+                                    className="text-text-muted hover:text-red-400 transition cursor-pointer"
+                                    title="Delete"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </>
+                        )}
+                        {editing && (
+                            <>
+                                <button
+                                    onClick={handleSaveEdit}
+                                    disabled={loading}
+                                    className="text-cyan-accent hover:brightness-110 transition cursor-pointer"
+                                    title="Save"
+                                >
+                                    <Check className="w-4 h-4" />
+                                </button>
+                                <button
+                                    onClick={() => { setEditing(false); setEditContent(post.content || ''); }}
+                                    className="text-text-muted hover:text-white transition cursor-pointer"
+                                    title="Cancel"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </div>
+
+                {editing ? (
+                    <textarea
+                        value={editContent}
+                        onChange={(e) => setEditContent(e.target.value)}
+                        rows={3}
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                    />
+                ) : (
+                    <p className="text-text-secondary text-sm whitespace-pre-wrap break-words">{post.content}</p>
+                )}
+
+                <div className="flex items-center gap-1 mt-3">
+                    <button
+                        onClick={handleLike}
+                        disabled={!currentUserId}
+                        className={`flex items-center gap-1 text-xs transition cursor-pointer disabled:cursor-default ${
+                            liked ? 'text-red-400' : 'text-text-muted hover:text-red-400'
+                        }`}
+                    >
+                        <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-red-400' : ''}`} />
+                        <span>{likeCount}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function ThreadPage() {
+    const { threadId } = useParams();
+    const { user } = useOutletContext();
+    const navigate = useNavigate();
+
+    const [thread, setThread] = useState(null);
+    const [posts, setPosts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    const [replyContent, setReplyContent] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    const [threadLiked, setThreadLiked] = useState(false);
+    const [threadLikes, setThreadLikes] = useState(0);
+
+    const [editingThread, setEditingThread] = useState(false);
+    const [editTitle, setEditTitle] = useState('');
+    const [editThreadContent, setEditThreadContent] = useState('');
+
+    const currentUserId = auth.currentUser?.uid;
+
+    useEffect(() => {
+        fetchData();
+    }, [threadId, user]);
+
+    const fetchData = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const [threadData, postsData] = await Promise.all([
+                getThread(threadId),
+                getThreadPosts(threadId),
+            ]);
+            setThread(threadData);
+            setThreadLikes(threadData.likeCount ?? threadData.likes ?? 0);
+            setThreadLiked(threadData.likedByCurrentUser ?? false);
+            setEditTitle(threadData.title || '');
+            setEditThreadContent(threadData.content || '');
+            setPosts(Array.isArray(postsData) ? postsData : (postsData.posts || postsData.content || []));
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleReply = async (e) => {
+        e.preventDefault();
+        if (!replyContent.trim()) return;
+        setSubmitting(true);
+        try {
+            const newPost = await addPost(threadId, { content: replyContent.trim() });
+            setPosts((prev) => [...prev, newPost]);
+            setReplyContent('');
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const handleLikeThread = async () => {
+        if (!user) return;
+        try {
+            const res = await likeThread(threadId);
+            setThreadLikes(res.likeCount ?? res.likes ?? threadLikes + (threadLiked ? -1 : 1));
+            setThreadLiked((prev) => !prev);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const handleSaveThreadEdit = async () => {
+        try {
+            const updated = await editThread(threadId, { title: editTitle, content: editThreadContent });
+            setThread((prev) => ({ ...prev, ...updated, title: editTitle, content: editThreadContent }));
+            setEditingThread(false);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const handleDeleteThread = async () => {
+        if (!confirm('Delete this thread and all its posts?')) return;
+        try {
+            await deleteThread(threadId);
+            navigate('/forum');
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const isThreadOwner = thread && currentUserId && (thread.authorId || thread.userId) === currentUserId;
+
+    if (loading) return <main className="flex-1 overflow-y-auto p-8 text-center text-text-muted">Loading...</main>;
+    if (error) return <main className="flex-1 overflow-y-auto p-8 text-center text-red-400">{error}</main>;
+    if (!thread) return null;
+
+    return (
+        <main className="flex-1 overflow-y-auto p-8">
+            <div className="max-w-3xl mx-auto">
+                {/* Back button */}
+                <button
+                    onClick={() => navigate('/forum')}
+                    className="flex items-center gap-2 text-text-muted hover:text-white transition mb-6 cursor-pointer text-sm"
+                >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Forum
+                </button>
+
+                {/* Thread header */}
+                <div className="bg-dark-hover rounded-xl border border-dark-border p-6 mb-6">
+                    {editingThread ? (
+                        <div className="flex flex-col gap-3">
+                            <input
+                                type="text"
+                                value={editTitle}
+                                onChange={(e) => setEditTitle(e.target.value)}
+                                className="bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2 text-white text-xl font-bold focus:outline-none focus:border-cyan-accent transition"
+                            />
+                            <textarea
+                                value={editThreadContent}
+                                onChange={(e) => setEditThreadContent(e.target.value)}
+                                rows={3}
+                                className="bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                            />
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={handleSaveThreadEdit}
+                                    className="px-4 py-1.5 rounded-lg bg-cyan-accent text-dark-bg text-sm font-bold hover:brightness-110 transition cursor-pointer"
+                                >
+                                    Save
+                                </button>
+                                <button
+                                    onClick={() => setEditingThread(false)}
+                                    className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white transition text-sm cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex items-start justify-between gap-4 mb-3">
+                                <h1 className="text-2xl font-bold text-white">{thread.title}</h1>
+
+                                <div className="flex items-center gap-2 shrink-0">
+                                    {isThreadOwner && (
+                                        <>
+                                            <button
+                                                onClick={() => setEditingThread(true)}
+                                                className="text-text-muted hover:text-white transition cursor-pointer"
+                                                title="Edit thread"
+                                            >
+                                                <Pencil className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={handleDeleteThread}
+                                                className="text-text-muted hover:text-red-400 transition cursor-pointer"
+                                                title="Delete thread"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-xs text-text-muted mb-3">
+                                <span>by {thread.authorUsername || thread.author || 'Unknown'}</span>
+                                <span>·</span>
+                                <span>{formatDate(thread.createdAt || thread.timestamp)}</span>
+                            </div>
+
+                            {thread.content && (
+                                <p className="text-text-secondary text-sm whitespace-pre-wrap mb-4">{thread.content}</p>
+                            )}
+
+                            <div className="flex items-center gap-4">
+                                <button
+                                    onClick={handleLikeThread}
+                                    disabled={!user}
+                                    className={`flex items-center gap-1.5 text-sm transition cursor-pointer disabled:cursor-default ${
+                                        threadLiked ? 'text-red-400' : 'text-text-muted hover:text-red-400'
+                                    }`}
+                                >
+                                    <Heart className={`w-4 h-4 ${threadLiked ? 'fill-red-400' : ''}`} />
+                                    <span>{threadLikes}</span>
+                                </button>
+                                <div className="flex items-center gap-1.5 text-sm text-text-muted">
+                                    <MessageCircle className="w-4 h-4" />
+                                    <span>{posts.length} replies</span>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                {/* Posts */}
+                <div className="flex flex-col gap-3 mb-6">
+                    {posts.length === 0 ? (
+                        <p className="text-center text-text-muted py-8">No replies yet. Be the first to reply!</p>
+                    ) : (
+                        posts.map((post) => (
+                            <PostCard
+                                key={post.id || post.postId}
+                                post={post}
+                                threadId={threadId}
+                                currentUserId={currentUserId}
+                                onUpdated={(updated) =>
+                                    setPosts((prev) =>
+                                        prev.map((p) =>
+                                            (p.id || p.postId) === (updated.id || updated.postId) ? updated : p
+                                        )
+                                    )
+                                }
+                                onDeleted={(deletedId) =>
+                                    setPosts((prev) =>
+                                        prev.filter((p) => (p.id || p.postId) !== deletedId)
+                                    )
+                                }
+                            />
+                        ))
+                    )}
+                </div>
+
+                {/* Reply form */}
+                {user ? (
+                    <form onSubmit={handleReply} className="bg-dark-hover rounded-xl border border-dark-border p-5">
+                        <h3 className="text-sm font-semibold text-white mb-3">Leave a reply</h3>
+                        <textarea
+                            value={replyContent}
+                            onChange={(e) => setReplyContent(e.target.value)}
+                            placeholder="Write your reply..."
+                            rows={3}
+                            className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2.5 text-white placeholder-text-muted text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                        />
+                        <div className="flex justify-end mt-3">
+                            <button
+                                type="submit"
+                                disabled={submitting || !replyContent.trim()}
+                                className="px-5 py-2 rounded-lg bg-cyan-accent text-dark-bg font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                            >
+                                {submitting ? 'Posting...' : 'Post Reply'}
+                            </button>
+                        </div>
+                    </form>
+                ) : (
+                    <div className="text-center py-6 text-text-muted text-sm">
+                        <button
+                            onClick={() => navigate('/auth')}
+                            className="text-cyan-accent hover:underline cursor-pointer"
+                        >
+                            Log in
+                        </button>{' '}
+                        to join the conversation.
+                    </div>
+                )}
+            </div>
+        </main>
+    );
+}

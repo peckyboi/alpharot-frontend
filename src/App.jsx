@@ -11,6 +11,8 @@ import AdminPage from './pages/AdminPage';
 import AdminRoute from './components/AdminRoute';
 import Contributor from './pages/Contributor';
 import ContributorRoute from './components/ContributorRoute';
+import ForumPage from './pages/ForumPage';
+import ThreadPage from './pages/ThreadPage';
 
 function App() {
     return (
@@ -25,6 +27,8 @@ function App() {
                 <Route path="auth" element={<AuthPage />} />
                 <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
                 <Route path="contributor" element={<ContributorRoute><Contributor /></ContributorRoute>} />
+                <Route path="forum" element={<ProtectedRoute><ForumPage /></ProtectedRoute>} />
+                <Route path="forum/:threadId" element={<ProtectedRoute><ThreadPage /></ProtectedRoute>} />
             </Route>
         </Routes>
     );
