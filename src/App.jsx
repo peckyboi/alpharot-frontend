@@ -11,6 +11,8 @@ import AdminPage from './pages/AdminPage';
 import AdminRoute from './components/AdminRoute';
 import Contributor from './pages/Contributor';
 import ContributorRoute from './components/ContributorRoute';
+import UserManagementPage from './pages/UserManagementPage';
+import ModeratorRoute from './components/ModeratorRoute';
 
 function App() {
     return (
@@ -25,6 +27,7 @@ function App() {
                 <Route path="auth" element={<AuthPage />} />
                 <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
+                <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
             </Route>
         </Routes>
     );

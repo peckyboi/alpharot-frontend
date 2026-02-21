@@ -51,11 +51,23 @@ export const signInWithEmail = async (email, password) => {
             body: JSON.stringify({ idToken }),
         });
 
+        const data = await response.json();
+
+        // Check if user is banned
+        if (response.status === 403 && data.message === "BANNED") {
+            // Sign out the user immediately
+            await signOut(auth);
+
+            const error = new Error("User is banned");
+            error.isBanned = true;
+            error.banReason = data.banReason || "No reason provided";
+            throw error;
+        }
+
         if (!response.ok) {
             throw new Error("Failed to verify user with backend");
         }
 
-        const data = await response.json();
         return { user, backendUser: data.user };
     } catch (error) {
         console.error("Sign in error:", error);
@@ -80,11 +92,23 @@ export const signInWithGoogle = async () => {
             body: JSON.stringify({ idToken }),
         });
 
+        const data = await response.json();
+
+        // Check if user is banned
+        if (response.status === 403 && data.message === "BANNED") {
+            // Sign out the user immediately
+            await signOut(auth);
+
+            const error = new Error("User is banned");
+            error.isBanned = true;
+            error.banReason = data.banReason || "No reason provided";
+            throw error;
+        }
+
         if (!response.ok) {
             throw new Error("Failed to verify user with backend");
         }
 
-        const data = await response.json();
         return { user, backendUser: data.user };
     } catch (error) {
         console.error("Google sign in error:", error);
