@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { getAuth } from "firebase/auth";
+import { useOutletContext } from "react-router-dom";
 import BanModal from "../components/BanModal";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -12,6 +13,8 @@ export default function UserManagementPage() {
     const [totalCount, setTotalCount] = useState(0);
     const [statusFilter, setStatusFilter] = useState("ALL");
     const [selectedUser, setSelectedUser] = useState(null);
+    const [error, setError] = useState(null);
+    const { userRole } = useOutletContext();
 
     const pageSize = 20;
 
@@ -21,6 +24,7 @@ export default function UserManagementPage() {
 
     const fetchUsers = async () => {
         setLoading(true);
+        setError(null);
         try {
             const auth = getAuth();
             const token = await auth.currentUser.getIdToken();
@@ -45,7 +49,7 @@ export default function UserManagementPage() {
             setTotalPages(data.totalPages);
         } catch (error) {
             console.error("Error fetching users:", error);
-            alert("Failed to load users");
+            setError("Failed to load users. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -81,6 +85,32 @@ export default function UserManagementPage() {
             console.error("Error toggling ban:", error);
             throw error;
         }
+    };
+
+    // Check if current user can ban target user
+    const canBanUser = (targetUserRole) => {
+        const myRole = userRole?.toUpperCase();
+        const targetRole = targetUserRole?.toUpperCase();
+
+        if (myRole === "ADMIN") {
+            // Admins can ban anyone except other admins
+            return targetRole !== "ADMIN";
+        } else if (myRole === "MODERATOR") {
+            // Moderators can only ban users and contributors
+            return targetRole === "USER" || targetRole === "CONTRIBUTOR";
+        }
+        return false;
+    };
+
+    // Get tooltip message for disabled ban button
+    const getBanTooltip = (targetUserRole) => {
+        const targetRole = targetUserRole?.toUpperCase();
+        if (targetRole === "ADMIN") {
+            return "You don't have permission to ban/unban this user. Reason: Admin";
+        } else if (targetRole === "MODERATOR") {
+            return "You don't have permission to ban/unban this user. Reason: Moderator";
+        }
+        return "";
     };
 
     const getRoleBadgeColor = (role) => {
@@ -182,6 +212,13 @@ export default function UserManagementPage() {
                         </select>
                     </div>
 
+                    {/* Error Message */}
+                    {error && (
+                        <div className="mb-6 p-4 bg-red-900/20 border border-red-500 rounded-lg">
+                            <p className="text-red-400">{error}</p>
+                        </div>
+                    )}
+
                     {/* Table Container with Horizontal Scroll */}
                     <div className="bg-dark-sidebar border border-dark-border rounded-lg overflow-x-auto">
                         <table className="w-full">{/* Removed min-w-max, let it be natural width */}
@@ -218,7 +255,22 @@ export default function UserManagementPage() {
                                 >
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
+                                            {user.profilePictureUrl ? (
+                                                <img
+                                                    src={user.profilePictureUrl}
+                                                    alt={user.name}
+                                                    className="w-10 h-10 rounded-full object-cover"
+                                                    onError={(e) => {
+                                                        // Fallback to initials if image fails to load
+                                                        e.target.style.display = 'none';
+                                                        e.target.nextElementSibling.style.display = 'flex';
+                                                    }}
+                                                />
+                                            ) : null}
+                                            <div
+                                                className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm"
+                                                style={{ display: user.profilePictureUrl ? 'none' : 'flex' }}
+                                            >
                                                 {getInitials(user.name || "U")}
                                             </div>
                                             <span className="font-medium">
@@ -256,16 +308,26 @@ export default function UserManagementPage() {
                                         {formatDate(user.createdAt)}
                                     </td>
                                     <td className="px-6 py-4">
-                                        <button
-                                            onClick={() => setSelectedUser(user)}
-                                            className={`px-4 py-1.5 rounded font-semibold text-sm transition ${
-                                                user.isBanned
-                                                    ? "bg-cyan-accent hover:brightness-110 text-dark-bg"
-                                                    : "bg-red-600 hover:bg-red-700 text-white"
-                                            }`}
-                                        >
-                                            {user.isBanned ? "Unban" : "Ban"}
-                                        </button>
+                                        {canBanUser(user.role) ? (
+                                            <button
+                                                onClick={() => setSelectedUser(user)}
+                                                className={`px-4 py-1.5 rounded font-semibold text-sm transition ${
+                                                    user.isBanned
+                                                        ? "bg-cyan-accent hover:brightness-110 text-dark-bg"
+                                                        : "bg-red-600 hover:bg-red-700 text-white"
+                                                }`}
+                                            >
+                                                {user.isBanned ? "Unban" : "Ban"}
+                                            </button>
+                                        ) : (
+                                            <button
+                                                disabled
+                                                title={getBanTooltip(user.role)}
+                                                className="px-4 py-1.5 rounded font-semibold text-sm bg-gray-600 text-gray-400 cursor-not-allowed opacity-50"
+                                            >
+                                                {user.isBanned ? "Unban" : "Ban"}
+                                            </button>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

@@ -4,6 +4,7 @@ import { useState } from "react";
 export default function BanModal({ user, onClose, onConfirm }) {
     const [reason, setReason] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState("");
 
     const isBanning = !user.isBanned;
     const title = isBanning ? "Ban User" : "Unban User";
@@ -11,17 +12,18 @@ export default function BanModal({ user, onClose, onConfirm }) {
 
     const handleSubmit = async () => {
         if (isBanning && !reason.trim()) {
-            alert("Please provide a reason for banning this user");
+            setError("Please provide a reason for banning this user");
             return;
         }
 
         setSubmitting(true);
+        setError("");
         try {
             await onConfirm(user.userId, isBanning ? reason : null);
             onClose();
         } catch (error) {
             console.error("Error toggling ban:", error);
-            alert("Failed to " + (isBanning ? "ban" : "unban") + " user");
+            setError(error.message || `Failed to ${isBanning ? "ban" : "unban"} user`);
         } finally {
             setSubmitting(false);
         }
@@ -58,9 +60,13 @@ export default function BanModal({ user, onClose, onConfirm }) {
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             placeholder="Enter the reason for banning this user..."
+                            maxLength={500}
                             className="w-full bg-dark-bg border border-dark-border rounded px-3 py-2 text-white placeholder-text-secondary resize-none focus:outline-none focus:border-cyan-accent"
                             rows="4"
                         />
+                        <p className="text-xs text-text-secondary mt-1">
+                            {reason.length}/500 characters
+                        </p>
                     </div>
                 ) : (
                     <div className="mb-6">
@@ -73,6 +79,13 @@ export default function BanModal({ user, onClose, onConfirm }) {
                                 <p className="text-white">{user.banReason}</p>
                             </div>
                         )}
+                    </div>
+                )}
+
+                {/* Error Message */}
+                {error && (
+                    <div className="mb-4 p-3 bg-red-900/20 border border-red-500 rounded">
+                        <p className="text-red-400 text-sm">{error}</p>
                     </div>
                 )}
 
