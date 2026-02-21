@@ -84,7 +84,10 @@ export default function Layout() {
                     onLogoutClick={handleLogout}
                 />
 
-                <Outlet context={{ user }} />
+                {/* Main content area - scrollable */}
+                <div className="flex-1 overflow-y-auto">
+                    <Outlet context={{ user }} />
+                </div>
             </div>
         </div>
     );

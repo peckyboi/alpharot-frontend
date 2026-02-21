@@ -154,84 +154,85 @@ export default function UserManagementPage() {
     }
 
     return (
-        <div className="min-h-screen bg-black text-white p-8">
-            {/* Header */}
-            <div className="max-w-7xl mx-auto">
-                <h1 className="text-3xl font-bold mb-2">User Management</h1>
-                <p className="text-text-secondary mb-6">
-                    All users ({totalCount})
-                </p>
+        <div className="bg-black text-white">
+            <div className="p-8">
+                {/* Header */}
+                <div className="max-w-7xl mx-auto">
+                    <h1 className="text-3xl font-bold mb-2">User Management</h1>
+                    <p className="text-text-secondary mb-6">
+                        All users ({totalCount})
+                    </p>
 
-                {/* Filter */}
-                <div className="mb-6">
-                    <label className="text-sm text-text-secondary mr-3">
-                        Filter by status:
-                    </label>
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => {
-                            setStatusFilter(e.target.value);
-                            setCurrentPage(0);
-                        }}
-                        className="bg-dark-sidebar border border-dark-border text-white px-4 py-2 rounded cursor-pointer focus:outline-none focus:border-cyan-accent"
-                    >
-                        <option value="ALL">All Users</option>
-                        <option value="ACTIVE">Active Only</option>
-                        <option value="BANNED">Banned Only</option>
-                    </select>
-                </div>
+                    {/* Filter */}
+                    <div className="mb-6">
+                        <label className="text-sm text-text-secondary mr-3">
+                            Filter by status:
+                        </label>
+                        <select
+                            value={statusFilter}
+                            onChange={(e) => {
+                                setStatusFilter(e.target.value);
+                                setCurrentPage(0);
+                            }}
+                            className="bg-dark-sidebar border border-dark-border text-white px-4 py-2 rounded cursor-pointer focus:outline-none focus:border-cyan-accent"
+                        >
+                            <option value="ALL">All Users</option>
+                            <option value="ACTIVE">Active Only</option>
+                            <option value="BANNED">Banned Only</option>
+                        </select>
+                    </div>
 
-                {/* Table */}
-                <div className="bg-dark-sidebar border border-dark-border rounded-lg overflow-hidden">
-                    <table className="w-full">
-                        <thead className="bg-dark-bg border-b border-dark-border">
-                        <tr>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Name
-                            </th>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Username
-                            </th>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Email
-                            </th>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Role
-                            </th>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Status
-                            </th>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Date Joined
-                            </th>
-                            <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary">
-                                Actions
-                            </th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {users.map((user) => (
-                            <tr
-                                key={user.userId}
-                                className="border-b border-dark-border hover:bg-dark-hover transition"
-                            >
-                                <td className="px-6 py-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
-                                            {getInitials(user.name || "U")}
-                                        </div>
-                                        <span className="font-medium">
+                    {/* Table Container with Horizontal Scroll */}
+                    <div className="bg-dark-sidebar border border-dark-border rounded-lg overflow-x-auto">
+                        <table className="w-full">{/* Removed min-w-max, let it be natural width */}
+                            <thead className="bg-dark-bg border-b border-dark-border">
+                            <tr>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[200px]">
+                                    Name
+                                </th>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[150px]">
+                                    Username
+                                </th>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[200px]">
+                                    Email
+                                </th>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[120px]">
+                                    Role
+                                </th>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[100px]">
+                                    Status
+                                </th>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[150px]">
+                                    Date Joined
+                                </th>
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[120px]">
+                                    Actions
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {users.map((user) => (
+                                <tr
+                                    key={user.userId}
+                                    className="border-b border-dark-border hover:bg-dark-hover transition"
+                                >
+                                    <td className="px-6 py-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
+                                                {getInitials(user.name || "U")}
+                                            </div>
+                                            <span className="font-medium">
                                                 {user.name}
                                             </span>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 text-text-secondary">
-                                    {user.username}
-                                </td>
-                                <td className="px-6 py-4 text-text-secondary">
-                                    {user.email}
-                                </td>
-                                <td className="px-6 py-4">
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 text-text-secondary">
+                                        {user.username}
+                                    </td>
+                                    <td className="px-6 py-4 text-text-secondary">
+                                        {user.email}
+                                    </td>
+                                    <td className="px-6 py-4">
                                         <span
                                             className={`px-3 py-1 rounded-full text-xs font-semibold text-white ${getRoleBadgeColor(
                                                 user.role
@@ -239,8 +240,8 @@ export default function UserManagementPage() {
                                         >
                                             {user.role?.toLowerCase() || "user"}
                                         </span>
-                                </td>
-                                <td className="px-6 py-4">
+                                    </td>
+                                    <td className="px-6 py-4">
                                         <span
                                             className={`px-3 py-1 rounded-full text-xs font-semibold ${
                                                 user.isBanned
@@ -250,41 +251,44 @@ export default function UserManagementPage() {
                                         >
                                             {user.isBanned ? "Banned" : "Active"}
                                         </span>
-                                </td>
-                                <td className="px-6 py-4 text-text-secondary">
-                                    {formatDate(user.createdAt)}
-                                </td>
-                                <td className="px-6 py-4">
-                                    <button
-                                        onClick={() => setSelectedUser(user)}
-                                        className={`px-4 py-1.5 rounded font-semibold text-sm transition ${
-                                            user.isBanned
-                                                ? "bg-cyan-accent hover:brightness-110 text-dark-bg"
-                                                : "bg-red-600 hover:bg-red-700 text-white"
-                                        }`}
-                                    >
-                                        {user.isBanned ? "Unban" : "Ban"}
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
+                                    </td>
+                                    <td className="px-6 py-4 text-text-secondary">
+                                        {formatDate(user.createdAt)}
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <button
+                                            onClick={() => setSelectedUser(user)}
+                                            className={`px-4 py-1.5 rounded font-semibold text-sm transition ${
+                                                user.isBanned
+                                                    ? "bg-cyan-accent hover:brightness-110 text-dark-bg"
+                                                    : "bg-red-600 hover:bg-red-700 text-white"
+                                            }`}
+                                        >
+                                            {user.isBanned ? "Unban" : "Ban"}
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                            </tbody>
+                        </table>
 
-                    {users.length === 0 && (
-                        <div className="text-center py-12 text-text-secondary">
-                            No users found
+                        {users.length === 0 && (
+                            <div className="text-center py-12 text-text-secondary">
+                                No users found
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex justify-center gap-2 mt-6">
+                            {renderPagination()}
                         </div>
                     )}
                 </div>
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                    <div className="flex justify-center gap-2 mt-6">
-                        {renderPagination()}
-                    </div>
-                )}
+                {/* End of max-w-7xl */}
             </div>
+            {/* End of p-8 wrapper */}
 
             {/* Ban Modal */}
             {selectedUser && (
