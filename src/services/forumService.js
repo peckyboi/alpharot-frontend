@@ -1,6 +1,27 @@
 import { auth } from '../config/firebase';
+import { getUserProfile } from './userService';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
+const getAuthorInfo = async () => {
+    const authorId = auth.currentUser?.uid;
+    if (!authorId) return {};
+
+    try {
+        const profile = await getUserProfile(authorId);
+        return {
+            authorId,
+            authorName: profile.name || profile.username || auth.currentUser.displayName || null,
+            authorAvatarUrl: profile.profilePictureUrl || auth.currentUser.photoURL || null,
+        };
+    } catch {
+        return {
+            authorId,
+            authorName: auth.currentUser?.displayName || null,
+            authorAvatarUrl: auth.currentUser?.photoURL || null,
+        };
+    }
+};
 
 const getAuthHeaders = async () => {
     const headers = { 'Content-Type': 'application/json' };
@@ -51,17 +72,17 @@ export const getThread = async (threadId) => {
     return parseResponse(res);
 };
 
-export const createThread = async ({ title, content }) => {
-    const authorId = auth.currentUser?.uid;
-    const headers = await getAuthHeaders();
+export const createThread = async ({ title, content, categoryId }) => {
+    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
+    const { authorId, authorName, authorAvatarUrl } = authorInfo;
     const res = await fetch(`${API_BASE}/forum/threads`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ title, content, authorId }),
+        body: JSON.stringify({ title, content, authorId, authorName, authorAvatarUrl, categoryId }),
     });
     await checkOk(res, 'Failed to create thread');
     const threadId = await res.text().then((t) => t.replace(/^"|"$/g, ''));
-    return { id: threadId, threadId, title, content, authorId, createdAt: new Date().toISOString() };
+    return { id: threadId, threadId, title, content, authorId, authorName, authorAvatarUrl, categoryId, createdAt: new Date().toISOString() };
 };
 
 export const editThread = async (threadId, { title, content }) => {
@@ -107,16 +128,16 @@ export const getThreadPosts = async (threadId) => {
 };
 
 export const addPost = async (threadId, { content }) => {
-    const authorId = auth.currentUser?.uid;
-    const headers = await getAuthHeaders();
+    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
+    const { authorId, authorName, authorAvatarUrl } = authorInfo;
     const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ content, authorId }),
+        body: JSON.stringify({ content, authorId, authorName, authorAvatarUrl }),
     });
     await checkOk(res, 'Failed to add post');
     const postId = await res.text().then((t) => t.replace(/^"|"$/g, ''));
-    return { id: postId, postId, content, authorId, createdAt: new Date().toISOString() };
+    return { id: postId, postId, content, authorId, authorName, authorAvatarUrl, createdAt: new Date().toISOString() };
 };
 
 export const editPost = async (threadId, postId, { content }) => {

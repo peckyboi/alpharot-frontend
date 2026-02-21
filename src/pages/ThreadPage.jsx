@@ -56,8 +56,8 @@ function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
     const postId = post.id || post.postId;
     const authorId = post.authorId || post.userId;
     const isOwner = currentUserId && authorId && currentUserId === authorId;
-    const username = post.authorUsername || post.author || post.username || 'Unknown';
-    const avatarUrl = post.authorProfilePicture || post.authorAvatar || post.profilePictureUrl;
+    const username = post.authorName || post.authorUsername || post.author || post.username || 'Unknown';
+    const avatarUrl = post.authorAvatarUrl || post.authorProfilePicture || post.authorAvatar || post.profilePictureUrl;
 
     const handleLike = async () => {
         if (!currentUserId) return;
@@ -174,7 +174,7 @@ function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
 }
 
 export default function ThreadPage() {
-    const { threadId } = useParams();
+    const { categoryId, threadId } = useParams();
     const { user } = useOutletContext();
     const navigate = useNavigate();
 
@@ -196,29 +196,28 @@ export default function ThreadPage() {
     const currentUserId = auth.currentUser?.uid;
 
     useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            setError('');
+            try {
+                const [threadData, postsData] = await Promise.all([
+                    getThread(threadId),
+                    getThreadPosts(threadId),
+                ]);
+                setThread(threadData);
+                setThreadLikes(threadData.likeCount ?? threadData.likes ?? 0);
+                setThreadLiked(threadData.likedByCurrentUser ?? false);
+                setEditTitle(threadData.title || '');
+                setEditThreadContent(threadData.content || '');
+                setPosts(Array.isArray(postsData) ? postsData : (postsData.posts || postsData.content || []));
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
         fetchData();
     }, [threadId, user]);
-
-    const fetchData = async () => {
-        setLoading(true);
-        setError('');
-        try {
-            const [threadData, postsData] = await Promise.all([
-                getThread(threadId),
-                getThreadPosts(threadId),
-            ]);
-            setThread(threadData);
-            setThreadLikes(threadData.likeCount ?? threadData.likes ?? 0);
-            setThreadLiked(threadData.likedByCurrentUser ?? false);
-            setEditTitle(threadData.title || '');
-            setEditThreadContent(threadData.content || '');
-            setPosts(Array.isArray(postsData) ? postsData : (postsData.posts || postsData.content || []));
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleReply = async (e) => {
         e.preventDefault();
@@ -260,7 +259,7 @@ export default function ThreadPage() {
         if (!confirm('Delete this thread and all its posts?')) return;
         try {
             await deleteThread(threadId);
-            navigate('/forum');
+            navigate(categoryId ? `/forum/${categoryId}` : '/forum');
         } catch (err) {
             console.error(err);
         }
@@ -277,11 +276,11 @@ export default function ThreadPage() {
             <div className="max-w-3xl mx-auto">
                 {/* Back button */}
                 <button
-                    onClick={() => navigate('/forum')}
+                    onClick={() => navigate(categoryId ? `/forum/${categoryId}` : '/forum')}
                     className="flex items-center gap-2 text-text-muted hover:text-white transition mb-6 cursor-pointer text-sm"
                 >
                     <ArrowLeft className="w-4 h-4" />
-                    Back to Forum
+                    Back to threads
                 </button>
 
                 {/* Thread header */}
@@ -343,7 +342,7 @@ export default function ThreadPage() {
                             </div>
 
                             <div className="flex items-center gap-2 text-xs text-text-muted mb-3">
-                                <span>by {thread.authorUsername || thread.author || 'Unknown'}</span>
+                                <span>by {thread.authorName || thread.authorUsername || thread.author || 'Unknown'}</span>
                                 <span>·</span>
                                 <span>{formatDate(thread.createdAt || thread.timestamp)}</span>
                             </div>
