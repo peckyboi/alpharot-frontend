@@ -127,17 +127,27 @@ export const getThreadPosts = async (threadId) => {
     return parseResponse(res);
 };
 
-export const addPost = async (threadId, { content }) => {
+export const addPost = async (threadId, { content, replyToPostId, replyToUsername, replyToContent }) => {
     const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
     const { authorId, authorName, authorAvatarUrl } = authorInfo;
+    const body = { content, authorId, authorName, authorAvatarUrl };
+    if (replyToPostId) {
+        body.replyToPostId = replyToPostId;
+        body.replyToUsername = replyToUsername;
+        body.replyToContent = replyToContent;
+    }
     const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ content, authorId, authorName, authorAvatarUrl }),
+        body: JSON.stringify(body),
     });
     await checkOk(res, 'Failed to add post');
     const postId = await res.text().then((t) => t.replace(/^"|"$/g, ''));
-    return { id: postId, postId, content, authorId, authorName, authorAvatarUrl, createdAt: new Date().toISOString() };
+    return {
+        id: postId, postId, content, authorId, authorName, authorAvatarUrl,
+        replyToPostId, replyToUsername, replyToContent,
+        createdAt: new Date().toISOString(),
+    };
 };
 
 export const editPost = async (threadId, postId, { content }) => {

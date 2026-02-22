@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle, Reply } from 'lucide-react';
 import {
     getThread,
     getThreadPosts,
@@ -46,7 +46,7 @@ function Avatar({ url, username, size = 10 }) {
     );
 }
 
-function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
+function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted, onReply }) {
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(post.content || '');
     const [likeCount, setLikeCount] = useState(post.likeCount ?? post.likes ?? 0);
@@ -145,6 +145,15 @@ function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
                     </div>
                 </div>
 
+                {post.replyToUsername && (
+                    <div className="mb-2 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-cyan-accent/40">
+                        <p className="text-xs text-cyan-accent/80 font-medium">↩ {post.replyToUsername}</p>
+                        {post.replyToContent && (
+                            <p className="text-xs text-text-muted mt-0.5 line-clamp-2">{post.replyToContent}</p>
+                        )}
+                    </div>
+                )}
+
                 {editing ? (
                     <textarea
                         value={editContent}
@@ -156,7 +165,7 @@ function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
                     <p className="text-text-secondary text-sm whitespace-pre-wrap break-words">{post.content}</p>
                 )}
 
-                <div className="flex items-center gap-1 mt-3">
+                <div className="flex items-center gap-3 mt-3">
                     <button
                         onClick={handleLike}
                         disabled={!currentUserId}
@@ -167,6 +176,16 @@ function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted }) {
                         <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-red-400' : ''}`} />
                         <span>{likeCount}</span>
                     </button>
+
+                    {onReply && !editing && (
+                        <button
+                            onClick={onReply}
+                            className="flex items-center gap-1 text-xs text-text-muted hover:text-cyan-accent transition cursor-pointer"
+                        >
+                            <Reply className="w-3.5 h-3.5" />
+                            <span>Reply</span>
+                        </button>
+                    )}
                 </div>
             </div>
         </div>
@@ -185,6 +204,9 @@ export default function ThreadPage() {
 
     const [replyContent, setReplyContent] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [replyingTo, setReplyingTo] = useState(null);
+    const replyFormRef = useRef(null);
+    const replyTextareaRef = useRef(null);
 
     const [threadLiked, setThreadLiked] = useState(false);
     const [threadLikes, setThreadLikes] = useState(0);
@@ -224,14 +246,30 @@ export default function ThreadPage() {
         if (!replyContent.trim()) return;
         setSubmitting(true);
         try {
-            const newPost = await addPost(threadId, { content: replyContent.trim() });
+            const newPost = await addPost(threadId, {
+                content: replyContent.trim(),
+                ...(replyingTo && {
+                    replyToPostId: replyingTo.postId,
+                    replyToUsername: replyingTo.username,
+                    replyToContent: replyingTo.content,
+                }),
+            });
             setPosts((prev) => [...prev, newPost]);
             setReplyContent('');
+            setReplyingTo(null);
         } catch (err) {
             console.error(err);
         } finally {
             setSubmitting(false);
         }
+    };
+
+    const handleReplyToPost = (post) => {
+        const postId = post.id || post.postId;
+        const username = post.authorName || post.authorUsername || post.author || post.username || 'Unknown';
+        setReplyingTo({ postId, username, content: post.content });
+        replyFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => replyTextareaRef.current?.focus(), 300);
     };
 
     const handleLikeThread = async () => {
@@ -375,35 +413,83 @@ export default function ThreadPage() {
                 <div className="flex flex-col gap-3 mb-6">
                     {posts.length === 0 ? (
                         <p className="text-center text-text-muted py-8">No replies yet. Be the first to reply!</p>
-                    ) : (
-                        posts.map((post) => (
-                            <PostCard
-                                key={post.id || post.postId}
-                                post={post}
-                                threadId={threadId}
-                                currentUserId={currentUserId}
-                                onUpdated={(updated) =>
-                                    setPosts((prev) =>
-                                        prev.map((p) =>
-                                            (p.id || p.postId) === (updated.id || updated.postId) ? updated : p
-                                        )
-                                    )
-                                }
-                                onDeleted={(deletedId) =>
-                                    setPosts((prev) =>
-                                        prev.filter((p) => (p.id || p.postId) !== deletedId)
-                                    )
-                                }
-                            />
-                        ))
-                    )}
+                    ) : (() => {
+                        const topLevel = posts.filter((p) => !p.replyToPostId);
+                        const repliesMap = {};
+                        posts.forEach((p) => {
+                            if (p.replyToPostId) {
+                                if (!repliesMap[p.replyToPostId]) repliesMap[p.replyToPostId] = [];
+                                repliesMap[p.replyToPostId].push(p);
+                            }
+                        });
+
+                        const handleUpdated = (updated) =>
+                            setPosts((prev) =>
+                                prev.map((p) =>
+                                    (p.id || p.postId) === (updated.id || updated.postId) ? updated : p
+                                )
+                            );
+                        const handleDeleted = (deletedId) =>
+                            setPosts((prev) =>
+                                prev.filter((p) => (p.id || p.postId) !== deletedId)
+                            );
+
+                        return topLevel.map((post) => {
+                            const postId = post.id || post.postId;
+                            const nestedReplies = repliesMap[postId] || [];
+                            return (
+                                <div key={postId} className="flex flex-col gap-2">
+                                    <PostCard
+                                        post={post}
+                                        threadId={threadId}
+                                        currentUserId={currentUserId}
+                                        onReply={user ? () => handleReplyToPost(post) : undefined}
+                                        onUpdated={handleUpdated}
+                                        onDeleted={handleDeleted}
+                                    />
+                                    {nestedReplies.length > 0 && (
+                                        <div className="ml-8 flex flex-col gap-2 border-l-2 border-dark-border pl-4">
+                                            {nestedReplies.map((reply) => (
+                                                <PostCard
+                                                    key={reply.id || reply.postId}
+                                                    post={reply}
+                                                    threadId={threadId}
+                                                    currentUserId={currentUserId}
+                                                    onUpdated={handleUpdated}
+                                                    onDeleted={handleDeleted}
+                                                />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        });
+                    })()}
                 </div>
 
                 {/* Reply form */}
                 {user ? (
-                    <form onSubmit={handleReply} className="bg-dark-hover rounded-xl border border-dark-border p-5">
-                        <h3 className="text-sm font-semibold text-white mb-3">Leave a reply</h3>
+                    <form ref={replyFormRef} onSubmit={handleReply} className="bg-dark-hover rounded-xl border border-dark-border p-5">
+                        <h3 className="text-sm font-semibold text-white mb-3">
+                            {replyingTo ? `Replying to @${replyingTo.username}` : 'Leave a reply'}
+                        </h3>
+
+                        {replyingTo && (
+                            <div className="flex items-start justify-between gap-2 mb-3 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-cyan-accent/40">
+                                <p className="text-xs text-text-muted line-clamp-2 flex-1">{replyingTo.content}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => setReplyingTo(null)}
+                                    className="text-text-muted hover:text-white transition cursor-pointer shrink-0 mt-0.5"
+                                    title="Cancel reply"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        )}
+
                         <textarea
+                            ref={replyTextareaRef}
                             value={replyContent}
                             onChange={(e) => setReplyContent(e.target.value)}
                             placeholder="Write your reply..."
