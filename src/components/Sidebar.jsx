@@ -9,6 +9,7 @@ import {
     Settings,
     Shield,
     House,
+    MessageSquare,
     Upload,
 } from "lucide-react";
 
@@ -16,6 +17,7 @@ const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
     { label: "Learning", icon: BookOpen, path: "/learning" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
+    { label: "Forum", icon: MessageSquare, path: "/forum" },
     { label: "Translator", icon: Languages, path: "/translator" },
     { label: "Contributor", icon: Upload, path: "/contributor" },
 ];
