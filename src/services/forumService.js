@@ -184,3 +184,14 @@ export const likePost = async (threadId, postId) => {
     await checkOk(res, 'Failed to like post');
     return parseResponse(res);
 };
+
+export const flagPost = async (threadId, postId, reason) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts/${postId}/flag`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ reason: reason || 'No reason provided' }),
+    });
+    await checkOk(res, 'Failed to flag post');
+    return parseResponse(res);
+};

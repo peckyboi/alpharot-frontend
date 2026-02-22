@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle, Reply } from 'lucide-react';
+import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle, Reply, Flag } from 'lucide-react';
 import {
     getThread,
     getThreadPosts,
@@ -11,6 +11,7 @@ import {
     likeThread,
     editThread,
     deleteThread,
+    flagPost,
 } from '../services/forumService';
 import { auth } from '../config/firebase';
 
@@ -46,7 +47,78 @@ function Avatar({ url, username, size = 10 }) {
     );
 }
 
-function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted, onReply }) {
+function FlagModal({ postInfo, onClose, onSubmit }) {
+    const [reason, setReason] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setError('');
+        try {
+            await onSubmit(reason.trim());
+        } catch (err) {
+            setError(err.message || 'Failed to flag post.');
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                        <Flag className="w-4 h-4 text-orange-400" />
+                        <h2 className="text-white font-semibold text-sm">Flag post for moderation</h2>
+                    </div>
+                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {postInfo?.content && (
+                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-orange-400/40">
+                        <p className="text-xs text-text-muted font-medium mb-0.5">{postInfo.authorName}</p>
+                        <p className="text-xs text-text-muted line-clamp-3">{postInfo.content}</p>
+                    </div>
+                )}
+
+                <form onSubmit={handleSubmit}>
+                    <label className="block text-xs text-text-muted mb-1.5">Reason <span className="text-text-muted/60">(optional)</span></label>
+                    <textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder="Describe why this post should be reviewed..."
+                        rows={3}
+                        autoFocus
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white placeholder-text-muted text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
+                    />
+                    {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
+                    <div className="flex justify-end gap-2 mt-4">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                        >
+                            {submitting ? 'Submitting...' : 'Submit Flag'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted, onReply, onFlag, isFlagged }) {
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(post.content || '');
     const [likeCount, setLikeCount] = useState(post.likeCount ?? post.likes ?? 0);
@@ -186,6 +258,23 @@ function PostCard({ post, threadId, currentUserId, onUpdated, onDeleted, onReply
                             <span>Reply</span>
                         </button>
                     )}
+
+                    {currentUserId && !isOwner && !editing && (
+                        isFlagged ? (
+                            <span className="flex items-center gap-1 text-xs text-orange-400/70 ml-auto">
+                                <Flag className="w-3.5 h-3.5 fill-orange-400/70" />
+                                Flagged
+                            </span>
+                        ) : (
+                            <button
+                                onClick={onFlag}
+                                className="flex items-center gap-1 text-xs text-text-muted hover:text-orange-400 transition cursor-pointer ml-auto"
+                                title="Flag for moderation"
+                            >
+                                <Flag className="w-3.5 h-3.5" />
+                            </button>
+                        )
+                    )}
                 </div>
             </div>
         </div>
@@ -207,6 +296,9 @@ export default function ThreadPage() {
     const [replyingTo, setReplyingTo] = useState(null);
     const replyFormRef = useRef(null);
     const replyTextareaRef = useRef(null);
+
+    const [flaggingPost, setFlaggingPost] = useState(null);
+    const [flaggedPostIds, setFlaggedPostIds] = useState(new Set());
 
     const [threadLiked, setThreadLiked] = useState(false);
     const [threadLikes, setThreadLikes] = useState(0);
@@ -272,6 +364,19 @@ export default function ThreadPage() {
         setTimeout(() => replyTextareaRef.current?.focus(), 300);
     };
 
+    const handleFlagPost = (post) => {
+        const postId = post.id || post.postId;
+        const authorName = post.authorName || post.authorUsername || post.author || post.username || 'Unknown';
+        setFlaggingPost({ postId, content: post.content, authorName });
+    };
+
+    const handleSubmitFlag = async (reason) => {
+        const { postId } = flaggingPost;
+        await flagPost(threadId, postId, reason);
+        setFlaggedPostIds((prev) => new Set([...prev, postId]));
+        setFlaggingPost(null);
+    };
+
     const handleLikeThread = async () => {
         if (!user) return;
         try {
@@ -310,6 +415,7 @@ export default function ThreadPage() {
     if (!thread) return null;
 
     return (
+        <>
         <main className="flex-1 overflow-y-auto p-8">
             <div className="max-w-3xl mx-auto">
                 {/* Back button */}
@@ -444,21 +550,28 @@ export default function ThreadPage() {
                                         threadId={threadId}
                                         currentUserId={currentUserId}
                                         onReply={user ? () => handleReplyToPost(post) : undefined}
+                                        onFlag={user ? () => handleFlagPost(post) : undefined}
+                                        isFlagged={flaggedPostIds.has(postId)}
                                         onUpdated={handleUpdated}
                                         onDeleted={handleDeleted}
                                     />
                                     {nestedReplies.length > 0 && (
                                         <div className="ml-8 flex flex-col gap-2 border-l-2 border-dark-border pl-4">
-                                            {nestedReplies.map((reply) => (
-                                                <PostCard
-                                                    key={reply.id || reply.postId}
-                                                    post={reply}
-                                                    threadId={threadId}
-                                                    currentUserId={currentUserId}
-                                                    onUpdated={handleUpdated}
-                                                    onDeleted={handleDeleted}
-                                                />
-                                            ))}
+                                            {nestedReplies.map((reply) => {
+                                                const replyId = reply.id || reply.postId;
+                                                return (
+                                                    <PostCard
+                                                        key={replyId}
+                                                        post={reply}
+                                                        threadId={threadId}
+                                                        currentUserId={currentUserId}
+                                                        onFlag={user ? () => handleFlagPost(reply) : undefined}
+                                                        isFlagged={flaggedPostIds.has(replyId)}
+                                                        onUpdated={handleUpdated}
+                                                        onDeleted={handleDeleted}
+                                                    />
+                                                );
+                                            })}
                                         </div>
                                     )}
                                 </div>
@@ -519,5 +632,14 @@ export default function ThreadPage() {
                 )}
             </div>
         </main>
+
+        {flaggingPost && (
+            <FlagModal
+                postInfo={flaggingPost}
+                onClose={() => setFlaggingPost(null)}
+                onSubmit={handleSubmitFlag}
+            />
+        )}
+    </>
     );
 }
