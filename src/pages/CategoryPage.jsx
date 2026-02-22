@@ -4,6 +4,19 @@ import { ArrowLeft, MessageSquarePlus, X, Heart, MessageCircle } from 'lucide-re
 import { FORUM_CATEGORIES } from '../constants/forumCategories';
 import { getThreads, createThread } from '../services/forumService';
 
+function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = String(d.getFullYear()).slice(2);
+    const hours = d.getHours();
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const h = hours % 12 || 12;
+    return `${month}-${day}-${year}, ${h}:${minutes}${ampm}`;
+}
+
 function ThreadInitial({ title }) {
     const letter = title?.charAt(0)?.toUpperCase() || '?';
     return (
@@ -212,6 +225,11 @@ export default function CategoryPage() {
                                                     <span className="text-xs text-text-muted">
                                                         by {thread.authorName || thread.authorUsername || thread.author || 'Unknown'}
                                                     </span>
+                                                    {thread.createdAt && (
+                                                        <span className="flex items-center gap-1 text-xs text-text-muted/70 mt-0.5">
+                                                            {formatDate(thread.createdAt)}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
                                             <ThreadStats thread={thread} />
