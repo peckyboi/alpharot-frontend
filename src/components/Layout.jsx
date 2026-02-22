@@ -16,24 +16,65 @@ export default function Layout() {
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-            setUser(currentUser);
-            setIsLoggedIn(!!currentUser);
-
             if (currentUser) {
-                console.log("User is logged in:", currentUser.email);
 
-                // Get user role from token claims
                 try {
+                    // Verify with backend (includes ban check)
+                    const idToken = await currentUser.getIdToken();
+                    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/verify`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({ idToken }),
+                    });
+
+                    const data = await response.json();
+
+                    // Check if user is banned
+                    if (response.status === 403 && data.message === "BANNED") {
+                        console.warn("Banned user detected, signing out:", data.banReason);
+                        await logOut();
+                        setUser(null);
+                        setIsLoggedIn(false);
+                        setUserRole(null);
+                        setLoading(false);
+                        // Store ban reason in sessionStorage to show on login page
+                        sessionStorage.setItem("banReason", data.banReason || "No reason provided");
+                        navigate("/auth");
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        console.error("Backend verification failed");
+                        await logOut();
+                        setUser(null);
+                        setIsLoggedIn(false);
+                        setUserRole(null);
+                        setLoading(false);
+                        return;
+                    }
+
+                    // User is verified and not banned
+                    setUser(currentUser);
+                    setIsLoggedIn(true);
+
+                    // Get user role from token claims
                     const tokenResult = await currentUser.getIdTokenResult();
                     const role = tokenResult.claims.role || 'user';
                     setUserRole(role);
-                    console.log("User role:", role);
+
                 } catch (error) {
-                    console.error("Error fetching user role:", error);
-                    setUserRole('user');
+                    console.error("Error verifying user:", error);
+                    await logOut();
+                    setUser(null);
+                    setIsLoggedIn(false);
+                    setUserRole(null);
                 }
             } else {
                 console.log("User is logged out");
+                setUser(null);
+                setIsLoggedIn(false);
                 setUserRole(null);
             }
 
@@ -41,7 +82,7 @@ export default function Layout() {
         });
 
         return () => unsubscribe();
-    }, []);
+    }, [navigate]);
 
     const handleLogout = async () => {
         try {
@@ -84,7 +125,10 @@ export default function Layout() {
                     onLogoutClick={handleLogout}
                 />
 
-                <Outlet context={{ user }} />
+                {/* Main content area - scrollable */}
+                <div className="flex-1 overflow-y-auto">
+                    <Outlet context={{ user, userRole }} />
+                </div>
             </div>
         </div>
     );

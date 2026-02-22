@@ -11,6 +11,7 @@ import {
     House,
     MessageSquare,
     Upload,
+    Users,
 } from "lucide-react";
 
 const regularNavItems = [
@@ -22,24 +23,36 @@ const regularNavItems = [
     { label: "Contributor", icon: Upload, path: "/contributor" },
 ];
 
-const adminNavItems = [
-    { label: "Moderator Administration", icon: Shield, path: "/admin" },
+const adminOnlyNavItems = [
+    { label: "Moderator\nAdministration", icon: Shield, path: "/admin" },
+];
+
+const moderatorNavItems = [
+    { label: "User Management", icon: Users, path: "/user-management" },
 ];
 
 export default function Sidebar({
-    collapsed,
-    isLoggedIn,
-    userRole,
-    onLoginClick,
-    onLogoutClick,
-}) {
+                                    collapsed,
+                                    isLoggedIn,
+                                    userRole,
+                                    onLoginClick,
+                                    onLogoutClick,
+                                }) {
     const isAdmin = userRole === "admin";
+    const isModerator = userRole === "moderator" || userRole === "admin";
     const isContributor =
         userRole?.toUpperCase() === "CONTRIBUTOR" ||
         userRole?.toUpperCase() === "ADMIN";
 
     // Choose which nav items to show based on role
-    const navItems = isAdmin ? adminNavItems : regularNavItems;
+    let navItems = regularNavItems;
+    if (isAdmin) {
+        // Admins see: Moderator Administration + User Management
+        navItems = [...adminOnlyNavItems, ...moderatorNavItems];
+    } else if (isModerator) {
+        // Moderators see: User Management only
+        navItems = moderatorNavItems;
+    }
 
     return (
         <aside
