@@ -1,24 +1,53 @@
-import React, { useState, useRef } from 'react';
-import VideoDetailsForm from './VideoDetailsForm';
-import SuccessScreen from './SuccessScreen';
-import FailureScreen from './FailureScreen'; // <-- NEW IMPORT
-import { Clock } from 'lucide-react'; // <-- NEW IMPORT
+import React, { useState, useRef, useEffect } from "react";
+import VideoDetailsForm from "./VideoDetailsForm";
+import SuccessScreen from "./SuccessScreen";
+import FailureScreen from "./FailureScreen"; // <-- NEW IMPORT
+import { Clock } from "lucide-react"; // <-- NEW IMPORT
+import { uploadVideo, checkJobStatus, checkCircultBreakerStatus } from "../../services/videoService";
+import { uploadContent } from "../../services/contentService";
 
 export default function UploadFlow() {
     const [step, setStep] = useState(1);
     const [isDragging, setIsDragging] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
     const fileInputRef = useRef(null);
 
-    // --- NEW: Suspended State Toggle ---
-    // In the future, you will fetch this boolean from your backend/Firebase.
-    // For now, we control it via the Dev Menu!
+    // --- Circuit Breaker State ---
     const [isSuspended, setIsSuspended] = useState(false);
+    const [isCheckingCircuitBreaker, setIsCheckingCircuitBreaker] = useState(true);
 
-    const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
-    const handleDragLeave = () => { setIsDragging(false); };
+    // Check circuit breaker status on component mount
+    useEffect(() => {
+        const checkCircuitBreaker = async () => {
+            try {
+                const response = await checkCircultBreakerStatus();
+                if (response.data && response.data.state === 'OPEN') {
+                    setIsSuspended(true);
+                } else {
+                    setIsSuspended(false);
+                }
+            } catch (error) {
+                console.error('Error checking circuit breaker status:', error);
+                // If there's an error, allow uploads (fail open)
+                setIsSuspended(false);
+            } finally {
+                setIsCheckingCircuitBreaker(false);
+            }
+        };
+
+        checkCircuitBreaker();
+    }, []);
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        setIsDragging(true);
+    };
+    const handleDragLeave = () => {
+        setIsDragging(false);
+    };
     const handleDrop = (e) => {
-        if(isSuspended) return; // Prevent drops if suspended
+        if (isSuspended) return; // Prevent drops if suspended
         e.preventDefault();
         setIsDragging(false);
         const file = e.dataTransfer.files[0];
@@ -39,27 +68,130 @@ export default function UploadFlow() {
         }
     };
 
+    const onSubmit = async(formData) => {
+        // Check circuit breaker status before upload
+        if (isSuspended) {
+            alert('Video upload is currently disabled. Please try again later.');
+            return;
+        }
+
+        try {
+            setIsLoading(true);
+            
+            // Upload the video file
+            const uploadResponse = await uploadVideo(formData.file);
+            
+            if (!uploadResponse.data || !uploadResponse.data.job_id) {
+                console.error('Upload failed: No job_id received', uploadResponse);
+                setStep(4); // Failure screen
+                return;
+            }
+            
+            const jobId = uploadResponse.data.job_id;
+            
+            // Poll for job status until completion
+            const pollInterval = 3000; // Poll every 3 seconds
+            const maxAttempts = 10; // Maximum polling attempts
+            let attempts = 0;
+            
+            const pollJobStatus = async () => {
+                while (attempts < maxAttempts) {
+                    attempts++;
+                    
+                    const statusResponse = await checkJobStatus(jobId);
+                    
+                    if (statusResponse.data) {
+                        const { status, s3_url, error, progress } = statusResponse.data;
+                        
+                        if (status === 'completed' && s3_url) {
+                            
+                            // Save video URL and form data to content API
+                            try {
+                                const contentResponse = await uploadContent(
+                                    formData.title,
+                                    s3_url,
+                                    formData.description,
+                                    formData.tags
+                                );
+                                
+                                if (contentResponse.data) {
+                                    console.log('Content saved successfully:', contentResponse.data);
+                                    setStep(3); // Success screen
+                                } else {
+                                    console.error('Failed to save content:', contentResponse);
+                                    setStep(4); // Failure screen
+                                }
+                            } catch (contentError) {
+                                console.error('Error saving content:', contentError);
+                                setStep(4); // Failure screen
+                            }
+                            return;
+                        } else if (status === 'failed' || status === 'error') {
+                            console.error('Video processing failed:', error || 'Unknown error');
+                            setStep(4); // Failure screen
+                            return;
+                        }
+                        
+                        // Status is still 'queued' or 'processing', continue polling
+                    } else {
+                        console.error('Failed to get job status');
+                    }
+                    
+                    // Wait before next poll
+                    await new Promise(resolve => setTimeout(resolve, pollInterval));
+                }
+                
+                // Max attempts reached
+                console.error('Job status polling timeout');
+                setStep(4); // Failure screen
+            };
+            
+            await pollJobStatus();
+            
+        } catch (error) {
+            console.error('Upload error:', error);
+            setStep(4); // Failure screen
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const containerWidth = step === 1 ? "max-w-2xl" : "max-w-md";
 
     return (
         <div className="w-full flex flex-col items-center transition-all duration-500 animate-fade-in pt-4 pb-20">
-
             {/* === TEMPORARY DEV MENU === */}
-            <div className={`w-full flex justify-between items-center mb-4 ${containerWidth}`}>
-                <div>
-                    <button
-                        onClick={() => setIsSuspended(!isSuspended)}
-                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer border ${isSuspended ? 'bg-red-500/20 text-red-400 border-red-500' : 'bg-gray-800 text-gray-400 border-gray-600 hover:text-white'}`}
-                    >
-                        Toggle Suspended State
-                    </button>
-                </div>
+            <div
+                className={`w-full flex justify-end items-center mb-4 ${containerWidth}`}
+            >
                 <div className="flex gap-2">
-                    <span className="text-gray-500 text-xs flex items-center mr-2 font-bold">DEV MODE:</span>
-                    <button onClick={() => setStep(1)} className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 1 ? 'bg-cyan-500 text-black' : 'bg-gray-800 text-gray-400 hover:text-white'}`}>1. Upload</button>
-                    <button onClick={() => setStep(2)} className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 2 ? 'bg-cyan-500 text-black' : 'bg-gray-800 text-gray-400 hover:text-white'}`}>2. Details</button>
-                    <button onClick={() => setStep(3)} className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 3 ? 'bg-cyan-500 text-black' : 'bg-gray-800 text-gray-400 hover:text-white'}`}>3. Success</button>
-                    <button onClick={() => setStep(4)} className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 4 ? 'bg-red-500 text-white' : 'bg-gray-800 text-gray-400 hover:text-white'}`}>4. Error</button>
+                    <span className="text-gray-500 text-xs flex items-center mr-2 font-bold">
+                        DEV MODE:
+                    </span>
+                    <button
+                        onClick={() => setStep(1)}
+                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 1 ? "bg-cyan-500 text-black" : "bg-gray-800 text-gray-400 hover:text-white"}`}
+                    >
+                        1. Upload
+                    </button>
+                    <button
+                        onClick={() => setStep(2)}
+                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 2 ? "bg-cyan-500 text-black" : "bg-gray-800 text-gray-400 hover:text-white"}`}
+                    >
+                        2. Details
+                    </button>
+                    <button
+                        onClick={() => setStep(3)}
+                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 3 ? "bg-cyan-500 text-black" : "bg-gray-800 text-gray-400 hover:text-white"}`}
+                    >
+                        3. Success
+                    </button>
+                    <button
+                        onClick={() => setStep(4)}
+                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 4 ? "bg-red-500 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}
+                    >
+                        4. Error
+                    </button>
                 </div>
             </div>
             {/* ========================== */}
@@ -67,15 +199,26 @@ export default function UploadFlow() {
             {/* STEP 1: UPLOAD BOX (OR SUSPENDED BOX) */}
             {step === 1 && (
                 <div className="w-full max-w-2xl">
-                    {isSuspended ? (
+                    {isCheckingCircuitBreaker ? (
+                        // --- LOADING STATE ---
+                        <div className="border-2 border-dashed border-gray-700 bg-gray-900/20 rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300">
+                            <div className="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-6"></div>
+                            <p className="text-lg font-medium text-center text-white">
+                                Checking upload availability...
+                            </p>
+                        </div>
+                    ) : isSuspended ? (
                         // --- SUSPENDED UI ---
                         <div className="border-2 border-dashed border-gray-700 bg-gray-900/20 rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 pointer-events-none">
-                            <Clock className="w-10 h-10 text-white mb-6" strokeWidth={1.5} />
+                            <Clock
+                                className="w-10 h-10 text-white mb-6"
+                                strokeWidth={1.5}
+                            />
                             <p className="text-lg font-medium text-center text-white">
-                                Uploading of videos is temporarily suspended.
+                                Video upload has been disabled.
                             </p>
                             <p className="text-lg font-medium text-center text-white">
-                                Come back again later!
+                                Please try again later!
                             </p>
                         </div>
                     ) : (
@@ -86,21 +229,44 @@ export default function UploadFlow() {
                             onDragLeave={handleDragLeave}
                             onDrop={handleDrop}
                             className={`border-2 border-dashed rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer hover:bg-gray-800/30 ${
-                                isDragging ? 'border-cyan-400 bg-cyan-500/10 scale-[1.02]' : 'border-gray-700 bg-gray-900/20'
+                                isDragging
+                                    ? "border-cyan-400 bg-cyan-500/10 scale-[1.02]"
+                                    : "border-gray-700 bg-gray-900/20"
                             }`}
                         >
                             <div className="bg-gray-800 p-4 rounded-full mb-6 text-cyan-400">
-                                <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                <svg
+                                    className="w-10 h-10"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                                    />
                                 </svg>
                             </div>
                             <p className="text-xl font-medium mb-2 text-center text-white">
                                 Choose a file or drag & drop it here
                             </p>
-                            <p className="text-gray-500 text-sm mb-8 italic">MP4, MOV, or WEBM (Max 50MB)</p>
+                            <p className="text-gray-500 text-sm mb-8 italic">
+                                MP4, MOV, or WEBM (Max 50MB)
+                            </p>
 
-                            <input type="file" accept="video/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
-                            <button type="button" className="bg-gray-800 hover:bg-gray-700 text-white font-bold px-8 py-2.5 rounded-lg transition-colors pointer-events-none">
+                            <input
+                                type="file"
+                                accept="video/*"
+                                className="hidden"
+                                ref={fileInputRef}
+                                onChange={handleFileChange}
+                            />
+                            <button
+                                type="button"
+                                className="bg-gray-800 hover:bg-gray-700 text-white font-bold px-8 py-2.5 rounded-lg transition-colors pointer-events-none"
+                            >
                                 Browse Files
                             </button>
                         </div>
@@ -110,31 +276,27 @@ export default function UploadFlow() {
 
             {/* STEP 2: VIDEO DETAILS FORM */}
             {step === 2 && (
-                <VideoDetailsForm
-                    file={selectedFile}
-                    onSubmit={(formData) => {
-                        console.log("Ready to send to backend:", formData);
-                        // In the future: if the API request fails, you would setStep(4) here.
-                        // For now, assume success!
-                        setStep(3);
-                    }}
-                />
+                <VideoDetailsForm file={selectedFile} onSubmit={onSubmit} isLoading={isLoading} />
             )}
 
             {/* STEP 3: SUCCESS SCREEN */}
             {step === 3 && (
-                <SuccessScreen onReset={() => {
-                    setSelectedFile(null);
-                    setStep(1);
-                }} />
+                <SuccessScreen
+                    onReset={() => {
+                        setSelectedFile(null);
+                        setStep(1);
+                    }}
+                />
             )}
 
             {/* STEP 4: FAILURE SCREEN */}
             {step === 4 && (
-                <FailureScreen onReset={() => {
-                    setSelectedFile(null);
-                    setStep(1);
-                }} />
+                <FailureScreen
+                    onReset={() => {
+                        setSelectedFile(null);
+                        setStep(1);
+                    }}
+                />
             )}
         </div>
     );

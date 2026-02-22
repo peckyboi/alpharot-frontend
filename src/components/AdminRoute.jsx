@@ -17,7 +17,7 @@ export default function AdminRoute({ children }) {
                     return;
                 }
 
-                const tokenResult = await user.getIdTokenResult();
+                const tokenResult = await user.getIdTokenResult(true); // Force refresh to get updated claims
                 const role = tokenResult.claims.role || 'user';
 
                 setIsAdmin(role === 'admin');
