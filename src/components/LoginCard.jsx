@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import GoogleButton from "./GoogleButton";
 import { signInWithEmail } from "../services/authService";
 
@@ -7,6 +7,15 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+
+    // Check for ban reason from session storage
+    useEffect(() => {
+        const banReason = sessionStorage.getItem("banReason");
+        if (banReason) {
+            setError(`Your account has been banned. Reason: ${banReason}`);
+            sessionStorage.removeItem("banReason");
+        }
+    }, []);
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -20,7 +29,10 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
         } catch (error) {
             console.error("Login error:", error);
 
-            if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password") {
+            // Check if user is banned
+            if (error.isBanned) {
+                setError(`Your account has been banned. Reason: ${error.banReason}`);
+            } else if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password") {
                 setError("Invalid email or password.");
             } else if (error.code === "auth/user-not-found") {
                 setError("No account found with this email.");
@@ -42,7 +54,11 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
 
     const handleGoogleError = (error) => {
         console.error("Google sign in error:", error);
-        if (error.code === "auth/popup-closed-by-user") {
+
+        // Check if user is banned
+        if (error.isBanned) {
+            setError(`Your account has been banned. Reason: ${error.banReason}`);
+        } else if (error.code === "auth/popup-closed-by-user") {
             setError("Sign-in popup was closed. Please try again.");
         } else if (error.code === "auth/cancelled-popup-request") {
             // User closed popup, no error message needed
