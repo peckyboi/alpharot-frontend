@@ -17,7 +17,6 @@ export default function Layout() {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             if (currentUser) {
-                console.log("User authenticated in Firebase:", currentUser.email);
 
                 try {
                     // Verify with backend (includes ban check)
@@ -64,7 +63,6 @@ export default function Layout() {
                     const tokenResult = await currentUser.getIdTokenResult();
                     const role = tokenResult.claims.role || 'user';
                     setUserRole(role);
-                    console.log("User role:", role);
 
                 } catch (error) {
                     console.error("Error verifying user:", error);
