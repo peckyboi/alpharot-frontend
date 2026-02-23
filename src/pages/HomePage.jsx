@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Play, Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
+import { Play, Heart, MessageCircle, Share2, Bookmark, HelpCircle } from "lucide-react";
+import QuizModal from "../components/QuizModal";
 
 const videoCards = [
     { id: 1, thumbnail: "/thumbnails/1.jpg", views: "583.2M", caption: "#1: 67" },
@@ -13,6 +14,7 @@ const videoCards = [
 export default function HomePage() {
     const [activeTab, setActiveTab] = useState("Trending");
     const [showPlayButton, setShowPlayButton] = useState(false);
+    const [showQuiz, setShowQuiz] = useState(false);
     const videoRef = useRef(null);
 
     useEffect(() => {
@@ -132,6 +134,13 @@ export default function HomePage() {
                             <Share2 className="w-7 h-7" />
                             <span className="text-xs">Share</span>
                         </button>
+                        <button
+                            onClick={() => setShowQuiz(true)}
+                            className="flex flex-col items-center gap-1 text-white hover:text-cyan-accent transition-colors cursor-pointer"
+                        >
+                            <HelpCircle className="w-7 h-7" />
+                            <span className="text-xs">Quiz</span>
+                        </button>
                     </div>
 
                     <div className="absolute left-3 bottom-4 right-16 text-white">
@@ -142,6 +151,12 @@ export default function HomePage() {
                     </div>
                 </div>
             </div>
+
+            <QuizModal
+                isOpen={showQuiz}
+                onClose={() => setShowQuiz(false)}
+                category="Memes"
+            />
         </main>
     );
 }
