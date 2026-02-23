@@ -195,3 +195,14 @@ export const flagPost = async (threadId, postId, reason) => {
     await checkOk(res, 'Failed to flag post');
     return parseResponse(res);
 };
+
+export const flagThread = async (threadId, reason) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/flag`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ reason: reason || 'No reason provided' }),
+    });
+    await checkOk(res, 'Failed to flag thread');
+    return parseResponse(res);
+};

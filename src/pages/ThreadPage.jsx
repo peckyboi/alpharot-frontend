@@ -12,6 +12,7 @@ import {
     editThread,
     deleteThread,
     flagPost,
+    flagThread,
 } from '../services/forumService';
 import { auth } from '../config/firebase';
 
@@ -47,7 +48,7 @@ function Avatar({ url, username, size = 10 }) {
     );
 }
 
-function FlagModal({ postInfo, onClose, onSubmit }) {
+function FlagModal({ postInfo, type = 'post', onClose, onSubmit }) {
     const [reason, setReason] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
@@ -59,7 +60,7 @@ function FlagModal({ postInfo, onClose, onSubmit }) {
         try {
             await onSubmit(reason.trim());
         } catch (err) {
-            setError(err.message || 'Failed to flag post.');
+            setError(err.message || `Failed to flag ${type}.`);
             setSubmitting(false);
         }
     };
@@ -71,7 +72,7 @@ function FlagModal({ postInfo, onClose, onSubmit }) {
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                         <Flag className="w-4 h-4 text-orange-400" />
-                        <h2 className="text-white font-semibold text-sm">Flag post for moderation</h2>
+                        <h2 className="text-white font-semibold text-sm">Flag {type} for moderation</h2>
                     </div>
                     <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
                         <X className="w-4 h-4" />
@@ -90,7 +91,7 @@ function FlagModal({ postInfo, onClose, onSubmit }) {
                     <textarea
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        placeholder="Describe why this post should be reviewed..."
+                        placeholder={`Describe why this ${type} should be reviewed...`}
                         rows={3}
                         autoFocus
                         className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white placeholder-text-muted text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
@@ -461,6 +462,9 @@ export default function ThreadPage() {
     const [flaggingPost, setFlaggingPost] = useState(null);
     const [flaggedPostIds, setFlaggedPostIds] = useState(new Set());
 
+    const [flaggingThread, setFlaggingThread] = useState(false);
+    const [threadFlagged, setThreadFlagged] = useState(false);
+
     const [threadLiked, setThreadLiked] = useState(false);
     const [threadLikes, setThreadLikes] = useState(0);
 
@@ -536,6 +540,12 @@ export default function ThreadPage() {
         await flagPost(threadId, postId, reason);
         setFlaggedPostIds((prev) => new Set([...prev, postId]));
         setFlaggingPost(null);
+    };
+
+    const handleSubmitThreadFlag = async (reason) => {
+        await flagThread(threadId, reason);
+        setThreadFlagged(true);
+        setFlaggingThread(false);
     };
 
     const handleLikeThread = async () => {
@@ -685,6 +695,22 @@ export default function ThreadPage() {
                                     <MessageCircle className="w-4 h-4" />
                                     <span>{posts.length} replies</span>
                                 </div>
+                                {user && !isThreadOwner && (
+                                    threadFlagged ? (
+                                        <span className="flex items-center gap-1 text-sm text-orange-400/70 ml-auto">
+                                            <Flag className="w-4 h-4 fill-orange-400/70" />
+                                            Flagged
+                                        </span>
+                                    ) : (
+                                        <button
+                                            onClick={() => setFlaggingThread(true)}
+                                            className="text-text-muted hover:text-orange-400 transition cursor-pointer ml-auto"
+                                            title="Flag thread for moderation"
+                                        >
+                                            <Flag className="w-4 h-4" />
+                                        </button>
+                                    )
+                                )}
                             </div>
                         </>
                     )}
@@ -759,8 +785,17 @@ export default function ThreadPage() {
         {flaggingPost && (
             <FlagModal
                 postInfo={flaggingPost}
+                type="post"
                 onClose={() => setFlaggingPost(null)}
                 onSubmit={handleSubmitFlag}
+            />
+        )}
+        {flaggingThread && (
+            <FlagModal
+                postInfo={{ content: thread?.content || thread?.title, authorName: thread?.authorName || thread?.authorUsername || thread?.author || 'Unknown' }}
+                type="thread"
+                onClose={() => setFlaggingThread(false)}
+                onSubmit={handleSubmitThreadFlag}
             />
         )}
         </>
