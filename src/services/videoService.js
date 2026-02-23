@@ -1,15 +1,18 @@
 import axios from "axios";
+import { getAuthToken } from "./authService";
 
 const API_URL = `${import.meta.env.VITE_API_URL}`;
 
 export const uploadVideo = async (file) => {
     try {
+        const token = await getAuthToken();
         const formData = new FormData();
         formData.append("file", file);
 
         let response = await axios.post(`${API_URL}/video/upload`, formData, {
             headers: {
                 "Content-Type": "multipart/form-data",
+                ...(token && { Authorization: `Bearer ${token}` })
             },
         });
         return response;
@@ -21,7 +24,12 @@ export const uploadVideo = async (file) => {
 
 export const checkJobStatus = async (jobId) => {
     try {
-        let response = await axios.get(`${API_URL}/video/jobs/${jobId}`);
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/video/jobs/${jobId}`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` })
+            }
+        });
 
         return response;
     } catch (error) {
@@ -32,8 +40,14 @@ export const checkJobStatus = async (jobId) => {
 
 export const checkCircultBreakerStatus = async () => {
     try {
+        const token = await getAuthToken();
         let response = await axios.get(
             `${API_URL}/video/circuit-breaker/status`,
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` })
+                }
+            }
         );
 
         return response;
