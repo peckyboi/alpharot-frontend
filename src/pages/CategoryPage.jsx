@@ -112,7 +112,7 @@ function CreateThreadModal({ categoryId, onClose, onCreated }) {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="px-5 py-2 rounded-lg bg-cyan-accent text-dark-bg font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                            className="px-5 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                         >
                             {loading ? 'Creating...' : 'Create Thread'}
                         </button>
@@ -179,7 +179,7 @@ export default function CategoryPage() {
                     {user && (
                         <button
                             onClick={() => setShowModal(true)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-accent text-dark-bg font-bold text-sm hover:brightness-110 transition cursor-pointer"
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition cursor-pointer"
                         >
                             <MessageSquarePlus className="w-4 h-4" />
                             New Thread

@@ -433,7 +433,7 @@ function PostCard({
                         <button
                             type="submit"
                             disabled={submittingReply || !inlineReply.trim()}
-                            className="px-4 py-1.5 rounded-lg bg-cyan-accent text-dark-bg font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                         >
                             {submittingReply ? 'Posting...' : 'Reply'}
                         </button>
@@ -633,7 +633,7 @@ export default function ThreadPage() {
                             <div className="flex gap-2">
                                 <button
                                     onClick={handleSaveThreadEdit}
-                                    className="px-4 py-1.5 rounded-lg bg-cyan-accent text-dark-bg text-sm font-bold hover:brightness-110 transition cursor-pointer"
+                                    className="px-4 py-1.5 rounded-lg bg-cyan-accent text-white text-sm font-bold hover:brightness-110 transition cursor-pointer"
                                 >
                                     Save
                                 </button>
@@ -762,7 +762,7 @@ export default function ThreadPage() {
                             <button
                                 type="submit"
                                 disabled={submitting || !replyContent.trim()}
-                                className="px-5 py-2 rounded-lg bg-cyan-accent text-dark-bg font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                                className="px-5 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                             >
                                 {submitting ? 'Posting...' : 'Post Reply'}
                             </button>
