@@ -199,7 +199,7 @@ export default function CategoryPage() {
 
                 {!loading && (
                     <div className="rounded-xl overflow-hidden border border-dark-border">
-                        <div className="grid grid-cols-2 px-6 py-3 bg-dark-sidebar border-b border-dark-border">
+                        <div className="grid grid-cols-[3fr_1fr] px-6 py-3 bg-dark-sidebar border-b border-dark-border">
                             <span className="text-text-muted text-sm font-medium">Thread</span>
                             <span className="text-text-muted text-sm font-medium">Activity</span>
                         </div>
@@ -216,9 +216,9 @@ export default function CategoryPage() {
                                         <button
                                             key={id}
                                             onClick={() => navigate(`/forum/${categoryId}/${id}`)}
-                                            className="grid grid-cols-2 items-center px-5 py-4 bg-dark-hover rounded-xl hover:bg-white/5 transition cursor-pointer text-left w-full border border-dark-border"
+                                            className="grid grid-cols-[3fr_1fr] items-center px-5 py-4 bg-dark-hover rounded-xl hover:bg-white/5 transition cursor-pointer text-left w-full border border-dark-border"
                                         >
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-3 min-w-0 mr-6">
                                                 <ThreadInitial title={thread.title} />
                                                 <div className="flex flex-col min-w-0">
                                                     <span className="text-white font-medium truncate">{thread.title}</span>
