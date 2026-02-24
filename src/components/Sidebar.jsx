@@ -42,9 +42,6 @@ export default function Sidebar({
                                 }) {
     const isAdmin = userRole === "admin";
     const isModerator = userRole === "moderator" || userRole === "admin";
-    const isContributor =
-        userRole?.toUpperCase() === "CONTRIBUTOR" ||
-        userRole?.toUpperCase() === "ADMIN";
 
     // Choose which nav items to show based on role
     let navItems = regularNavItems;
