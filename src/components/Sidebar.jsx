@@ -12,6 +12,7 @@ import {
     MessageSquare,
     Upload,
     Users,
+    Video,
 } from "lucide-react";
 
 const regularNavItems = [
@@ -29,6 +30,7 @@ const adminOnlyNavItems = [
 
 const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
+    { label: "Video Review", icon: Video, path: "/video-review" },
 ];
 
 export default function Sidebar({
