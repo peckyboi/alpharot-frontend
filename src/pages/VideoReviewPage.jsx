@@ -260,9 +260,9 @@ export default function VideoReviewPage() {
             const token = await auth.currentUser.getIdToken();
 
             const response = await fetch(
-                `${API_URL}/moderation/videos/${videoId}/approve`,
+                `${API_URL}/contents/${videoId}/approve`,
                 {
-                    method: "POST",
+                    method: "PATCH",
                     headers: {
                         Authorization: `Bearer ${token}`,
                         "Content-Type": "application/json",
@@ -271,7 +271,8 @@ export default function VideoReviewPage() {
             );
 
             if (!response.ok) {
-                const errorData = await response.json();
+                const text = await response.text();
+                const errorData = text ? JSON.parse(text) : {};
                 throw new Error(errorData.error || "Failed to approve video");
             }
 
@@ -296,9 +297,9 @@ export default function VideoReviewPage() {
             const token = await auth.currentUser.getIdToken();
 
             const response = await fetch(
-                `${API_URL}/moderation/videos/${videoToReject.contentId}/reject`,
+                `${API_URL}/contents/${videoToReject.contentId}/reject`,
                 {
-                    method: "POST",
+                    method: "PATCH",
                     headers: {
                         Authorization: `Bearer ${token}`,
                         "Content-Type": "application/json",
@@ -308,7 +309,8 @@ export default function VideoReviewPage() {
             );
 
             if (!response.ok) {
-                const errorData = await response.json();
+                const text = await response.text();
+                const errorData = text ? JSON.parse(text) : {};
                 throw new Error(errorData.error || "Failed to reject video");
             }
 
