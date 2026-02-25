@@ -13,6 +13,7 @@ import {
     Upload,
     Users,
     Video,
+    Tags,
     Flag,
 } from "lucide-react";
 
@@ -33,6 +34,7 @@ const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
     { label: "Content Moderation", icon: Flag, path: "/moderation" },
     { label: "Video Review", icon: Video, path: "/video-review" },
+    { label: "Tag Management", icon: Tags, path: "/tag-management" },
 ];
 
 export default function Sidebar({
