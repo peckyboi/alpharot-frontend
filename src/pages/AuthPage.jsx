@@ -1,38 +1,79 @@
 import { useState } from "react";
 import { useNavigate, Navigate, useOutletContext } from "react-router-dom";
+import { signOut } from "firebase/auth";
+import { auth } from "../config/firebase";
 import SignUpCard from "../components/SignUpCard";
 import LoginCard from "../components/LoginCard";
+import EmailVerificationCard from "../components/EmailVerificationCard";
+
+function hasUnverifiedEmailUser() {
+    const currentUser = auth.currentUser;
+    return (
+        currentUser &&
+        !currentUser.emailVerified &&
+        currentUser.providerData.some((p) => p.providerId === "password")
+    );
+}
 
 export default function AuthPage() {
-    const [isLoginView, setIsLoginView] = useState(false);
+    const [view, setView] = useState(() =>
+        hasUnverifiedEmailUser() ? "verify-email" : "login"
+    );
+    const [loginSuccessMessage, setLoginSuccessMessage] = useState("");
     const navigate = useNavigate();
     const { user } = useOutletContext();
 
-    // Redirect to home if already logged in
     if (user) {
         return <Navigate to="/home" replace />;
     }
 
     const handleAuth = (firebaseUser, backendUser) => {
-        console.log(
-            "Authentication successful:",
-            firebaseUser.email,
-            backendUser,
-        );
+        console.log("Authentication successful:", firebaseUser.email, backendUser);
         navigate("/home");
+    };
+
+    const handleVerificationPending = () => {
+        setView("verify-email");
+    };
+
+    const handleEmailNotVerified = () => {
+        setView("verify-email");
+    };
+
+    const handleVerified = async () => {
+        try {
+            if (auth.currentUser) await signOut(auth);
+        } catch (e) {
+            console.error("Sign out error:", e);
+        }
+        setLoginSuccessMessage("Email verified! You can now sign in.");
+        setView("login");
+    };
+
+    const handleBackFromVerification = () => {
+        setLoginSuccessMessage("");
+        setView("login");
     };
 
     return (
         <main className="flex-1 overflow-y-auto p-8 flex items-center justify-center">
-            {isLoginView ? (
+            {view === "verify-email" ? (
+                <EmailVerificationCard
+                    onVerified={handleVerified}
+                    onBack={handleBackFromVerification}
+                />
+            ) : view === "signup" ? (
                 <SignUpCard
                     onSignUp={handleAuth}
-                    onSwitchToLogin={() => setIsLoginView(false)}
+                    onVerificationPending={handleVerificationPending}
+                    onSwitchToLogin={() => setView("login")}
                 />
             ) : (
                 <LoginCard
                     onLogin={handleAuth}
-                    onSwitchToSignUp={() => setIsLoginView(true)}
+                    onEmailNotVerified={handleEmailNotVerified}
+                    onSwitchToSignUp={() => setView("signup")}
+                    successMessage={loginSuccessMessage}
                 />
             )}
         </main>

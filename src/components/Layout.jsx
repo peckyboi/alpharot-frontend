@@ -17,6 +17,17 @@ export default function Layout() {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             if (currentUser) {
+                const EMAIL_VERIFICATION_CUTOFF = new Date("2026-02-25T00:00:00Z").getTime();
+                const isEmailProvider = currentUser.providerData.some(p => p.providerId === 'password');
+                const createdAt = new Date(currentUser.metadata.creationTime).getTime();
+                const needsVerification = isEmailProvider && !currentUser.emailVerified && createdAt >= EMAIL_VERIFICATION_CUTOFF;
+                if (needsVerification) {
+                    setUser(null);
+                    setIsLoggedIn(false);
+                    setUserRole(null);
+                    setLoading(false);
+                    return;
+                }
 
                 try {
                     // Verify with backend (includes ban check)
