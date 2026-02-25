@@ -29,7 +29,7 @@ const regularNavItems = [
 
 const adminOnlyNavItems = [
     { label: "Moderator Administration", icon: Shield, path: "/admin" },
-    { label: "Upload Circuit Breaker", icon: Power, path: "/circuit-breaker" },
+    { label: "Video Upload Circuit Breaker", icon: Power, path: "/circuit-breaker" },
 ];
 
 const moderatorNavItems = [

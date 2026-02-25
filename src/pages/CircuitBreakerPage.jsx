@@ -327,7 +327,7 @@ export default function CircuitBreakerPage() {
             <div className="w-full max-w-2xl animate-fade-in pt-12 pb-24 px-6">
                 <div className="mb-10 flex items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-4xl font-bold mb-2">Upload Circuit Breaker</h1>
+                        <h1 className="text-4xl font-bold mb-2">Video Upload Circuit Breaker</h1>
                         <p className="text-gray-400 text-lg">Control and monitor contributor video upload availability.</p>
                     </div>
                     <button
