@@ -10,7 +10,7 @@ const passwordRules = [
     { label: "1 special character", test: (pw) => /[^A-Za-z0-9]/.test(pw) },
 ];
 
-export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
+export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchToLogin }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -36,9 +36,13 @@ export default function SignUpCard({ onSignUp, onSwitchToLogin }) {
         setLoading(true);
 
         try {
-            const { user, backendUser } = await signUpWithEmail(email, password);
+            const { user, backendUser, emailVerificationSent } = await signUpWithEmail(email, password);
             console.log("Sign up successful:", user, backendUser);
-            onSignUp(user, backendUser);
+            if (emailVerificationSent && onVerificationPending) {
+                onVerificationPending();
+            } else {
+                onSignUp(user, backendUser);
+            }
         } catch (error) {
             console.error("Sign up error:", error);
 

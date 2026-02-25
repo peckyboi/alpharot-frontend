@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import GoogleButton from "./GoogleButton";
 import { signInWithEmail } from "../services/authService";
 
-export default function LoginCard({ onLogin, onSwitchToSignUp }) {
+export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignUp, successMessage }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -29,8 +29,10 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
         } catch (error) {
             console.error("Login error:", error);
 
-            // Check if user is banned
-            if (error.isBanned) {
+            if (error.isEmailNotVerified) {
+                if (onEmailNotVerified) onEmailNotVerified();
+                return;
+            } else if (error.isBanned) {
                 setError(`Your account has been banned. Reason: ${error.banReason}`);
             } else if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password") {
                 setError("Invalid email or password.");
@@ -103,6 +105,10 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
                         className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
+
+                {successMessage && (
+                    <p className="text-xs text-green-400">{successMessage}</p>
+                )}
 
                 {error && (
                     <p className="text-xs text-red-400">{error}</p>

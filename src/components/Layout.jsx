@@ -17,6 +17,14 @@ export default function Layout() {
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             if (currentUser) {
+                const isEmailProvider = currentUser.providerData.some(p => p.providerId === 'password');
+                if (isEmailProvider && !currentUser.emailVerified) {
+                    setUser(null);
+                    setIsLoggedIn(false);
+                    setUserRole(null);
+                    setLoading(false);
+                    return;
+                }
 
                 try {
                     // Verify with backend (includes ban check)

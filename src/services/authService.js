@@ -3,7 +3,8 @@ import {
     signInWithEmailAndPassword,
     signInWithPopup,
     GoogleAuthProvider,
-    signOut
+    signOut,
+    sendEmailVerification,
 } from "firebase/auth";
 import { auth } from "../config/firebase";
 
@@ -29,7 +30,10 @@ export const signUpWithEmail = async (email, password) => {
         }
 
         const data = await response.json();
-        return { user, backendUser: data.user };
+
+        await sendEmailVerification(user);
+
+        return { user, backendUser: data.user, emailVerificationSent: true };
     } catch (error) {
         console.error("Sign up error:", error);
         throw error;
@@ -40,6 +44,13 @@ export const signInWithEmail = async (email, password) => {
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
+
+        const isEmailProvider = user.providerData.some(p => p.providerId === 'password');
+        if (isEmailProvider && !user.emailVerified) {
+            const error = new Error("Email not verified");
+            error.isEmailNotVerified = true;
+            throw error;
+        }
 
         const idToken = await user.getIdToken();
 
