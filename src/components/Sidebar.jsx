@@ -12,6 +12,7 @@ import {
     MessageSquare,
     Upload,
     Users,
+    Power,
     Video,
     Tags,
     Flag,
@@ -27,7 +28,8 @@ const regularNavItems = [
 ];
 
 const adminOnlyNavItems = [
-    { label: "Moderator\nAdministration", icon: Shield, path: "/admin" },
+    { label: "Moderator Administration", icon: Shield, path: "/admin" },
+    { label: "Upload Circuit Breaker", icon: Power, path: "/circuit-breaker" },
 ];
 
 const moderatorNavItems = [
