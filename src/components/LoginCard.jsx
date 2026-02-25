@@ -117,7 +117,7 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
                 <button
                     type="submit"
                     disabled={loading}
-                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-light-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {loading ? "Signing in..." : "Sign in"}
                 </button>

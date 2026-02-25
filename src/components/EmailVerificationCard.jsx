@@ -80,9 +80,9 @@ export default function EmailVerificationCard({ onVerified, onBack }) {
             <button
                 onClick={handleCheckVerified}
                 disabled={checkLoading}
-                className="py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-light-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                {checkLoading ? "Checking..." : "I've Verified My Email"}
+                {checkLoading ? "Checking..." : "I Have Verified My Email"}
             </button>
 
             <div className="flex flex-col gap-2 text-center">
