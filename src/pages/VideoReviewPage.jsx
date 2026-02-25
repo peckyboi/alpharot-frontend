@@ -276,6 +276,7 @@ export default function VideoReviewPage() {
     const [allTags, setAllTags] = useState([]);
     const [dragOverTags, setDragOverTags] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
+    const [tagSearchQuery, setTagSearchQuery] = useState("");
 
     const fetchAllTags = useCallback(async () => {
         try {
@@ -331,6 +332,10 @@ export default function VideoReviewPage() {
         fetchVideos();
         fetchAllTags();
     }, [fetchVideos, fetchAllTags]);
+
+    useEffect(() => {
+        setTagSearchQuery("");
+    }, [selectedVideo?.contentId]);
 
     const handleApprove = async (videoId) => {
         setActionLoading(videoId);
@@ -465,9 +470,28 @@ export default function VideoReviewPage() {
         }
     };
 
-    const handleAddTag = async (contentId, tagName) => {
-        if (!tagName?.trim()) return;
+    const handleAddTag = async (contentId, tagId) => {
+        if (!tagId || addingTag) return;
 
+        const targetVideo =
+            selectedVideo?.contentId === contentId
+                ? selectedVideo
+                : videos.find((video) => video.contentId === contentId);
+
+        const existingTag = allTags.find((tag) => tag.tagId === tagId);
+        if (!existingTag) {
+            setError("Failed to add tag: tag not found");
+            return;
+        }
+
+        if (
+            targetVideo?.tagIds?.includes(tagId) ||
+            targetVideo?.tagIds?.some((id) => id === tagId)
+        ) {
+            return;
+        }
+
+        setError(null);
         setAddingTag(true);
         try {
             const auth = getAuth();
@@ -476,12 +500,12 @@ export default function VideoReviewPage() {
             const response = await fetch(
                 `${API_URL}/contents/${contentId}/tags`,
                 {
-                    method: "POST",
+                    method: "PATCH",
                     headers: {
                         Authorization: `Bearer ${token}`,
                         "Content-Type": "application/json",
                     },
-                    body: JSON.stringify({ tagName: tagName.trim() }),
+                    body: JSON.stringify({ tagId }),
                 },
             );
 
@@ -491,33 +515,40 @@ export default function VideoReviewPage() {
                 throw new Error(text || "Failed to add tag");
             }
 
-            const tagId = await response.text();
-            console.log("Tag added with ID:", tagId);
+            const returnedTagId = (await response.text()).trim();
+            if (!returnedTagId) {
+                throw new Error("Failed to add tag: empty tag ID returned");
+            }
+            console.log("Tag added with ID:", returnedTagId);
 
             // Add to tag cache
-            const tag = allTags.find((t) => t.tagName === tagName.trim());
-            if (tag) {
-                tagCache.set(tagId, tag);
-            }
-
-            // Update local state to add the tag
-            if (selectedVideo?.contentId === contentId) {
-                setSelectedVideo({
-                    ...selectedVideo,
-                    tagIds: [...(selectedVideo.tagIds || []), tagId],
+            if (existingTag) {
+                tagCache.set(returnedTagId, {
+                    ...existingTag,
+                    tagId: returnedTagId,
                 });
             }
 
+            // Update local state to add the tag
+            setSelectedVideo((prev) => {
+                if (!prev || prev.contentId !== contentId) return prev;
+                if ((prev.tagIds || []).includes(returnedTagId)) return prev;
+                return {
+                    ...prev,
+                    tagIds: [...(prev.tagIds || []), returnedTagId],
+                };
+            });
+
             // Update videos list
-            setVideos(
-                videos.map((video) => {
-                    if (video.contentId === contentId) {
-                        return {
-                            ...video,
-                            tagIds: [...(video.tagIds || []), tagId],
-                        };
-                    }
-                    return video;
+            setVideos((prevVideos) =>
+                prevVideos.map((video) => {
+                    if (video.contentId !== contentId) return video;
+                    if ((video.tagIds || []).includes(returnedTagId))
+                        return video;
+                    return {
+                        ...video,
+                        tagIds: [...(video.tagIds || []), returnedTagId],
+                    };
                 }),
             );
         } catch (error) {
@@ -544,19 +575,23 @@ export default function VideoReviewPage() {
     const handleDragStop = (e, tag) => {
         // react-draggable passes MouseEvent or TouchEvent
         const mouseEvent = e.sourceEvent || e;
-        const x = mouseEvent?.clientX || mouseEvent?.changedTouches?.[0]?.clientX;
-        const y = mouseEvent?.clientY || mouseEvent?.changedTouches?.[0]?.clientY;
+        const x =
+            mouseEvent?.clientX || mouseEvent?.changedTouches?.[0]?.clientX;
+        const y =
+            mouseEvent?.clientY || mouseEvent?.changedTouches?.[0]?.clientY;
 
         if (x && y && isOverDropZone(x, y) && selectedVideo) {
-            handleAddTag(selectedVideo.contentId, tag.tagName);
+            handleAddTag(selectedVideo.contentId, tag.tagId);
         }
         setDragOverTags(false);
     };
 
     const handleDrag = (e) => {
         const mouseEvent = e.sourceEvent || e;
-        const x = mouseEvent?.clientX || mouseEvent?.changedTouches?.[0]?.clientX;
-        const y = mouseEvent?.clientY || mouseEvent?.changedTouches?.[0]?.clientY;
+        const x =
+            mouseEvent?.clientX || mouseEvent?.changedTouches?.[0]?.clientX;
+        const y =
+            mouseEvent?.clientY || mouseEvent?.changedTouches?.[0]?.clientY;
         if (x && y) {
             setDragOverTags(isOverDropZone(x, y));
         }
@@ -566,6 +601,16 @@ export default function VideoReviewPage() {
         if (!selectedVideo?.tagIds) return allTags;
         return allTags.filter(
             (tag) => !selectedVideo.tagIds.includes(tag.tagId),
+        );
+    };
+
+    const getFilteredAvailableTags = () => {
+        const availableTags = getAvailableTags();
+        const query = tagSearchQuery.trim().toLowerCase();
+        if (!query) return availableTags;
+
+        return availableTags.filter((tag) =>
+            (tag.tagName || "").toLowerCase().includes(query),
         );
     };
 
@@ -815,6 +860,11 @@ export default function VideoReviewPage() {
                                                     />
                                                 ),
                                             )}
+                                            {addingTag && (
+                                                <div className="flex items-center gap-2 mt-2">
+                                                    <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+                                                </div>
+                                            )}
                                         </div>
                                     ) : (
                                         <p className="text-text-muted text-sm text-center">
@@ -823,14 +873,6 @@ export default function VideoReviewPage() {
                                                 : "Drag tags here to add"}
                                         </p>
                                     )}
-                                    {addingTag && (
-                                        <div className="flex items-center gap-2 mt-2">
-                                            <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
-                                            <span className="text-sm text-text-muted">
-                                                Adding tag...
-                                            </span>
-                                        </div>
-                                    )}
                                 </div>
                             </div>
 
@@ -838,21 +880,40 @@ export default function VideoReviewPage() {
                                 <h4 className="text-sm font-semibold text-text-secondary mb-2">
                                     Available Tags
                                 </h4>
-                                <div className={`relative flex flex-wrap gap-2 p-2 bg-dark-bg/30 rounded border border-dark-border ${isDragging ? "overflow-visible" : "max-h-32 overflow-y-auto"}`}>
-                                    {getAvailableTags().length > 0 ? (
-                                        getAvailableTags().map((tag) => (
+                                <div className="mb-2">
+                                    <input
+                                        type="text"
+                                        value={tagSearchQuery}
+                                        onChange={(e) =>
+                                            setTagSearchQuery(e.target.value)
+                                        }
+                                        placeholder="Search tags..."
+                                        className="w-full px-3 py-2 rounded bg-dark-bg/60 border border-dark-border text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-500"
+                                    />
+                                </div>
+                                <div
+                                    className={`relative flex flex-wrap gap-2 p-2 bg-dark-bg/30 rounded border border-dark-border ${isDragging ? "overflow-visible" : "max-h-32 overflow-y-auto"}`}
+                                >
+                                    {getFilteredAvailableTags().length > 0 ? (
+                                        getFilteredAvailableTags().map((tag) => (
                                             <DraggableTag
                                                 key={tag.tagId}
                                                 tag={tag}
                                                 onDrag={handleDrag}
                                                 onStop={handleDragStop}
-                                                onDragStart={() => setIsDragging(true)}
-                                                onDragEnd={() => setIsDragging(false)}
+                                                onDragStart={() =>
+                                                    setIsDragging(true)
+                                                }
+                                                onDragEnd={() =>
+                                                    setIsDragging(false)
+                                                }
                                             />
                                         ))
                                     ) : (
                                         <p className="text-text-muted text-sm">
-                                            No more tags available
+                                            {tagSearchQuery.trim()
+                                                ? "No tags match your search"
+                                                : "No more tags available"}
                                         </p>
                                     )}
                                 </div>
