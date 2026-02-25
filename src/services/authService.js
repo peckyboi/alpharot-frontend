@@ -10,12 +10,26 @@ import { auth } from "../config/firebase";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
+// the accounts created before 25 feb were registered before email verification was implemented
+const EMAIL_VERIFICATION_CUTOFF = new Date("2026-02-25T00:00:00Z").getTime();
+
+const requiresEmailVerification = (user) => {
+    const isEmailProvider = user.providerData.some((p) => p.providerId === "password");
+    if (!isEmailProvider || user.emailVerified) return false;
+    const createdAt = new Date(user.metadata.creationTime).getTime();
+    return createdAt >= EMAIL_VERIFICATION_CUTOFF;
+};
+
 export const signUpWithEmail = async (email, password) => {
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
-        const idToken = await user.getIdToken();
+        // Send verification email and get token in parallel to minimise delay
+        const [idToken] = await Promise.all([
+            user.getIdToken(),
+            sendEmailVerification(user),
+        ]);
 
         const response = await fetch(`${API_URL}/auth/verify`, {
             method: "POST",
@@ -31,8 +45,6 @@ export const signUpWithEmail = async (email, password) => {
 
         const data = await response.json();
 
-        await sendEmailVerification(user);
-
         return { user, backendUser: data.user, emailVerificationSent: true };
     } catch (error) {
         console.error("Sign up error:", error);
@@ -45,8 +57,7 @@ export const signInWithEmail = async (email, password) => {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
 
-        const isEmailProvider = user.providerData.some(p => p.providerId === 'password');
-        if (isEmailProvider && !user.emailVerified) {
+        if (requiresEmailVerification(user)) {
             const error = new Error("Email not verified");
             error.isEmailNotVerified = true;
             throw error;
