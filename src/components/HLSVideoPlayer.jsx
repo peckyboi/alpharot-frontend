@@ -44,10 +44,12 @@ const HLSVideoPlayer = ({
     onSave,
     onShare,
     onQuiz,
+    onMuteToggle,
 }) => {
     const [internalPlaying, setInternalPlaying] = useState(autoPlay);
     const playing = externalPlaying !== undefined ? externalPlaying : internalPlaying;
-    const [isMuted, setIsMuted] = useState(muted);
+    const [internalMuted, setInternalMuted] = useState(muted);
+    const isMuted = onMuteToggle ? muted : internalMuted;
     const [showPlayButton, setShowPlayButton] = useState(!autoPlay);
     const [error, setError] = useState(null);
     const playerRef = useRef(null);
@@ -67,7 +69,11 @@ const HLSVideoPlayer = ({
     };
 
     const handleMuteToggle = () => {
-        setIsMuted(!isMuted);
+        if (onMuteToggle) {
+            onMuteToggle();
+        } else {
+            setInternalMuted(!isMuted);
+        }
     };
 
     const handlePlay = () => {
@@ -141,7 +147,7 @@ const HLSVideoPlayer = ({
                         src={url}
                         playing={playing}
                         loop={loop}
-                        muted={muted || isMuted}
+                        muted={isMuted}
                         controls={controls && !showCustomControls}
                         width="100%"
                         height="100%"
@@ -246,6 +252,18 @@ const HLSVideoPlayer = ({
                             <span className="text-xs font-semibold">Quiz</span>
                         </button>
                     )}
+                    {/* Mute/Unmute Button */}
+                    <button
+                        onClick={handleMuteToggle}
+                        className="flex flex-col items-center gap-1 text-white hover:scale-110 transition-transform"
+                    >
+                        {isMuted ? (
+                            <VolumeX className="w-8 h-8" />
+                        ) : (
+                            <Volume2 className="w-8 h-8" />
+                        )}
+                        <span className="text-xs font-semibold">{isMuted ? 'Unmute' : 'Mute'}</span>
+                    </button>
                 </div>
             </div>
         );
@@ -258,7 +276,7 @@ const HLSVideoPlayer = ({
                 src={url}
                 playing={playing}
                 loop={loop}
-                muted={muted || isMuted}
+                muted={isMuted}
                 controls={controls && !showCustomControls}
                 width="100%"
                 height="100%"

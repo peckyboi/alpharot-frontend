@@ -8,8 +8,14 @@ export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
     const [content, setContent] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
+    const [isMuted, setIsMuted] = useState(true); // Global mute state
     const containerRef = useRef(null);
     const videoRefs = useRef([]);
+
+    const handleMuteToggle = () => {
+        setIsMuted(!isMuted);
+        console.log(`All videos ${!isMuted ? 'muted' : 'unmuted'}`);
+    };
 
     useEffect(() => {
         const fetchContent = async () => {
@@ -74,7 +80,7 @@ export default function HomePage() {
                                     <HLSVideoPlayer
                                         url={item.hlsUrl}
                                         playing={index === currentVideoIndex}
-                                        muted={true}
+                                        muted={isMuted}
                                         loop={true}
                                         controls={false}
                                         className="w-full h-full"
@@ -87,6 +93,7 @@ export default function HomePage() {
                                         onSave={() => console.log('Save clicked')}
                                         onShare={() => console.log('Share clicked')}
                                         onQuiz={() => setShowQuiz(true)}
+                                        onMuteToggle={handleMuteToggle}
                                         onPlay={() => console.log(`Video ${index} started playing`)}
                                         onPause={() => console.log(`Video ${index} paused`)}
                                     />
