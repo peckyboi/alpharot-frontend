@@ -17,11 +17,8 @@ import ThreadPage from './pages/ThreadPage';
 import UserManagementPage from './pages/UserManagementPage';
 import VideoReviewPage from './pages/VideoReviewPage';
 import ModeratorRoute from './components/ModeratorRoute';
-<<<<<<< HEAD
 import TagManagementPage from './pages/TagManagementPage';
-=======
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
->>>>>>> main
 
 function App() {
     return (
