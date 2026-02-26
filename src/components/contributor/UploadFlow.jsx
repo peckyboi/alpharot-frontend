@@ -101,7 +101,7 @@ export default function UploadFlow() {
                     const statusResponse = await checkJobStatus(jobId);
                     
                     if (statusResponse.data) {
-                        const { status, s3_url, error, progress } = statusResponse.data;
+                        const { status, s3_url, error, hls_url, progress } = statusResponse.data;
                         
                         if (status === 'completed' && s3_url) {
                             
@@ -111,7 +111,8 @@ export default function UploadFlow() {
                                     formData.title,
                                     s3_url,
                                     formData.description,
-                                    formData.tags
+                                    formData.tags,
+                                    hls_url
                                 );
                                 
                                 if (contentResponse.data) {
