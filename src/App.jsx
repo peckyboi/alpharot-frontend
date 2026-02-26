@@ -17,6 +17,7 @@ import ThreadPage from './pages/ThreadPage';
 import UserManagementPage from './pages/UserManagementPage';
 import VideoReviewPage from './pages/VideoReviewPage';
 import ModeratorRoute from './components/ModeratorRoute';
+import TagManagementPage from './pages/TagManagementPage';
 
 function App() {
     return (
@@ -38,6 +39,7 @@ function App() {
                 <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
                 <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="video-review" element={<ProtectedRoute><ModeratorRoute><VideoReviewPage /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="tag-management" element={<ProtectedRoute><ModeratorRoute><TagManagementPage /></ModeratorRoute></ProtectedRoute>} />
             </Route>
         </Routes>
     );
