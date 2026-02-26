@@ -12,6 +12,7 @@ import {
     MessageSquare,
     Upload,
     Users,
+    Flag,
 } from "lucide-react";
 
 const regularNavItems = [
@@ -29,6 +30,7 @@ const adminOnlyNavItems = [
 
 const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
+    { label: "Content Moderation", icon: Flag, path: "/moderation" },
 ];
 
 export default function Sidebar({
@@ -40,9 +42,6 @@ export default function Sidebar({
                                 }) {
     const isAdmin = userRole === "admin";
     const isModerator = userRole === "moderator" || userRole === "admin";
-    const isContributor =
-        userRole?.toUpperCase() === "CONTRIBUTOR" ||
-        userRole?.toUpperCase() === "ADMIN";
 
     // Choose which nav items to show based on role
     let navItems = regularNavItems;

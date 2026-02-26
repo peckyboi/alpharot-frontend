@@ -184,23 +184,77 @@ export const likePost = async (threadId, postId) => {
 };
 
 export const flagPost = async (threadId, postId, reason) => {
-    const headers = await getAuthHeaders();
+    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
     const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts/${postId}/flag`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ reason: reason || 'No reason provided' }),
+        body: JSON.stringify({
+            reason: reason || 'No reason provided',
+            flaggerUsername: authorInfo.authorName || 'Unknown User'
+        }),
     });
     await checkOk(res, 'Failed to flag post');
     return parseResponse(res);
 };
 
 export const flagThread = async (threadId, reason) => {
-    const headers = await getAuthHeaders();
+    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
     const res = await fetch(`${API_BASE}/forum/threads/${threadId}/flag`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ reason: reason || 'No reason provided' }),
+        body: JSON.stringify({
+            reason: reason || 'No reason provided',
+            flaggerUsername: authorInfo.authorName || 'Unknown User'
+        }),
     });
     await checkOk(res, 'Failed to flag thread');
     return parseResponse(res);
+};
+
+export const getModerationQueue = async() => {
+    const headers = await getAuthHeaders();
+    const [threadsRes, postsRes] = await Promise.all([
+        fetch(`${API_BASE}/forum/moderation/flagged-threads`, { headers }),
+        fetch(`${API_BASE}/forum/moderation/flagged-posts`, { headers })
+    ])
+
+    await checkOk(threadsRes, 'Failed to fetch flagged threads');
+    await checkOk(postsRes, 'Failed to fetch flagged posts');
+
+    const threads = await parseResponse(threadsRes);
+    const posts = await parseResponse(postsRes);
+
+    return {threads, posts};
+}
+
+export const getThreadReview = async (threadId) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/review`, {headers});
+    await checkOk(res, 'Failed to fetch thread review content');
+    return parseResponse(res);
+}
+
+export const getPostReview = async (threadId, postId) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/posts/${postId}/review`, {headers});
+    await checkOk(res, 'Failed to fetch post review content');
+    return parseResponse(res);
+}
+
+export const dismissThreadFlags = async (threadId) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/flags`, {
+        method: 'DELETE',
+        headers
+    });
+    await checkOk(res, 'Failed to dismiss thread flags');
+};
+
+export const dismissPostFlags = async (threadId, postId) => {
+    const headers = await getAuthHeaders();
+    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/posts/${postId}/flags`, {
+        method: 'DELETE',
+        headers
+    });
+    await checkOk(res, 'Failed to dismiss post flags');
 };
