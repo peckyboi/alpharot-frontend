@@ -16,6 +16,8 @@ import CategoryPage from './pages/CategoryPage';
 import ThreadPage from './pages/ThreadPage';
 import UserManagementPage from './pages/UserManagementPage';
 import ModeratorRoute from './components/ModeratorRoute';
+import QuizManagementPage from './pages/QuizManagementPage.jsx';
+import QuizDetailPage from './pages/QuizDetailPage';
 
 function App() {
     return (
@@ -36,6 +38,8 @@ function App() {
                 <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
                 <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="quiz-management" element={<ProtectedRoute><AdminRoute><QuizManagementPage /></AdminRoute></ProtectedRoute>} />
+                <Route path="quiz-management/:quizId" element={<ProtectedRoute><AdminRoute><QuizDetailPage /></AdminRoute></ProtectedRoute>} />
             </Route>
         </Routes>
     );

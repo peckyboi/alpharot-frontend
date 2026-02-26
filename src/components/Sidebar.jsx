@@ -12,6 +12,7 @@ import {
     MessageSquare,
     Upload,
     Users,
+    ClipboardList
 } from "lucide-react";
 
 const regularNavItems = [
@@ -25,6 +26,7 @@ const regularNavItems = [
 
 const adminOnlyNavItems = [
     { label: "Moderator\nAdministration", icon: Shield, path: "/admin" },
+    { label: "Quiz Management", icon: ClipboardList, path: "/quiz-management" },
 ];
 
 const moderatorNavItems = [
