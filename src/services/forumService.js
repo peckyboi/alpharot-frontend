@@ -1,7 +1,38 @@
+import axios from 'axios';
 import { auth } from '../config/firebase';
 import { getUserProfile } from './userService';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
+const apiClient = axios.create({
+    baseURL: API_BASE,
+    headers: {
+        "Content-Type": 'application/json',
+    },
+});
+
+// Helps to attach the firebase token to any request before it gets passed out of the app
+apiClient.interceptors.request.use(async(config) => {
+    if(auth.currentUser){
+        const token = await auth.currentUser.getIdToken();
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+}, (error) => Promise.reject(error));
+
+// handle error
+apiClient.interceptors.response.use(
+    (response) => response, //returns if successful
+    (error) => {
+        // format the error
+        const status = error.response?.status;
+        if (status === 401 || status === 403) {
+            throw new Error(`Not authorized (${status}). Please log out and log back in.`);
+        }
+        const message = error.response?.data || error.message || `Request failed (${status})`;
+        throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
+    }
+);
 
 const getAuthorInfo = async () => {
     const authorId = auth.currentUser?.uid;
@@ -23,124 +54,65 @@ const getAuthorInfo = async () => {
     }
 };
 
-const getAuthHeaders = async () => {
-    const headers = { 'Content-Type': 'application/json' };
-    const token = await auth.currentUser.getIdToken();
-    headers['Authorization'] = `Bearer ${token}`;
-    return headers;
-};
-
-const checkOk = async (res, label) => {
-    if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-            throw new Error(`${label}: not authorized (${res.status}). Please log out and log back in.`);
-        }
-        let message = `${label} (${res.status})`;
-        try {
-            const body = await res.text();
-            message = body || message;
-        } catch {
-            // ignore parse error
-        }
-        throw new Error(message);
-    }
-    return res;
-};
-
-const parseResponse = async (res) => {
-    const text = await res.text();
-    try {
-        return JSON.parse(text);
-    } catch {
-        return text;
-    }
-};
-
+// GET
 export const getThreads = async () => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/threads`, { headers });
-    await checkOk(res, 'Failed to fetch threads');
-    return parseResponse(res);
+    const res = await apiClient.get('/forum/threads');
+    return res.data;
 };
 
 export const getThread = async (threadId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}`, { headers });
-    await checkOk(res, 'Failed to fetch thread');
-    return parseResponse(res);
+    const res = await apiClient.get(`/forum/threads/${threadId}`);
+    return res.data;
 };
 
 export const createThread = async ({ title, content, categoryId }) => {
-    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
-    const { authorId, authorName, authorAvatarUrl } = authorInfo;
-    const res = await fetch(`${API_BASE}/forum/threads`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ title, content, authorId, authorName, authorAvatarUrl, categoryId }),
+    const { authorId, authorName, authorAvatarUrl } = await getAuthorInfo();
+    const res = await apiClient.post('/forum/threads', {
+        title, content, authorId, authorName, authorAvatarUrl, categoryId
     });
-    await checkOk(res, 'Failed to create thread');
-    const threadId = await res.text().then((t) => t.replace(/^"|"$/g, ''));
+    const threadId = typeof res.data === 'string' ? res.data.replace(/^"|"$/g, '') : res.data;
     return { id: threadId, threadId, title, content, authorId, authorName, authorAvatarUrl, categoryId, createdAt: new Date().toISOString() };
 };
 
 export const editThread = async (threadId, { title, content }) => {
     const authorId = auth.currentUser?.uid;
-    const headers = await getAuthHeaders();
-    const res = await fetch(
-        `${API_BASE}/forum/threads/${threadId}?authorId=${encodeURIComponent(authorId)}`,
-        {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ title, content }),
-        }
+    const res = await apiClient.put(`/forum/threads/${threadId}`,
+        { title, content },
+        { params: { authorId } }
     );
-    await checkOk(res, 'Failed to edit thread');
-    return parseResponse(res);
+    return res.data;
 };
 
 export const deleteThread = async (threadId) => {
     const authorId = auth.currentUser?.uid;
-    const headers = await getAuthHeaders();
-    const res = await fetch(
-        `${API_BASE}/forum/threads/${threadId}?authorId=${encodeURIComponent(authorId)}`,
-        { method: 'DELETE', headers }
-    );
-    await checkOk(res, 'Failed to delete thread');
+    await apiClient.delete(`/forum/threads/${threadId}`, { params: { authorId } });
 };
 
 export const likeThread = async (threadId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/like`, {
-        method: 'PUT',
-        headers,
-    });
-    await checkOk(res, 'Failed to like thread');
-    return parseResponse(res);
+    const res = await apiClient.put(`/forum/threads/${threadId}/like`);
+    return res.data;
 };
 
+// POST
+
 export const getThreadPosts = async (threadId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts`, { headers });
-    await checkOk(res, 'Failed to fetch posts');
-    return parseResponse(res);
+    const res = await apiClient.get(`/forum/threads/${threadId}/posts`);
+    return res.data;
 };
 
 export const addPost = async (threadId, { content, replyToPostId, replyToUsername, replyToContent }) => {
-    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
-    const { authorId, authorName, authorAvatarUrl } = authorInfo;
+    const { authorId, authorName, authorAvatarUrl } = await getAuthorInfo();
     const body = { content, authorId, authorName, authorAvatarUrl };
+
     if (replyToPostId) {
         body.replyToPostId = replyToPostId;
         body.replyToUsername = replyToUsername;
         body.replyToContent = replyToContent;
     }
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body),
-    });
-    await checkOk(res, 'Failed to add post');
-    const postId = await res.text().then((t) => t.replace(/^"|"$/g, ''));
+
+    const res = await apiClient.post(`/forum/threads/${threadId}/posts`, body);
+    const postId = typeof res.data === 'string' ? res.data.replace(/^"|"$/g, '') : res.data;
+
     return {
         id: postId, postId, content, authorId, authorName, authorAvatarUrl,
         replyToPostId, replyToUsername, replyToContent,
@@ -150,111 +122,67 @@ export const addPost = async (threadId, { content, replyToPostId, replyToUsernam
 
 export const editPost = async (threadId, postId, { content }) => {
     const authorId = auth.currentUser?.uid;
-    const headers = await getAuthHeaders();
-    const res = await fetch(
-        `${API_BASE}/forum/threads/${threadId}/posts/${postId}?authorId=${encodeURIComponent(authorId)}`,
-        {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ content }),
-        }
+    const res = await apiClient.put(`/forum/threads/${threadId}/posts/${postId}`,
+        { content },
+        { params: { authorId } }
     );
-    await checkOk(res, 'Failed to edit post');
-    return parseResponse(res);
+    return res.data;
 };
 
 export const deletePost = async (threadId, postId) => {
     const authorId = auth.currentUser?.uid;
-    const headers = await getAuthHeaders();
-    const res = await fetch(
-        `${API_BASE}/forum/threads/${threadId}/posts/${postId}?authorId=${encodeURIComponent(authorId)}`,
-        { method: 'DELETE', headers }
-    );
-    await checkOk(res, 'Failed to delete post');
+    await apiClient.delete(`/forum/threads/${threadId}/posts/${postId}`, { params: { authorId } });
 };
 
 export const likePost = async (threadId, postId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts/${postId}/like`, {
-        method: 'PUT',
-        headers,
-    });
-    await checkOk(res, 'Failed to like post');
-    return parseResponse(res);
+    const res = await apiClient.put(`/forum/threads/${threadId}/posts/${postId}/like`);
+    return res.data;
 };
+
+// MODERATION
 
 export const flagPost = async (threadId, postId, reason) => {
-    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/posts/${postId}/flag`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-            reason: reason || 'No reason provided',
-            flaggerUsername: authorInfo.authorName || 'Unknown User'
-        }),
+    const authorInfo = await getAuthorInfo();
+    const res = await apiClient.post(`/forum/threads/${threadId}/posts/${postId}/flag`, {
+        reason: reason || 'No reason provided',
+        flaggerUsername: authorInfo.authorName || 'Unknown User'
     });
-    await checkOk(res, 'Failed to flag post');
-    return parseResponse(res);
+    return res.data;
 };
 
-export const flagThread = async (threadId, reason) => {
-    const [authorInfo, headers] = await Promise.all([getAuthorInfo(), getAuthHeaders()]);
-    const res = await fetch(`${API_BASE}/forum/threads/${threadId}/flag`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-            reason: reason || 'No reason provided',
-            flaggerUsername: authorInfo.authorName || 'Unknown User'
-        }),
+export const flagThread = async(threadId, reason) => {
+    const authorInfo = await getAuthorInfo();
+    const res = await apiClient.post(`/forum/threads/${threadId}/flag`,{
+        reason: reason || 'No reason provided',
+        flaggerUsername: authorInfo.authorName || 'Unknown User'
     });
-    await checkOk(res, 'Failed to flag thread');
-    return parseResponse(res);
+    return res.data;
 };
 
 export const getModerationQueue = async() => {
-    const headers = await getAuthHeaders();
+    // Promise.all lets us fetch both concurrently using our new apiClient
     const [threadsRes, postsRes] = await Promise.all([
-        fetch(`${API_BASE}/forum/moderation/flagged-threads`, { headers }),
-        fetch(`${API_BASE}/forum/moderation/flagged-posts`, { headers })
-    ])
+        apiClient.get('/forum/moderation/flagged-threads'),
+        apiClient.get('/forum/moderation/flagged-posts')
+    ]);
 
-    await checkOk(threadsRes, 'Failed to fetch flagged threads');
-    await checkOk(postsRes, 'Failed to fetch flagged posts');
-
-    const threads = await parseResponse(threadsRes);
-    const posts = await parseResponse(postsRes);
-
-    return {threads, posts};
-}
+    return { threads: threadsRes.data, posts: postsRes.data };
+};
 
 export const getThreadReview = async (threadId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/review`, {headers});
-    await checkOk(res, 'Failed to fetch thread review content');
-    return parseResponse(res);
-}
+    const res = await apiClient.get(`/forum/moderation/threads/${threadId}/review`);
+    return res.data;
+};
 
 export const getPostReview = async (threadId, postId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/posts/${postId}/review`, {headers});
-    await checkOk(res, 'Failed to fetch post review content');
-    return parseResponse(res);
-}
+    const res = await apiClient.get(`/forum/moderation/threads/${threadId}/posts/${postId}/review`);
+    return res.data;
+};
 
 export const dismissThreadFlags = async (threadId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/flags`, {
-        method: 'DELETE',
-        headers
-    });
-    await checkOk(res, 'Failed to dismiss thread flags');
+    await apiClient.delete(`/forum/moderation/threads/${threadId}/flags`);
 };
 
 export const dismissPostFlags = async (threadId, postId) => {
-    const headers = await getAuthHeaders();
-    const res = await fetch(`${API_BASE}/forum/moderation/threads/${threadId}/posts/${postId}/flags`, {
-        method: 'DELETE',
-        headers
-    });
-    await checkOk(res, 'Failed to dismiss post flags');
+    await apiClient.delete(`/forum/moderation/threads/${threadId}/posts/${postId}/flags`);
 };
