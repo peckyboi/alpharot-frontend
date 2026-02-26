@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import GoogleButton from "./GoogleButton";
 import { signInWithEmail } from "../services/authService";
 
-export default function LoginCard({ onLogin, onSwitchToSignUp }) {
+export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignUp, successMessage }) {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
@@ -29,8 +29,10 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
         } catch (error) {
             console.error("Login error:", error);
 
-            // Check if user is banned
-            if (error.isBanned) {
+            if (error.isEmailNotVerified) {
+                if (onEmailNotVerified) onEmailNotVerified();
+                return;
+            } else if (error.isBanned) {
                 setError(`Your account has been banned. Reason: ${error.banReason}`);
             } else if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password") {
                 setError("Invalid email or password.");
@@ -104,6 +106,10 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
                     />
                 </div>
 
+                {successMessage && (
+                    <p className="text-xs text-green-400">{successMessage}</p>
+                )}
+
                 {error && (
                     <p className="text-xs text-red-400">{error}</p>
                 )}
@@ -111,7 +117,7 @@ export default function LoginCard({ onLogin, onSwitchToSignUp }) {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-light-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {loading ? "Signing in..." : "Sign in"}
                 </button>

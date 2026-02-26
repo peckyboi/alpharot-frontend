@@ -17,7 +17,11 @@ import ThreadPage from './pages/ThreadPage';
 import UserManagementPage from './pages/UserManagementPage';
 import VideoReviewPage from './pages/VideoReviewPage';
 import ModeratorRoute from './components/ModeratorRoute';
+<<<<<<< HEAD
 import TagManagementPage from './pages/TagManagementPage';
+=======
+import CircuitBreakerPage from './pages/CircuitBreakerPage';
+>>>>>>> main
 
 function App() {
     return (
@@ -40,6 +44,7 @@ function App() {
                 <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="video-review" element={<ProtectedRoute><ModeratorRoute><VideoReviewPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="tag-management" element={<ProtectedRoute><ModeratorRoute><TagManagementPage /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="circuit-breaker" element={<AdminRoute><CircuitBreakerPage /></AdminRoute>} />
             </Route>
         </Routes>
     );

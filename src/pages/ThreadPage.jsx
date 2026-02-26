@@ -123,7 +123,7 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(reply.content || '');
     const [likeCount, setLikeCount] = useState(reply.likeCount ?? reply.likes ?? 0);
-    const [liked, setLiked] = useState(reply.likedByCurrentUser ?? false);
+    const [liked, setLiked] = useState(reply.liked ?? reply.likedByCurrentUser ?? false);
     const [loading, setLoading] = useState(false);
 
     const replyId = reply.id || reply.postId;
@@ -135,8 +135,8 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
     const handleLike = async () => {
         if (!currentUserId) return;
         try {
-            const res = await likePost(threadId, replyId);
-            setLikeCount(res.likeCount ?? res.likes ?? likeCount + (liked ? -1 : 1));
+            await likePost(threadId, replyId);
+            setLikeCount(prevCount => prevCount + (liked ? -1 : 1));
             setLiked((prev) => !prev);
         } catch (err) {
             console.error(err);
@@ -251,7 +251,7 @@ function PostCard({
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(post.content || '');
     const [likeCount, setLikeCount] = useState(post.likeCount ?? post.likes ?? 0);
-    const [liked, setLiked] = useState(post.likedByCurrentUser ?? false);
+    const [liked, setLiked] = useState(post.liked ?? post.likedByCurrentUser ?? false);
     const [loading, setLoading] = useState(false);
 
     const [inlineReply, setInlineReply] = useState('');
@@ -266,8 +266,8 @@ function PostCard({
     const handleLike = async () => {
         if (!currentUserId) return;
         try {
-            const res = await likePost(threadId, postId);
-            setLikeCount(res.likeCount ?? res.likes ?? likeCount + (liked ? -1 : 1));
+            await likePost(threadId, postId);
+            setLikeCount(prevCount => prevCount + (liked ? -1 : 1));
             setLiked((prev) => !prev);
         } catch (err) {
             console.error(err);
@@ -485,10 +485,22 @@ export default function ThreadPage() {
                 ]);
                 setThread(threadData);
                 setThreadLikes(threadData.likeCount ?? threadData.likes ?? 0);
-                setThreadLiked(threadData.likedByCurrentUser ?? false);
+                setThreadLiked(threadData.liked ?? threadData.likedByCurrentUser ?? false);
+                setThreadFlagged(threadData.flagged ?? false);
+
                 setEditTitle(threadData.title || '');
                 setEditThreadContent(threadData.content || '');
-                setPosts(Array.isArray(postsData) ? postsData : (postsData.posts || postsData.content || []));
+
+                const fetchedPosts = Array.isArray(postsData) ? postsData : (postsData.posts || postsData.content || []);
+                setPosts(fetchedPosts);
+
+                const initialFlaggedIds = new Set();
+                fetchedPosts.forEach(post => {
+                    if (post.flagged) { // <--- Changed from post.isFlagged!
+                        initialFlaggedIds.add(post.id || post.postId);
+                    }
+                });
+                setFlaggedPostIds(initialFlaggedIds);
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -551,8 +563,9 @@ export default function ThreadPage() {
     const handleLikeThread = async () => {
         if (!user) return;
         try {
-            const res = await likeThread(threadId);
-            setThreadLikes(res.likeCount ?? res.likes ?? threadLikes + (threadLiked ? -1 : 1));
+            await likeThread(threadId);
+            // Safely do the math using the previous state!
+            setThreadLikes(prev => prev + (threadLiked ? -1 : 1));
             setThreadLiked((prev) => !prev);
         } catch (err) {
             console.error(err);
