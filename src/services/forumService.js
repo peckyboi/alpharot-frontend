@@ -25,10 +25,8 @@ const getAuthorInfo = async () => {
 
 const getAuthHeaders = async () => {
     const headers = { 'Content-Type': 'application/json' };
-    if (auth.currentUser) {
-        const token = await auth.currentUser.getIdToken(true);
-        headers['Authorization'] = `Bearer ${token}`;
-    }
+    const token = await auth.currentUser.getIdToken();
+    headers['Authorization'] = `Bearer ${token}`;
     return headers;
 };
 
