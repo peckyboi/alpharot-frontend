@@ -16,6 +16,7 @@ import {
     Video,
     Tags,
     Flag,
+    ClipboardList
 } from "lucide-react";
 
 const regularNavItems = [
@@ -34,7 +35,6 @@ const adminOnlyNavItems = [
 
 const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
-    { label: "Content Moderation", icon: Flag, path: "/moderation" },
     { label: "Video Review", icon: Video, path: "/video-review" },
     { label: "Tag Management", icon: Tags, path: "/tag-management" },
 ];
