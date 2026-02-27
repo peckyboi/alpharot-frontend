@@ -3,6 +3,20 @@ import { getAuthToken } from "./authService";
 
 const API_URL = `${import.meta.env.VITE_API_URL}`;
 
+export const getApprovedTags = async () => {
+    try {
+        const token = await getAuthToken();
+
+        let data = await axios.get(`${API_URL}/tags/approved`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` })
+            }
+        });
+        return data;
+    } catch (error) {
+        return error;
+    }
+}
 
 export const getTags = async () => {
     try {

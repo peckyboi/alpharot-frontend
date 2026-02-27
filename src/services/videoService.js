@@ -56,3 +56,63 @@ export const checkCircultBreakerStatus = async () => {
         return error;
     }
 };
+
+export const openCircuitBreaker = async (reason) => {
+    try {
+        const token = await getAuthToken();
+        const response = await axios.post(
+            `${API_URL}/video/circuit-breaker/open`,
+            null,
+            {
+                params: { reason },
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` })
+                }
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const closeCircuitBreaker = async (reason) => {
+    try {
+        const token = await getAuthToken();
+        const response = await axios.post(
+            `${API_URL}/video/circuit-breaker/close`,
+            null,
+            {
+                params: { reason },
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` })
+                }
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const resetCircuitBreaker = async () => {
+    try {
+        const token = await getAuthToken();
+        const response = await axios.post(
+            `${API_URL}/video/circuit-breaker/reset`,
+            {},
+            {
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token && { Authorization: `Bearer ${token}` })
+                }
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};

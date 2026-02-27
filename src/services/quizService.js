@@ -1,7 +1,36 @@
 import axios from "axios";
 import { getAuthToken } from "./authService";
+import { auth } from "../config/firebase";
 
 const API_URL = `${import.meta.env.VITE_API_URL}`;
+
+/**
+ * Helper function to get auth headers
+ */
+const getAuthHeaders = async () => {
+    try {
+        const user = auth.currentUser;
+        if (user) {
+            const idToken = await user.getIdToken();
+            return {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idToken}`,
+            };
+        }
+        return {
+            'Content-Type': 'application/json',
+        }
+    } catch (error) {
+        console.log("Error getting auth headers:", error);
+        return {
+            'Content-Type': 'application/json',
+        };
+    }
+}
+
+// ============================================
+// USER QUIZ FUNCTIONS
+// ============================================
 
 /**
  * Get user's quiz progress for a category
@@ -132,3 +161,146 @@ export const submitQuizAttempt = async (quizId, selectedOptionIds, timestamp) =>
         };
     }
 };
+
+// ============================================
+// ADMIN QUIZ MANAGEMENT FUNCTIONS
+// ============================================
+
+/**
+ * Get all quizzes (admin only)
+ * GET /api/quizzes
+ * @returns {Promise<Array>} Array of quiz objects
+ */
+export const getAllQuizzes = async () => {
+    try {
+        const headers = await getAuthHeaders();
+
+        const response = await fetch(`${API_URL}/quizzes`, {
+            method: "GET",
+            headers,
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch quizzes");
+        }
+
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Get all quizzes error:", error);
+        throw error;
+    }
+}
+
+/**
+ * Get all quizzes by category (admin only)
+ * GET /api/quizzes/category/{category}
+ * @param {string} category - The quiz category
+ * @returns {Promise<Array>} Array of quiz objects in that category
+ */
+export const getQuizByCategory = async (category) => {
+    try {
+        const headers = await getAuthHeaders();
+
+        const response = await fetch(`${API_URL}/quizzes/category/${encodeURIComponent(category)}`, {
+            method: "GET",
+            headers,
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch quizzes by category");
+        }
+
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Get quizzes by category error:", error);
+        throw error;
+    }
+}
+
+/**
+ * Get quiz by ID (admin only)
+ * GET /api/quizzes/{quizId}
+ * @param {string} quizId - The quiz ID
+ * @returns {Promise<Object>} Quiz object
+ */
+export const getQuizById = async (quizId) => {
+    try {
+        const headers = await getAuthHeaders();
+
+        const response = await fetch(`${API_URL}/quizzes/${quizId}`, {
+            method: "GET",
+            headers,
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch quiz");
+        }
+
+        const data = await response.json();
+        return data.quiz;
+    } catch (error) {
+        console.error("Get quiz by ID error:", error);
+        throw error;
+    }
+}
+
+/**
+ * Generate quizzes using AI (admin only)
+ * POST /api/quizzes/generate
+ * @param {string} category - Quiz category
+ * @param {number} numberOfQuestions - Number of questions to generate
+ * @returns {Promise<Array>} Array of generated quiz objects
+ */
+export const generateQuizzes = async (category, numberOfQuestions) => {
+    try {
+        const headers = await getAuthHeaders();
+
+        const response = await fetch(`${API_URL}/quizzes/generate`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+                category,
+                numberOfQuestions,
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to generate quizzes");
+        }
+
+        const data = await response.json();
+        return data.quizzes;
+    } catch (error) {
+        console.error("Generate quizzes error:", error);
+        throw error;
+    }
+}
+
+/**
+ * Delete a quiz (admin only)
+ * DELETE /api/quizzes/{quizId}
+ * @param {string} quizId - The quiz ID
+ * @returns {Promise<Object>} Deletion result
+ */
+export const deleteQuiz  = async (quizId) => {
+    try {
+        const headers = await getAuthHeaders();
+
+        const response = await fetch(`${API_URL}/quizzes/${quizId}`, {
+            method: "DELETE",
+            headers,
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to delete quiz");
+        }
+
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Delete quiz error:", error);
+        throw error;
+    }
+}
