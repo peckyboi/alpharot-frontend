@@ -31,6 +31,7 @@ const regularNavItems = [
 const adminOnlyNavItems = [
     { label: "Moderator Administration", icon: Shield, path: "/admin" },
     { label: "Video Upload Circuit Breaker", icon: Power, path: "/circuit-breaker" },
+    { label: "Quiz Management", icon: ClipboardList, path: "/quiz-management" },
 ];
 
 const moderatorNavItems = [
