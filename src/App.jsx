@@ -20,6 +20,8 @@ import ModeratorRoute from './components/ModeratorRoute';
 import QuizManagementPage from './pages/QuizManagementPage.jsx';
 import QuizDetailPage from './pages/QuizDetailPage';
 import TagManagementPage from './pages/TagManagementPage';
+import ModerationQueue from "./pages/ModerationQueue.jsx";
+import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
 
 function App() {
@@ -41,8 +43,6 @@ function App() {
                 <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
                 <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
-                <Route path="quiz-management" element={<ProtectedRoute><AdminRoute><QuizManagementPage /></AdminRoute></ProtectedRoute>} />
-                <Route path="quiz-management/:quizId" element={<ProtectedRoute><AdminRoute><QuizDetailPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="video-review" element={<ProtectedRoute><ModeratorRoute><VideoReviewPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="tag-management" element={<ProtectedRoute><ModeratorRoute><TagManagementPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="circuit-breaker" element={<AdminRoute><CircuitBreakerPage /></AdminRoute>} />

@@ -27,7 +27,7 @@ function CategoryInitial({ name }) {
 
 function LastThreadInfo({ thread }) {
     if (!thread) {
-        return <span className="text-text-muted text-sm italic">No posts yet</span>;
+        return <div className="text-text-muted text-sm italic text-left w-full">No posts yet</div>;
     }
 
     const avatarUrl = thread.authorAvatarUrl || thread.authorProfilePicture || thread.authorAvatar || thread.profilePictureUrl;
@@ -35,25 +35,29 @@ function LastThreadInfo({ thread }) {
     const date = formatDate(thread.createdAt || thread.timestamp);
 
     return (
-        <div className="flex items-center gap-3">
+        <div className="flex items-start justify-start gap-3 w-full text-left overflow-hidden">
             {avatarUrl ? (
                 <img
                     src={avatarUrl}
                     alt={username}
-                    className="w-9 h-9 rounded-full object-cover shrink-0"
+                    className="w-9 h-9 rounded-full object-cover shrink-0 mt-0.5"
                     onError={(e) => { e.target.style.display = 'none'; }}
                 />
             ) : (
-                <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-gray-700 flex items-center justify-center shrink-0 mt-0.5">
                     <span className="text-xs text-gray-400">{username.charAt(0).toUpperCase()}</span>
                 </div>
             )}
-            <div className="flex flex-col min-w-0">
-                <span className="text-sm text-white truncate max-w-[200px]">
+            <div className="flex flex-col min-w-0 flex-1">
+                <span className="text-sm text-white truncate block w-full">
                     Title: {thread.title}
                 </span>
-                <span className="text-xs text-text-muted">by {username}</span>
-                <span className="text-xs text-text-muted">{date}</span>
+                <span className="text-xs text-text-muted mt-1 truncate block w-full">
+                    by {username}
+                </span>
+                <span className="text-xs text-text-muted block">
+                    {date}
+                </span>
             </div>
         </div>
     );
