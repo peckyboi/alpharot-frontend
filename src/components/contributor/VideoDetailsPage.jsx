@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 export default function VideoDetailsForm({ file, onSubmit }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [tags, setTags] = useState(["skibidi", "sigma"]);
+    const [tags, setTags] = useState([]);
     const [tagInput, setTagInput] = useState("");
 
     const handleKeyDown = (e) => {

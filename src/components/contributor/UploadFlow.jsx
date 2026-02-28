@@ -17,6 +17,11 @@ export default function UploadFlow() {
     const [isSuspended, setIsSuspended] = useState(false);
     const [isCheckingCircuitBreaker, setIsCheckingCircuitBreaker] = useState(true);
 
+    // --- Job Status State ---
+    const [jobStatus, setJobStatus] = useState('');
+    const [jobProgress, setJobProgress] = useState(0);
+    const [pollingAttempt, setPollingAttempt] = useState(0);
+
     // Check circuit breaker status on component mount
     useEffect(() => {
         const checkCircuitBreaker = async () => {
@@ -77,9 +82,16 @@ export default function UploadFlow() {
 
         try {
             setIsLoading(true);
+            setJobStatus('uploading');
+            setJobProgress(0);
+            setPollingAttempt(0);
             
             // Upload the video file
             const uploadResponse = await uploadVideo(formData.file);
+            
+            // Set initial progress after upload completes
+            setJobProgress(10);
+            setJobStatus('queued');
             
             if (!uploadResponse.data || !uploadResponse.data.job_id) {
                 console.error('Upload failed: No job_id received', uploadResponse);
@@ -97,11 +109,16 @@ export default function UploadFlow() {
             const pollJobStatus = async () => {
                 while (attempts < maxAttempts) {
                     attempts++;
+                    setPollingAttempt(attempts);
                     
                     const statusResponse = await checkJobStatus(jobId);
                     
                     if (statusResponse.data) {
                         const { status, s3_url, error, hls_url, progress } = statusResponse.data;
+                        
+                        // Update UI with current status and progress
+                        setJobStatus(status);
+                        setJobProgress(progress || 0);
                         
                         if (status === 'completed' && s3_url) {
                             
@@ -276,8 +293,50 @@ export default function UploadFlow() {
             )}
 
             {/* STEP 2: VIDEO DETAILS FORM */}
-            {step === 2 && (
+            {step === 2 && !isLoading && (
                 <VideoDetailsForm file={selectedFile} onSubmit={onSubmit} isLoading={isLoading} />
+            )}
+
+            {/* STEP 2.5: PROCESSING/UPLOADING SCREEN */}
+            {step === 2 && isLoading && (
+                <div className="w-full max-w-md">
+                    <div className="bg-gray-900/40 border border-gray-700 rounded-2xl p-8 flex flex-col items-center">
+                        {/* Spinner */}
+                        <div className="w-16 h-16 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-6"></div>
+                        
+                        {/* Status Text */}
+                        <h3 className="text-xl font-bold text-white mb-2">
+                            Processing Your Video
+                        </h3>
+                        <p className="text-gray-400 text-sm mb-6 text-center">
+                            {jobStatus === 'uploading' && 'Uploading your video to the server...'}
+                            {jobStatus === 'queued' && 'Your video is in the queue...'}
+                            {jobStatus === 'processing' && 'Processing and transcoding your video...'}
+                            {!jobStatus && 'Preparing to upload...'}
+                        </p>
+
+                        {/* Progress Bar */}
+                        <div className="w-full mb-4">
+                            <div className="flex justify-between text-xs text-gray-400 mb-2">
+                                <span className="capitalize">{jobStatus || 'Preparing'}</span>
+                                <span>{Math.round(jobProgress)}%</span>
+                            </div>
+                            <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                                <div 
+                                    className="h-full bg-gradient-to-r from-cyan-500 to-cyan-400 transition-all duration-500 ease-out"
+                                    style={{ width: `${jobProgress}%` }}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Polling Attempt Counter */}
+                        {pollingAttempt > 0 && (
+                            <p className="text-xs text-gray-500 mt-4">
+                                Checking status... (Attempt {pollingAttempt}/10)
+                            </p>
+                        )}
+                    </div>
+                </div>
             )}
 
             {/* STEP 3: SUCCESS SCREEN */}
@@ -286,6 +345,9 @@ export default function UploadFlow() {
                     onReset={() => {
                         setSelectedFile(null);
                         setStep(1);
+                        setJobStatus('');
+                        setJobProgress(0);
+                        setPollingAttempt(0);
                     }}
                 />
             )}
@@ -296,6 +358,9 @@ export default function UploadFlow() {
                     onReset={() => {
                         setSelectedFile(null);
                         setStep(1);
+                        setJobStatus('');
+                        setJobProgress(0);
+                        setPollingAttempt(0);
                     }}
                 />
             )}
