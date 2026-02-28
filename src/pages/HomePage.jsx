@@ -9,12 +9,16 @@ export default function HomePage() {
     const [content, setContent] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true); // Global mute state
+    const [isPaused, setIsPaused] = useState(false); // Track if video is manually paused
     const containerRef = useRef(null);
     const videoRefs = useRef([]);
 
     const handleMuteToggle = () => {
         setIsMuted(!isMuted);
-        console.log(`All videos ${!isMuted ? 'muted' : 'unmuted'}`);
+    };
+
+    const handleTogglePlayPause = (shouldPlay) => {
+        setIsPaused(!shouldPlay);
     };
 
     useEffect(() => {
@@ -47,6 +51,7 @@ export default function HomePage() {
                     const index = Number(entry.target.dataset.index);
                     console.log(`Setting current video index to: ${index}`);
                     setCurrentVideoIndex(index);
+                    setIsPaused(false); // Reset pause when switching videos
                     console.log("Video in view:", index);
                 }
             });
@@ -79,7 +84,7 @@ export default function HomePage() {
                                 <div className="w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
                                     <HLSVideoPlayer
                                         url={item.hlsUrl}
-                                        playing={index === currentVideoIndex}
+                                        playing={index === currentVideoIndex && !isPaused}
                                         muted={isMuted}
                                         loop={true}
                                         controls={false}
@@ -94,6 +99,7 @@ export default function HomePage() {
                                         onShare={() => console.log('Share clicked')}
                                         onQuiz={() => setShowQuiz(true)}
                                         onMuteToggle={handleMuteToggle}
+                                        onTogglePlayPause={handleTogglePlayPause}
                                         onPlay={() => console.log(`Video ${index} started playing`)}
                                         onPause={() => console.log(`Video ${index} paused`)}
                                     />
@@ -102,7 +108,7 @@ export default function HomePage() {
 
                             {/* Scroll Indicator (only show on first video) */}
                             {index === 0 && content.length > 1 && (
-                                <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce">
+                                <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
                                     <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
                                         <div className="w-1 h-2 bg-white/50 rounded-full" />
                                     </div>

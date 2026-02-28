@@ -34,6 +34,7 @@ const HLSVideoPlayer = ({
     onPlay,
     onPause,
     onEnded,
+    onTogglePlayPause,
     showCustomControls = false,
     showActionButtons = false,
     contentName,
@@ -64,6 +65,9 @@ const HLSVideoPlayer = ({
     const handlePlayPause = () => {
         if (externalPlaying === undefined) {
             setInternalPlaying(!playing);
+        } else if (onTogglePlayPause) {
+            // Notify parent to toggle play/pause
+            onTogglePlayPause(!playing);
         }
         setShowPlayButton(false);
     };
@@ -180,9 +184,28 @@ const HLSVideoPlayer = ({
                         }}
                     />
 
+                    {/* Clickable overlay for play/pause */}
+                    <div 
+                        onClick={handlePlayPause}
+                        className="absolute inset-0 cursor-pointer"
+                        style={{ zIndex: 50 }}
+                    />
+
+                    {/* Play indicator when paused */}
+                    {!playing && (
+                        <div 
+                            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                            style={{ zIndex: 60 }}
+                        >
+                            <div className="w-20 h-20 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                                <Play className="w-10 h-10 text-white fill-white" />
+                            </div>
+                        </div>
+                    )}
+
                     {/* Video Info Overlay */}
                     {(contentName || contentDesc || tags.length > 0) && (
-                        <div className="absolute left-4 bottom-6 right-4 text-white z-10">
+                        <div className="absolute left-4 bottom-6 right-4 text-white pointer-events-none" style={{ zIndex: 55 }}>
                             {contentName && <p className="font-bold text-base mb-1">{contentName}</p>}
                             {contentDesc && (
                                 <p className="text-sm text-white/90 line-clamp-2 mb-2">
@@ -202,7 +225,7 @@ const HLSVideoPlayer = ({
                     )}
 
                     {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 pointer-events-none" style={{ zIndex: 5 }} />
                 </div>
 
                 {/* Action Buttons */}
