@@ -128,7 +128,7 @@ export default function ContributedGrid({userId}){
                                 ) : video.status === 'DENIED' ? (
                                     <span className="bg-red-500/90 text-white text-xs font-bold px-2 py-1 rounded shadow">Rejected</span>
                                 ) : (
-                                    <span className="bg-green-500/90 text-black text-xs font-bold px-2 py-1 rounded shadow">Active</span>
+                                    <span className="bg-green-500/90 text-black text-xs font-bold px-2 py-1 rounded shadow">Approved</span>
                                 )}
                             </div>
 
