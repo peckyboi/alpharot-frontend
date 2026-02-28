@@ -206,18 +206,17 @@ export default function ContributedGrid({userId}){
             {viewingVideo && (
                 <div className="fixed inset-0 bg-black/95 flex flex-col items-center justify-center z-50 p-4 animate-fade-in">
 
-                    {/*close*/}
-                    <button
-                        onClick={() => setViewingVideo(null)}
-                        className="absolute top-6 right-6 bg-gray-800 hover:bg-gray-700 text-white p-3 rounded-full transition cursor-pointer z-50"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-
                     {/*video player*/}
                     <div className="relative w-full max-w-sm aspect-9/16 bg-black rounded-lg overflow-hidden border border-gray-800 shadow-2xl">
+                        <button
+                            onClick={() => setViewingVideo(null)}
+                            className="absolute top-4 right-4 bg-black/50 hover:bg-black/80 backdrop-blur-sm text-white p-2 rounded-full transition cursor-pointer z-50 border border-gray-600/50"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+
                         <video
                             src={viewingVideo.url}
                             controls
