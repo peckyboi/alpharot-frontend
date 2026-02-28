@@ -3,6 +3,7 @@ import { getUserProfile, saveUserProfile } from "../services/userService.js";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import ChangePasswordCard from "../components/ChangePasswordCard.jsx";
 import UploadFlow from "../components/contributor/UploadFlow.jsx";
+import ContributedGrid from "../components/contributor/ContributedGrid.jsx";
 
 export default function ContributorPage() {
     const [activeTab, setActiveTab] = useState('upload');
@@ -87,14 +88,13 @@ export default function ContributorPage() {
 
                     <div className="flex gap-8 mt-8 w-full border-b border-gray-800">
                         <TabButton label="Upload Videos" active={activeTab === 'upload'} onClick={() => setActiveTab('upload')} />
-                        <TabButton label="Check Status" active={activeTab === 'status'} onClick={() => setActiveTab('status')} />
                         <TabButton label="Contributed" active={activeTab === 'contributed'} onClick={() => setActiveTab('contributed')} />
                     </div>
 
                     <div className="mt-6 pb-10 w-full flex justify-center">
                         {activeTab === 'upload' && <UploadFlow />}
                         {activeTab === 'status' && <div className="text-gray-500 animate-fade-in">Step 2: Status tracking will go here...</div>}
-                        {activeTab === 'contributed' && <div className="text-gray-500 animate-fade-in">Step 3: Grid of contributed videos will go here...</div>}
+                        {activeTab === 'contributed' && <ContributedGrid userId={currUser.uid} />}
                     </div>
                 </div>
             )}
