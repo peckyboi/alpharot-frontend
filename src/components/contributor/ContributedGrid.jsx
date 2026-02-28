@@ -1,0 +1,272 @@
+import React, {useState, useEffect} from "react";
+import {getAuth} from 'firebase/auth';
+import axios from "axios";
+
+export default function ContributedGrid({userId}){
+    //data store
+    const [videos, setVideos] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    //states for editing tags
+    const [editingVideo, setEditingVideo] = useState(null);
+    const [newTags, setNewTags] = useState("");
+
+    //state for deletion
+    const [deletingVideoId, setDeletingVideoId] = useState(null); //stores id of video to delete
+
+    const [viewingVideo, setViewingVideo] = useState(null);
+    useEffect(()=> {
+        if (userId){
+            fetchUserVideos();
+        }
+    }, [userId]); //if userId change run again
+
+    const fetchUserVideos = async () => {
+        setLoading(true);
+        try{
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const API_URL = `${import.meta.env.VITE_API_URL}/contents/user/${userId}`;
+            const response = await axios.get(API_URL, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+            setVideos(response.data);
+        } catch (err){
+            console.error("Error fetching videos", err.response?.data || err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async() => {
+        if (!deletingVideoId) return;
+
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            // Call the /hard endpoint you updated in Spring Boot
+            const API_URL = `${import.meta.env.VITE_API_URL}/contents/${deletingVideoId}/hard`;
+            await axios.delete(API_URL, {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+
+            // If successful, remove it from the React state instantly so the UI updates
+            setVideos(videos.filter(v => v.contentId !== deletingVideoId));
+            setDeletingVideoId(null); // Close the modal
+
+        } catch (err) {
+            console.error("Error deleting video:", err.response?.data || err.message);
+            alert("Failed to delete video. " + (err.response?.data || ""));
+        }
+    }
+
+    const handleUpdateTags = async () => {
+        if (!editingVideo) return;
+
+        const tagArray = newTags.split(",")
+            .map(t => t.trim())
+            .filter(t => t.length > 0);
+
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+            const API_URL = `${import.meta.env.VITE_API_URL}/contents/${editingVideo.contentId}/tags`;
+            const response = await axios.put(API_URL, tagArray, {
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+
+            if (response.data) {
+                //swapping videos out with new ones
+                setVideos(videos.map(v => v.contentId === response.data.contentId ? response.data : v));
+                setEditingVideo(null); // Close the modal
+            }
+        } catch (err) {
+            console.error("Error updating tags:", err.response?.data || err.message);
+            alert("Failed to update tags.");
+        }
+    };
+
+    //checks
+    if (loading) return <div className="text-gray-400 animate-pulse text-center py-10">Loading your videos...</div>;
+    if (videos.length === 0) return <div className="text-gray-400 animate-pulse text-center py-10">Loading your videos...</div>;
+
+    //main grid
+    return (
+        <div className="w-full animate-fade-in pb-10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 w-full">
+
+                {videos.map((video) => (
+                        <div
+                            key={video.contentId}
+                            className="relative group bg-gray-900 rounded-lg overflow-hidden border border-gray-800 aspect-9/16 flex flex-col shadow-lg cursor-pointer"
+                            onMouseEnter={(e) => {
+                                const vid = e.currentTarget.querySelector('video');
+                                if (vid) vid.play().catch(() => {});
+                            }}
+                            onMouseLeave={(e) => {
+                                const vid = e.currentTarget.querySelector('video');
+                                if (vid) {
+                                    vid.pause();
+                                    vid.currentTime = 0;
+                                }
+                            }}
+                            //to open the videos
+                            onClick={() => setViewingVideo(video)}
+                        >
+
+                            {/*status badge always visible*/}
+                            <div className="absolute top-2 left-2 z-20">
+                                {video.status === 'PENDING' ? (
+                                    <span className="bg-yellow-500/90 text-black text-xs font-bold px-2 py-1 rounded shadow">Pending</span>
+                                ) : video.status === 'DENIED' ? (
+                                    <span className="bg-red-500/90 text-white text-xs font-bold px-2 py-1 rounded shadow">Rejected</span>
+                                ) : (
+                                    <span className="bg-green-500/90 text-black text-xs font-bold px-2 py-1 rounded shadow">Active</span>
+                                )}
+                            </div>
+
+                            {/*video thumbnail*/}
+                            <video
+                                src={video.url}
+                                className="w-full h-full object-cover"
+                                preload="metadata"
+                                muted
+                                playsInline
+                                loop
+                            />
+
+
+                            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between z-10">
+
+                                {/*action icons*/}
+                                <div className="flex justify-end p-2 gap-2">
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation(); //to stop clicking icon then video open
+                                            setEditingVideo(video);
+                                            const currentTags = video.tags?.map(t => t.tagName || t).join(", ") || "";
+                                            setNewTags(currentTags);
+                                        }}
+                                        className="bg-black/60 hover:bg-cyan-500 text-white p-2 rounded-full backdrop-blur-sm transition-colors"
+                                        title="Edit Tags"
+                                    >
+
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.89 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.89l10.652-10.652zM16.862 4.487L19.5 7.125" />
+                                        </svg>
+                                    </button>
+
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation(); // Prevents opening the video
+                                            setDeletingVideoId(video.contentId);
+                                        }}
+                                        className="bg-black/60 hover:bg-red-500 text-white p-2 rounded-full backdrop-blur-sm transition-colors"
+                                        title="Delete Video"
+                                    >
+                                        {/*delete button*/}
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /> {/* from gemini*/}
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                {/*play button*/}
+                                <div className="flex-1 flex items-center justify-center">
+                                    <div className="bg-black/40 rounded-full p-4 backdrop-blur-sm shadow-xl">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-8 h-8 text-white ml-1">
+                                            <path fillRule="evenodd" d="M4.5 5.653c0-1.426 1.529-2.33 2.779-1.643l11.54 6.348c1.295.712 1.295 2.573 0 3.285L7.28 19.991c-1.25.687-2.779-.217-2.779-1.643V5.653z" clipRule="evenodd" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                {/*title*/}
+                                <div className="flex flex-col gap-1 p-4 bg-linear-to-t from-black via-black/70 to-transparent">
+                                    <span className="text-white font-semibold truncate">{video.contentName}</span>
+                                    <div className="flex flex-wrap gap-1 max-h-15 overflow-y-auto custom-scrollbar">
+                                        {video.tags?.map((tag, idx) => (
+                                            <span key={idx} className="text-xs bg-gray-800/80 text-gray-300 px-2 py-1 rounded-full border border-gray-600 backdrop-blur-sm">
+                                            #{tag.tagName || tag}
+                                        </span>
+                                        ))}
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    ))}
+            </div>
+            {viewingVideo && (
+                <div className="fixed inset-0 bg-black/95 flex flex-col items-center justify-center z-50 p-4 animate-fade-in">
+
+                    {/*close*/}
+                    <button
+                        onClick={() => setViewingVideo(null)}
+                        className="absolute top-6 right-6 bg-gray-800 hover:bg-gray-700 text-white p-3 rounded-full transition cursor-pointer z-50"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+
+                    {/*video player*/}
+                    <div className="relative w-full max-w-sm aspect-9/16 bg-black rounded-lg overflow-hidden border border-gray-800 shadow-2xl">
+                        <video
+                            src={viewingVideo.url}
+                            controls
+                            autoPlay
+                            className="w-full h-full object-contain"
+                        />
+                    </div>
+                </div>
+            )}
+            {editingVideo && (
+                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 animate-fade-in">
+                    <div className="bg-gray-900 p-6 rounded-lg max-w-md w-full border border-gray-700 shadow-2xl">
+                        <h2 className="text-xl font-bold mb-4 text-white">Edit Tags</h2>
+                        <p className="text-sm text-gray-400 mb-4">
+                            Separate tags with commas. <br/><strong className="text-yellow-500">Note:</strong> Using custom tags will temporarily remove the video from the feed until approved by a moderator.
+                        </p>
+                        <input
+                            type="text"
+                            value={newTags}
+                            onChange={(e) => setNewTags(e.target.value)}
+                            className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-6 focus:outline-none focus:border-cyan-500 transition"
+                            placeholder="gaming, funny, customTag"
+                        />
+                        <div className="flex gap-4">
+                            <button onClick={() => setEditingVideo(null)} className="flex-1 bg-gray-800 text-white hover:bg-gray-700 py-2 rounded transition cursor-pointer">Cancel</button>
+                            <button onClick={handleUpdateTags} className="flex-1 bg-cyan-500 text-white hover:bg-cyan-400 py-2 rounded font-bold transition cursor-pointer shadow-lg shadow-cyan-500/20">Save Tags</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {deletingVideoId && (
+                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 animate-fade-in">
+                    <div className="bg-gray-900 p-6 rounded-lg max-w-sm w-full border border-gray-700 text-center shadow-2xl">
+                        <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center mx-auto mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /> {/* from gemini*/}
+                            </svg>
+                        </div>
+                        <h2 className="text-xl font-bold mb-2 text-white">Delete Video?</h2>
+                        <p className="text-gray-400 mb-6 text-sm">This action cannot be undone. The video will be permanently removed from the database and feeds.</p>
+                        <div className="flex gap-4">
+                            <button onClick={() => setDeletingVideoId(null)} className="flex-1 bg-gray-800 text-white hover:bg-gray-700 py-2 rounded transition cursor-pointer">Cancel</button>
+                            <button onClick={handleDelete} className="flex-1 bg-red-600 text-white hover:bg-red-500 py-2 rounded font-bold transition cursor-pointer shadow-lg shadow-red-500/20">Yes, Delete</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+        </div>
+    );
+}
