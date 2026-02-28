@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import VideoDetailsForm from "./VideoDetailsForm";
 import SuccessScreen from "./SuccessScreen";
-import FailureScreen from "./FailureScreen"; // <-- NEW IMPORT
-import { Clock } from "lucide-react"; // <-- NEW IMPORT
+import FailureScreen from "./FailureScreen"
+import { Clock } from "lucide-react";
 import { uploadVideo, checkJobStatus, checkCircultBreakerStatus } from "../../services/videoService";
 import { uploadContent } from "../../services/contentService";
 
@@ -101,7 +101,7 @@ export default function UploadFlow() {
                     const statusResponse = await checkJobStatus(jobId);
                     
                     if (statusResponse.data) {
-                        const { status, s3_url, error, hls_url, progress } = statusResponse.data;
+                        const { status, s3_url, error, hls_url} = statusResponse.data;
                         
                         if (status === 'completed' && s3_url) {
                             
