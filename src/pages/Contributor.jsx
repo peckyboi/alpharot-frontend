@@ -61,7 +61,7 @@ export default function ContributorPage() {
     if (!profile) return <div className="text-white bg-black h-screen p-10 text-center pt-20">User not found</div>;
 
     return (
-        <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen w-full">
+        <main className="flex flex-1 flex-col items-center bg-black text-white min-h-screen w-full">
             {viewMode === 'view' && (
                 <div className="w-full max-w-3xl pt-12 animate-fade-in">
                     <div className="flex gap-8">
