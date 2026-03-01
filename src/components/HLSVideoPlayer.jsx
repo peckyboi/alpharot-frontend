@@ -39,10 +39,7 @@ const HLSVideoPlayer = ({
     contentName,
     contentDesc,
     tags = [],
-    onLike,
     onComment,
-    onSave,
-    onShare,
     onQuiz,
     onMuteToggle,
 }) => {
@@ -207,7 +204,7 @@ const HLSVideoPlayer = ({
 
                 {/* Action Buttons */}
                 <div className="flex flex-col gap-6">
-                    {onLike && (
+                    {/* {onLike && (
                         <button 
                             onClick={onLike}
                             className="flex flex-col items-center gap-1 text-white hover:scale-110 transition-transform"
@@ -215,7 +212,7 @@ const HLSVideoPlayer = ({
                             <Heart className="w-8 h-8" />
                             <span className="text-xs font-semibold">Like</span>
                         </button>
-                    )}
+                    )} */}
                     {onComment && (
                         <button 
                             onClick={onComment}
@@ -223,24 +220,6 @@ const HLSVideoPlayer = ({
                         >
                             <MessageCircle className="w-8 h-8" />
                             <span className="text-xs font-semibold">Comment</span>
-                        </button>
-                    )}
-                    {onSave && (
-                        <button 
-                            onClick={onSave}
-                            className="flex flex-col items-center gap-1 text-white hover:scale-110 transition-transform"
-                        >
-                            <Bookmark className="w-8 h-8" />
-                            <span className="text-xs font-semibold">Save</span>
-                        </button>
-                    )}
-                    {onShare && (
-                        <button 
-                            onClick={onShare}
-                            className="flex flex-col items-center gap-1 text-white hover:scale-110 transition-transform"
-                        >
-                            <Share2 className="w-8 h-8" />
-                            <span className="text-xs font-semibold">Share</span>
                         </button>
                     )}
                     {onQuiz && (
