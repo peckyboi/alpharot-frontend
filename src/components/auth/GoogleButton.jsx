@@ -1,4 +1,4 @@
-import { signInWithGoogle } from "../services/authService";
+import { signInWithGoogle } from "../../services/authService";
 
 export default function GoogleButton({ label, onSuccess, onError }) {
 

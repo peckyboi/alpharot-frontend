@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useNavigate, Navigate, useOutletContext } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../config/firebase";
-import SignUpCard from "../components/SignUpCard";
-import LoginCard from "../components/LoginCard";
-import EmailVerificationCard from "../components/EmailVerificationCard";
+import SignUpCard from "../components/auth/SignUpCard";
+import LoginCard from "../components/auth/LoginCard";
+import EmailVerificationCard from "../components/auth/EmailVerificationCard";
 
 function hasUnverifiedEmailUser() {
     const currentUser = auth.currentUser;

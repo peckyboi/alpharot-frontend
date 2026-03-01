@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import GoogleButton from "./GoogleButton";
-import { signInWithEmail } from "../services/authService";
+import { signInWithEmail } from "../../services/authService";
 
 export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignUp, successMessage }) {
     const [email, setEmail] = useState("");
