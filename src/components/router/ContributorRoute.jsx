@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { auth } from '../config/firebase';
+import { auth } from '../../config/firebase';
 
 export default function ContributorRoute({ children }) {
     const [loading, setLoading] = useState(true);
