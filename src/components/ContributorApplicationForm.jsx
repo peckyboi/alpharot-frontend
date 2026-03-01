@@ -37,6 +37,8 @@ export default function ContributorApplicationForm() {
                 if (data.hasApplication) {
                     setApplication(data.application);
                 }
+            } else {
+                console.error("Failed to fetch application:", response.status, response.statusText);
             }
         } catch (error) {
             console.error("Error fetching application:", error);
@@ -47,7 +49,7 @@ export default function ContributorApplicationForm() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
+
         if (!agreedToGuidelines) {
             setError("You must agree to the platform guidelines");
             return;
