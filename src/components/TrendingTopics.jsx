@@ -80,7 +80,7 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
             </div>
 
             {/* Scrollbar styling */}
-            <style jsx>{`
+            <style>{`
                 div::-webkit-scrollbar {
                     width: 6px;
                 }

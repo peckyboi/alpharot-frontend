@@ -205,7 +205,7 @@ export default function HomePage() {
             />
 
             {/* Hide scrollbar with CSS */}
-            <style jsx>{`
+            <style>{`
                 .scrollbar-hide::-webkit-scrollbar {
                     display: none;
                 }
