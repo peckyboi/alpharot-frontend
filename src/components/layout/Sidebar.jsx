@@ -1,11 +1,8 @@
 import { NavLink } from "react-router-dom";
 import {
-    BookOpen,
     CircleCheckBig,
-    Languages,
     LogIn,
     LogOut,
-    User,
     Settings,
     Shield,
     House,
@@ -15,13 +12,11 @@ import {
     Power,
     Video,
     Tags,
-    Flag,
     ClipboardList
 } from "lucide-react";
 
 const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
-    { label: "Learning", icon: BookOpen, path: "/learning" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
     { label: "Forum", icon: MessageSquare, path: "/forum" },
     { label: "Contributor", icon: Upload, path: "/contributor" },
