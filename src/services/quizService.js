@@ -168,56 +168,60 @@ export const submitQuizAttempt = async (quizId, selectedOptionIds, timestamp) =>
 
 /**
  * Get all quizzes (admin only)
- * GET /api/quizzes
- * @returns {Promise<Array>} Array of quiz objects
+ * GET /api/quizzes?page=0&size=10
+ * @param {number} page - Page number (default: 0)
+ * @param {number} size - Page size (default: 10)
+ * @returns {Promise<Object>} Paginated quiz response
  */
-export const getAllQuizzes = async () => {
+export const getAllQuizzes = async (page = 0, size = 10) => {
     try {
         const headers = await getAuthHeaders();
 
-        const response = await fetch(`${API_URL}/quizzes`, {
-            method: "GET",
+        const response = await fetch(`${API_URL}/quizzes?page=${page}&size=${size}`, {
+            method: 'GET',
             headers,
         });
 
         if (!response.ok) {
-            throw new Error("Failed to fetch quizzes");
+            throw new Error('Failed to fetch quizzes');
         }
 
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error("Get all quizzes error:", error);
+        console.error('Get all quizzes error:', error);
         throw error;
     }
-}
+};
 
 /**
  * Get all quizzes by category (admin only)
- * GET /api/quizzes/category/{category}
+ * GET /api/quizzes/category/{category}?page=0&size=10
  * @param {string} category - The quiz category
- * @returns {Promise<Array>} Array of quiz objects in that category
+ * @param {number} page - Page number (default: 0)
+ * @param {number} size - Page size (default: 10)
+ * @returns {Promise<Object>} Paginated quiz response for that category
  */
-export const getQuizByCategory = async (category) => {
+export const getQuizzesByCategory = async (category, page = 0, size = 10) => {
     try {
         const headers = await getAuthHeaders();
 
-        const response = await fetch(`${API_URL}/quizzes/category/${encodeURIComponent(category)}`, {
-            method: "GET",
+        const response = await fetch(`${API_URL}/quizzes/category/${encodeURIComponent(category)}?page=${page}&size=${size}`, {
+            method: 'GET',
             headers,
         });
 
         if (!response.ok) {
-            throw new Error("Failed to fetch quizzes by category");
+            throw new Error('Failed to fetch quizzes by category');
         }
 
         const data = await response.json();
         return data;
     } catch (error) {
-        console.error("Get quizzes by category error:", error);
+        console.error('Get quizzes by category error:', error);
         throw error;
     }
-}
+};
 
 /**
  * Get quiz by ID (admin only)
