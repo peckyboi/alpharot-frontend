@@ -7,10 +7,18 @@ function InputRow({ label, value, onChange }) {
         <div className="flex w-full justify-between items-center py-2 border-b border-gray-900">
             <span className="text-gray-400 font-medium w-1/3">{label}</span>
             <input
-                type="text"
+                type="number"
+                min="1"
+                max="10"
                 value={value}
-                onChange={(e) => onChange(e.target.value)}
-                className="w-2/3 bg-transparent text-right text-white focus:outline-none focus:text-cyan-400 transition-colors"
+                onChange={(e) => {
+                    const val = e.target.value;
+                    // Only allow numbers between 1-10 or empty string
+                    if (val === '' || (parseInt(val) >= 1 && parseInt(val) <= 10)) {
+                        onChange(val);
+                    }
+                }}
+                className="w-2/3 bg-transparent text-right text-white focus:outline-none focus:text-cyan-400 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
         </div>
     );
@@ -86,13 +94,13 @@ export default function GenerateQuizTab() {
 
     const handleGenerate = async () => {
         if (!category.trim()) {
-            setError('Please enter or select a category');
+            setError('Please select a category');
             return;
         }
 
         const num = parseInt(numQuestions);
-        if (isNaN(num) || num < 1 || num > 50) {
-            setError('Please enter a valid number between 1 and 50');
+        if (isNaN(num) || num < 1 || num > 10) {
+            setError('Please enter a valid number between 1 and 10');
             return;
         }
 

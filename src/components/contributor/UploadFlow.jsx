@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import VideoDetailsForm from "./VideoDetailsForm";
 import SuccessScreen from "./SuccessScreen";
-import FailureScreen from "./FailureScreen"; // <-- NEW IMPORT
-import { Clock } from "lucide-react"; // <-- NEW IMPORT
+import FailureScreen from "./FailureScreen"
+import { Clock } from "lucide-react";
 import { uploadVideo, checkJobStatus, checkCircultBreakerStatus } from "../../services/videoService";
 import { uploadContent } from "../../services/contentService";
 
@@ -114,7 +114,7 @@ export default function UploadFlow() {
                     const statusResponse = await checkJobStatus(jobId);
                     
                     if (statusResponse.data) {
-                        const { status, s3_url, error, hls_url, progress } = statusResponse.data;
+                        const { status, s3_url, error, hls_url} = statusResponse.data;
                         
                         // Update UI with current status and progress
                         setJobStatus(status);
@@ -174,45 +174,8 @@ export default function UploadFlow() {
         }
     };
 
-    const containerWidth = step === 1 ? "max-w-2xl" : "max-w-md";
-
     return (
         <div className="w-full flex flex-col items-center transition-all duration-500 animate-fade-in pt-4 pb-20">
-            {/* === TEMPORARY DEV MENU === */}
-            <div
-                className={`w-full flex justify-end items-center mb-4 ${containerWidth}`}
-            >
-                <div className="flex gap-2">
-                    <span className="text-gray-500 text-xs flex items-center mr-2 font-bold">
-                        DEV MODE:
-                    </span>
-                    <button
-                        onClick={() => setStep(1)}
-                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 1 ? "bg-cyan-500 text-black" : "bg-gray-800 text-gray-400 hover:text-white"}`}
-                    >
-                        1. Upload
-                    </button>
-                    <button
-                        onClick={() => setStep(2)}
-                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 2 ? "bg-cyan-500 text-black" : "bg-gray-800 text-gray-400 hover:text-white"}`}
-                    >
-                        2. Details
-                    </button>
-                    <button
-                        onClick={() => setStep(3)}
-                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 3 ? "bg-cyan-500 text-black" : "bg-gray-800 text-gray-400 hover:text-white"}`}
-                    >
-                        3. Success
-                    </button>
-                    <button
-                        onClick={() => setStep(4)}
-                        className={`px-3 py-1 text-xs font-bold rounded cursor-pointer ${step === 4 ? "bg-red-500 text-white" : "bg-gray-800 text-gray-400 hover:text-white"}`}
-                    >
-                        4. Error
-                    </button>
-                </div>
-            </div>
-            {/* ========================== */}
 
             {/* STEP 1: UPLOAD BOX (OR SUSPENDED BOX) */}
             {step === 1 && (
