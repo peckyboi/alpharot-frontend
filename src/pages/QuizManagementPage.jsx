@@ -4,11 +4,17 @@ import GenerateQuizTab from '../components/quiz-management/GenerateQuizTab';
 
 export default function QuizManagementPage() {
     const [activeTab, setActiveTab] = useState('all'); // 'all' or 'generate'
+    const [totalQuizzes, setTotalQuizzes] = useState(null);
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
             <div className="max-w-6xl mx-auto">
-                <h1 className="text-3xl font-bold text-white mb-8">Quiz Management</h1>
+                <h1 className="text-3xl font-bold text-white mb-2">Quiz Management</h1>
+                {totalQuizzes !== null ? (
+                    <p className="text-text-secondary mb-6">All quizzes ({totalQuizzes})</p>
+                ) : (
+                    <div className="mb-6"></div>
+                )}
 
                 {/* Tabs */}
                 <div className="flex gap-2 mb-6 border-b border-dark-border">
@@ -35,7 +41,7 @@ export default function QuizManagementPage() {
                 </div>
 
                 {/* Tab Content */}
-                {activeTab === 'all' ? <AllQuizzesTab /> : <GenerateQuizTab />}
+                {activeTab === 'all' ? <AllQuizzesTab onTotalChange={setTotalQuizzes} /> : <GenerateQuizTab />}
             </div>
         </main>
     );
