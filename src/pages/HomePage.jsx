@@ -3,7 +3,7 @@ import QuizModal from "../components/QuizModal";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/TrendingTopics";
 
-import { getContents, getContentByTag } from "../services/contentService";
+import { getApprovedContents, getContentByTag } from "../services/contentService";
 import { getTagsBytrending } from "../services/tagService";
 
 export default function HomePage() {
@@ -43,7 +43,7 @@ export default function HomePage() {
         try {
             setSelectedTagId(null);
             setCurrentVideoIndex(0);
-            const response = await getContents();
+            const response = await getApprovedContents();
             if (response?.data) {
                 setContent(response.data);
                 console.log("Reset to all content");
@@ -60,7 +60,7 @@ export default function HomePage() {
     useEffect(() => {
         const fetchContent = async () => {
             try {
-                const response = await getContents();
+                const response = await getApprovedContents();
                 if (response?.data) {
                     console.log(response.data);
 

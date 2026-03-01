@@ -43,6 +43,21 @@ export const getContents = async () => {
     }
 };
 
+export const getApprovedContents = async () => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/contents/approved`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
 export const getContentByTag = async (tagId) => {
     try {
         const token = await getAuthToken();
