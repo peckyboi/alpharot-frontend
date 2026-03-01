@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "../config/firebase";
-import { logOut } from "../services/authService";
+import { auth } from "../../config/firebase";
+import { logOut } from "../../services/authService";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 

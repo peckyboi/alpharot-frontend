@@ -1,5 +1,5 @@
 import { Settings, PanelLeft, PanelRight } from "lucide-react";
-import AlphaRot from "../assets/alpharot.png"
+import AlphaRot from "../../assets/alpharot.png"
 
 export default function Header({ collapsed, onToggleSidebar }) {
     return (
