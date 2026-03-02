@@ -12,7 +12,8 @@ import {
     Power,
     Video,
     Tags,
-    ClipboardList
+    ClipboardList,
+    Flag
 } from "lucide-react";
 
 const regularNavItems = [
@@ -32,6 +33,7 @@ const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
     { label: "Video Review", icon: Video, path: "/video-review" },
     { label: "Tag Management", icon: Tags, path: "/tag-management" },
+    { label: "Forum Moderation", icon: Flag, path: "/moderation" },
 ];
 
 export default function Sidebar({
