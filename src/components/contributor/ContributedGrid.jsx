@@ -134,7 +134,7 @@ export default function ContributedGrid({userId}){
 
                             {/*video thumbnail*/}
                             <video
-                                src={video.url}
+                                src={`${video.url}#t=0.001`}
                                 className="w-full h-full object-cover"
                                 preload="metadata"
                                 muted
