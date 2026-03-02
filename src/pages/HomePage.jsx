@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import QuizModal from "../components/QuizModal";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
+import VideoCommentPanel from "../components/VideoCommentPanel"; // <-- 1. Import added
 
 import { getContents } from "../services/contentService";
 
@@ -8,8 +9,9 @@ export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
     const [content, setContent] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
-    const [isMuted, setIsMuted] = useState(true); // Global mute state
-    const [isPaused, setIsPaused] = useState(false); // Track if video is manually paused
+    const [isMuted, setIsMuted] = useState(true);
+    const [isPaused, setIsPaused] = useState(false);
+    const [isCommentsOpen, setIsCommentsOpen] = useState(false); // <-- 2. State added
     const containerRef = useRef(null);
     const videoRefs = useRef([]);
 
@@ -26,10 +28,7 @@ export default function HomePage() {
             try {
                 const response = await getContents();
                 if (response?.data) {
-                    console.log(response.data);
-                    
                     setContent(response.data);
-                    console.log("Fetched content:", response.data);
                 }
             } catch (error) {
                 console.error("Error fetching content:", error);
@@ -42,85 +41,107 @@ export default function HomePage() {
     useEffect(() => {
         const options = {
             root: containerRef.current,
-            threshold: 0.7, // Video must be 70% visible to be considered "in view"
+            threshold: 0.7,
         };
 
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 if (entry.isIntersecting) {
                     const index = Number(entry.target.dataset.index);
-                    console.log(`Setting current video index to: ${index}`);
                     setCurrentVideoIndex(index);
-                    setIsPaused(false); // Reset pause when switching videos
-                    console.log("Video in view:", index);
+                    setIsPaused(false);
                 }
             });
         }, options);
 
-        // Observe all video containers
         videoRefs.current.forEach((ref) => {
             if (ref) observer.observe(ref);
         });
 
         return () => observer.disconnect();
-    }, [content]); // Re-run when content changes
+    }, [content]);
 
     return (
         <>
-            <div 
-                ref={containerRef}
-                className="flex-1 h-full w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
-            >
-                {content.length > 0 ? (
-                    content.map((item, index) => (
-                        <div
-                            key={item.contentId || index}
-                            ref={(el) => (videoRefs.current[index] = el)}
-                            data-index={index}
-                            className="relative w-full h-full snap-start flex-shrink-0 flex items-center justify-center"
-                        >
-                            {/* Centered Content Container */}
-                            <div className="h-full max-w-7xl px-8 flex items-center">
-                                <div className="w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
-                                    <HLSVideoPlayer
-                                        url={item.hlsUrl}
-                                        playing={index === currentVideoIndex && !isPaused}
-                                        muted={isMuted}
-                                        loop={true}
-                                        controls={false}
-                                        className="w-full h-full"
-                                        showActionButtons={true}
-                                        contentName={item.contentName}
-                                        contentDesc={item.contentDesc}
-                                        tags={item.tags || []}
-                                        onLike={() => console.log('Like clicked')}
-                                        onComment={() => console.log('Comment clicked')}
-                                        onSave={() => console.log('Save clicked')}
-                                        onShare={() => console.log('Share clicked')}
-                                        onQuiz={() => setShowQuiz(true)}
-                                        onMuteToggle={handleMuteToggle}
-                                        onTogglePlayPause={handleTogglePlayPause}
-                                        onPlay={() => console.log(`Video ${index} started playing`)}
-                                        onPause={() => console.log(`Video ${index} paused`)}
-                                    />
-                                </div>
-                            </div>
+            {/* Wrapper that keeps everything in view */}
+            <div className="relative h-full w-full overflow-hidden flex">
 
-                            {/* Scroll Indicator (only show on first video) */}
-                            {index === 0 && content.length > 1 && (
-                                <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
-                                    <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
-                                        <div className="w-1 h-2 bg-white/50 rounded-full" />
+                {/*Left feed */}
+                <div
+                    ref={containerRef}
+                    className={`h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide transition-all duration-300 flex-1 ${
+                        isCommentsOpen ? "max-w-[calc(100%-400px)]" : "max-w-full"
+                    }`}
+                >
+                    {content.length > 0 ? (
+                        content.map((item, index) => (
+                            <div
+                                key={item.contentId || index}
+                                ref={(el) => (videoRefs.current[index] = el)}
+                                data-index={index}
+                                className="relative w-full h-full snap-start flex-shrink-0 flex items-center justify-center"
+                            >
+                                {/*Content container */}
+                                <div className="h-full w-full px-8 flex items-center justify-center">
+                                    {/*Video box */}
+                                    <div className="w-[600px] max-w-full h-[90%] bg-black rounded-xl overflow-hidden transition-all duration-300">
+                                        <HLSVideoPlayer
+                                            url={item.hlsUrl}
+                                            playing={index === currentVideoIndex && !isPaused}
+                                            muted={isMuted}
+                                            loop={true}
+                                            controls={false}
+                                            className="w-full h-full"
+                                            showActionButtons={true}
+                                            contentName={item.contentName}
+                                            contentDesc={item.contentDesc}
+                                            tags={item.tags || []}
+                                            onLike={() => console.log('Like clicked')}
+                                            // 3. Trigger the panel
+                                            onComment={() => setIsCommentsOpen(!isCommentsOpen)}
+                                            onSave={() => console.log('Save clicked')}
+                                            onShare={() => console.log('Share clicked')}
+                                            onQuiz={() => setShowQuiz(true)}
+                                            onMuteToggle={handleMuteToggle}
+                                            onTogglePlayPause={handleTogglePlayPause}
+                                            onPlay={() => console.log(`Video ${index} started playing`)}
+                                            onPause={() => console.log(`Video ${index} paused`)}
+                                        />
                                     </div>
                                 </div>
-                            )}
+
+                                {/* Scroll Indicator */}
+                                {index === 0 && content.length > 1 && (
+                                    <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
+                                        <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
+                                            <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    ) : (
+                        <div className="flex items-center justify-center h-full w-full text-white">
+                            <p className="text-lg">Loading content...</p>
                         </div>
-                    ))
-                ) : (
-                    <div className="flex items-center justify-center h-full w-full text-white">
-                        <p className="text-lg">Loading content...</p>
-                    </div>
-                )}
+                    )}
+                </div>
+
+                {/* Right Panel for comments */}
+                <div
+                    className={`absolute top-0 right-0 h-full bg-dark-sidebar border-l border-dark-border transition-transform duration-300 shadow-2xl z-40 ${
+                        isCommentsOpen ? "translate-x-0" : "translate-x-full"
+                    }`}
+                    style={{ width: "400px" }}
+                >
+                    {content.length > 0 && (
+                        <VideoCommentPanel
+                            videoId={content[currentVideoIndex]?.contentId}
+                            isOpen={isCommentsOpen}
+                            onClose={() => setIsCommentsOpen(false)}
+                        />
+                    )}
+                </div>
             </div>
 
             <QuizModal
