@@ -18,6 +18,16 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
     const currentUserId = auth.currentUser?.uid;
 
+    const getDicebearAvatar = (seed = 'User') =>
+        `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(seed)}`;
+
+    const handleAvatarError = (e) => {
+        const img = e.currentTarget;
+        if (img.dataset.fallbackApplied === 'true') return;
+        img.dataset.fallbackApplied = 'true';
+        img.src = getDicebearAvatar(img.dataset.seed || 'User');
+    };
+
     // Fetch comments when the panel opens
     useEffect(() => {
         if (isOpen && videoId) {
@@ -66,6 +76,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         try {
             await likeVideoComment(videoId, commentId);
         } catch (error) {
+            console.error("Failed to toggle comment like:", error);
             // Revert on failure
             updatedComments[currentIndex].isLiked = isCurrentlyLiked;
             updatedComments[currentIndex].likeCount += isCurrentlyLiked ? 1 : -1;
@@ -118,45 +129,51 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                     <div className="text-center text-text-muted mt-4">Be the first to comment!</div>
                 ) : (
                     comments.map((comment, index) => (
-                        <div key={comment.commentId} className="flex gap-3 group">
+                        <div
+                            key={comment.commentId}
+                            className="flex gap-3 group"
+                            onMouseLeave={() => setActiveDropdown(null)}
+                        >
                             {/* Avatar */}
                             <img
-                                src={comment.authorAvatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${comment.authorName}`}
+                                src={comment.authorAvatarUrl || getDicebearAvatar(comment.authorName)}
                                 alt={comment.authorName}
+                                data-seed={comment.authorName || 'User'}
+                                onError={handleAvatarError}
+                                referrerPolicy="no-referrer"
                                 className="w-8 h-8 rounded-full object-cover shrink-0"
                             />
 
                             {/* Content */}
-                            <div className="flex-1">
+                            <div className="flex-1 relative pr-16 pb-2">
                                 <div className="flex items-baseline gap-2">
                                     <span className="font-bold text-sm text-white">{comment.authorName}</span>
                                     <span className="text-xs text-text-muted">
                                         {new Date(comment.createdAt).toLocaleDateString()}
                                     </span>
                                 </div>
-                                <p className="text-sm text-text-secondary mt-1 break-words">{comment.content}</p>
+                                <p className="text-sm text-text-secondary mt-1 wrap-break-word">{comment.content}</p>
 
-                                {/* Actions */}
-                                <div className="flex items-center gap-4 mt-2 text-text-muted relative">
-                                    <button
-                                        onClick={() => handleLike(comment.commentId, index, comment.isLiked)}
-                                        className="flex items-center gap-1 hover:text-cyan-accent transition-colors"
-                                    >
-                                        <Heart className={`w-4 h-4 ${comment.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
-                                        <span className="text-xs">{comment.likeCount || 0}</span>
-                                    </button>
+                                {/* Like button aligned near the content area on the right */}
+                                <button
+                                    onClick={() => handleLike(comment.commentId, index, comment.isLiked)}
+                                    className="absolute right-0 top-7 flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
+                                >
+                                    <Heart className={`w-4 h-4 ${comment.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
+                                    <span className="text-xs">{comment.likeCount || 0}</span>
+                                </button>
 
-                                    {/* 3-Dot Menu */}
+                                {/* 3-dot menu button anchored to top-right corner */}
+                                <div className="absolute right-0 top-0">
                                     <button
                                         onClick={() => setActiveDropdown(activeDropdown === comment.commentId ? null : comment.commentId)}
-                                        className="opacity-0 group-hover:opacity-100 p-1 hover:text-white transition-all"
+                                        className="p-1 text-text-muted hover:text-white transition-colors"
                                     >
                                         <MoreVertical className="w-4 h-4" />
                                     </button>
 
-                                    {/* Dropdown Menu */}
                                     {activeDropdown === comment.commentId && (
-                                        <div className="absolute top-6 left-12 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
+                                        <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
                                             {currentUserId === comment.authorId ? (
                                                 <button onClick={() => handleDelete(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
                                                     <Trash2 className="w-3 h-3" /> Delete
@@ -179,8 +196,11 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
             <div className="p-4 border-t border-dark-border bg-dark-sidebar">
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
                     <img
-                        src={auth.currentUser?.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${auth.currentUser?.displayName || 'User'}`}
+                        src={auth.currentUser?.photoURL || getDicebearAvatar(auth.currentUser?.displayName || 'User')}
                         alt="You"
+                        data-seed={auth.currentUser?.displayName || 'User'}
+                        onError={handleAvatarError}
+                        referrerPolicy="no-referrer"
                         className="w-8 h-8 rounded-full object-cover shrink-0 mb-1"
                     />
                     <div className="flex-1 relative">
