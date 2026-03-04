@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Send, Heart, Trash2, Flag, MoreVertical } from 'lucide-react';
+import { X, Send, Heart, Trash2, Flag, MoreVertical, Reply } from 'lucide-react';
 import { auth } from '../config/firebase.js';
 import {
     getVideoComments,
@@ -10,14 +10,17 @@ import {
 } from '../services/videoCommentService.js';
 
 export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
+    // Core panel state
     const [comments, setComments] = useState([]);
     const [newComment, setNewComment] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState(null); // For flag/delete menu
+    const [replyingToCommentId, setReplyingToCommentId] = useState(null);
     const commentsEndRef = useRef(null);
 
     const currentUserId = auth.currentUser?.uid;
 
+    // Stable avatar fallback used for both author and current-user images
     const getDicebearAvatar = (seed = 'User') =>
         `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(seed)}`;
 
@@ -57,17 +60,27 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         if (!newComment.trim()) return;
 
         try {
-            const addedComment = await addVideoComment(videoId, { content: newComment });
+            // When replying, include parent metadata so backend can keep thread linkage.
+            const parentComment = comments.find((c) => c.commentId === replyingToCommentId);
+            const addedComment = await addVideoComment(videoId, {
+                content: newComment,
+                replyToCommentId: parentComment?.commentId || null,
+                replyToUsername: parentComment?.authorName || null,
+                replyToContent: parentComment?.content || null,
+            });
             setComments(prev => [...prev, addedComment]);
             setNewComment("");
+            setReplyingToCommentId(null);
         } catch (error) {
             console.error("Failed to post comment:", error);
             alert("Could not post comment. Please try again.");
         }
     };
 
-    const handleLike = async (commentId, currentIndex, isCurrentlyLiked) => {
-        // Optimistic UI update: instantly toggle the heart
+    const handleLike = async (commentId, isCurrentlyLiked) => {
+        const currentIndex = comments.findIndex((c) => c.commentId === commentId);
+        if (currentIndex < 0) return;
+        // Optimistic like toggle for responsive UI.
         const updatedComments = [...comments];
         updatedComments[currentIndex].isLiked = !isCurrentlyLiked;
         updatedComments[currentIndex].likeCount += isCurrentlyLiked ? -1 : 1;
@@ -82,6 +95,10 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
             updatedComments[currentIndex].likeCount += isCurrentlyLiked ? 1 : -1;
             setComments([...updatedComments]);
         }
+    };
+
+    const handleToggleReply = (commentId) => {
+        setReplyingToCommentId((prev) => (prev === commentId ? null : commentId));
     };
 
     const handleDelete = async (commentId) => {
@@ -111,6 +128,18 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     // If the panel is closed, render nothing
     if (!isOpen) return null;
 
+    // Split list into top-level comments and replies for nested rendering.
+    const topLevelComments = comments.filter((comment) => !comment.replyToCommentId);
+    const repliesMap = {};
+    comments.forEach((comment) => {
+        if (!comment.replyToCommentId) return;
+        if (!repliesMap[comment.replyToCommentId]) repliesMap[comment.replyToCommentId] = [];
+        repliesMap[comment.replyToCommentId].push(comment);
+    });
+
+    // Selected parent comment for inline reply composer.
+    const replyTarget = comments.find((c) => c.commentId === replyingToCommentId);
+
     return (
         <div className="flex flex-col h-full w-full max-w-[400px] shrink-0 z-10 bg-dark-sidebar border-l border-dark-border shadow-2xl animate-slide-in-right">
             {/* Header */}
@@ -128,64 +157,154 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 ) : comments.length === 0 ? (
                     <div className="text-center text-text-muted mt-4">Be the first to comment!</div>
                 ) : (
-                    comments.map((comment, index) => (
-                        <div
-                            key={comment.commentId}
-                            className="flex gap-3 group"
-                            onMouseLeave={() => setActiveDropdown(null)}
-                        >
-                            {/* Avatar */}
-                            <img
-                                src={comment.authorAvatarUrl || getDicebearAvatar(comment.authorName)}
-                                alt={comment.authorName}
-                                data-seed={comment.authorName || 'User'}
-                                onError={handleAvatarError}
-                                referrerPolicy="no-referrer"
-                                className="w-8 h-8 rounded-full object-cover shrink-0"
-                            />
+                    topLevelComments.map((comment) => (
+                        <div key={comment.commentId} className="space-y-3">
+                            <div
+                                className="flex gap-3 group"
+                                onMouseLeave={() => setActiveDropdown(null)}
+                            >
+                                {/* Avatar */}
+                                <img
+                                    src={comment.authorAvatarUrl || getDicebearAvatar(comment.authorName)}
+                                    alt={comment.authorName}
+                                    data-seed={comment.authorName || 'User'}
+                                    onError={handleAvatarError}
+                                    referrerPolicy="no-referrer"
+                                    className="w-8 h-8 rounded-full object-cover shrink-0"
+                                />
 
-                            {/* Content */}
-                            <div className="flex-1 relative pr-16 pb-2">
-                                <div className="flex items-baseline gap-2">
-                                    <span className="font-bold text-sm text-white">{comment.authorName}</span>
-                                    <span className="text-xs text-text-muted">
-                                        {new Date(comment.createdAt).toLocaleDateString()}
-                                    </span>
-                                </div>
-                                <p className="text-sm text-text-secondary mt-1 wrap-break-word">{comment.content}</p>
+                                {/* Content */}
+                                <div className="flex-1 relative pr-16 pb-2">
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="font-bold text-sm text-white">{comment.authorName}</span>
+                                        <span className="text-xs text-text-muted">
+                                            {new Date(comment.createdAt).toLocaleDateString()}
+                                        </span>
+                                    </div>
+                                    <p className="text-sm text-text-secondary mt-1 break-words">{comment.content}</p>
 
-                                {/* Like button aligned near the content area on the right */}
-                                <button
-                                    onClick={() => handleLike(comment.commentId, index, comment.isLiked)}
-                                    className="absolute right-0 top-7 flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
-                                >
-                                    <Heart className={`w-4 h-4 ${comment.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
-                                    <span className="text-xs">{comment.likeCount || 0}</span>
-                                </button>
-
-                                {/* 3-dot menu button anchored to top-right corner */}
-                                <div className="absolute right-0 top-0">
+                                    {/* Like button aligned near the content area on the right */}
                                     <button
-                                        onClick={() => setActiveDropdown(activeDropdown === comment.commentId ? null : comment.commentId)}
-                                        className="p-1 text-text-muted hover:text-white transition-colors"
+                                        onClick={() => handleLike(comment.commentId, comment.isLiked)}
+                                        className="absolute right-0 top-7 flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
                                     >
-                                        <MoreVertical className="w-4 h-4" />
+                                        <Heart className={`w-4 h-4 ${comment.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
+                                        <span className="text-xs">{comment.likeCount || 0}</span>
                                     </button>
 
-                                    {activeDropdown === comment.commentId && (
-                                        <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
-                                            {currentUserId === comment.authorId ? (
-                                                <button onClick={() => handleDelete(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
-                                                    <Trash2 className="w-3 h-3" /> Delete
+                                    <div className="mt-2 flex items-center gap-3">
+                                        <button
+                                            onClick={() => handleToggleReply(comment.commentId)}
+                                            className={`flex items-center gap-1 text-xs transition-colors ${
+                                                replyingToCommentId === comment.commentId
+                                                    ? 'text-cyan-accent'
+                                                    : 'text-text-muted hover:text-cyan-accent'
+                                            }`}
+                                        >
+                                            <Reply className="w-3.5 h-3.5" />
+                                            <span>{replyingToCommentId === comment.commentId ? 'Cancel' : 'Reply'}</span>
+                                        </button>
+                                    </div>
+
+                                    {/* 3-dot menu button anchored to top-right corner */}
+                                    <div className="absolute right-0 top-0">
+                                        <button
+                                            onClick={() => setActiveDropdown(activeDropdown === comment.commentId ? null : comment.commentId)}
+                                            className="p-1 text-text-muted hover:text-white transition-colors"
+                                        >
+                                            <MoreVertical className="w-4 h-4" />
+                                        </button>
+
+                                        {activeDropdown === comment.commentId && (
+                                            <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
+                                                {currentUserId === comment.authorId ? (
+                                                    <button onClick={() => handleDelete(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
+                                                        <Trash2 className="w-3 h-3" /> Delete
+                                                    </button>
+                                                ) : null}
+                                                <button onClick={() => handleFlag(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
+                                                    <Flag className="w-3 h-3" /> Report
                                                 </button>
-                                            ) : null}
-                                            <button onClick={() => handleFlag(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
-                                                <Flag className="w-3 h-3" /> Report
-                                            </button>
-                                        </div>
-                                    )}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
+
+                            {/* Nested replies for this top-level comment */}
+                            {(repliesMap[comment.commentId] || []).map((reply) => (
+                                <div
+                                    key={reply.commentId}
+                                    className="ml-11 pl-3 border-l border-dark-border flex gap-3 group"
+                                    onMouseLeave={() => setActiveDropdown(null)}
+                                >
+                                    <img
+                                        src={reply.authorAvatarUrl || getDicebearAvatar(reply.authorName)}
+                                        alt={reply.authorName}
+                                        data-seed={reply.authorName || 'User'}
+                                        onError={handleAvatarError}
+                                        referrerPolicy="no-referrer"
+                                        className="w-7 h-7 rounded-full object-cover shrink-0"
+                                    />
+
+                                    <div className="flex-1 relative pr-16 pb-2">
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="font-semibold text-xs text-white">{reply.authorName}</span>
+                                            <span className="text-xs text-text-muted">
+                                                {new Date(reply.createdAt).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                        {reply.replyToUsername ? (
+                                            <p className="text-[11px] text-cyan-accent/80 mt-1">Replying to @{reply.replyToUsername}</p>
+                                        ) : null}
+                                        <p className="text-xs text-text-secondary mt-1 break-words">{reply.content}</p>
+
+                                        <button
+                                            onClick={() => handleLike(reply.commentId, reply.isLiked)}
+                                            className="absolute right-0 top-6 flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
+                                        >
+                                            <Heart className={`w-3.5 h-3.5 ${reply.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
+                                            <span className="text-xs">{reply.likeCount || 0}</span>
+                                        </button>
+
+                                        <div className="mt-2 flex items-center gap-3">
+                                            <button
+                                                onClick={() => handleToggleReply(comment.commentId)}
+                                                className={`flex items-center gap-1 text-xs transition-colors ${
+                                                    replyingToCommentId === comment.commentId
+                                                        ? 'text-cyan-accent'
+                                                        : 'text-text-muted hover:text-cyan-accent'
+                                                }`}
+                                            >
+                                                <Reply className="w-3 h-3" />
+                                                <span>{replyingToCommentId === comment.commentId ? 'Cancel' : 'Reply'}</span>
+                                            </button>
+                                        </div>
+
+                                        <div className="absolute right-0 top-0">
+                                            <button
+                                                onClick={() => setActiveDropdown(activeDropdown === reply.commentId ? null : reply.commentId)}
+                                                className="p-1 text-text-muted hover:text-white transition-colors"
+                                            >
+                                                <MoreVertical className="w-3.5 h-3.5" />
+                                            </button>
+
+                                            {activeDropdown === reply.commentId && (
+                                                <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
+                                                    {currentUserId === reply.authorId ? (
+                                                        <button onClick={() => handleDelete(reply.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
+                                                            <Trash2 className="w-3 h-3" /> Delete
+                                                        </button>
+                                                    ) : null}
+                                                    <button onClick={() => handleFlag(reply.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
+                                                        <Flag className="w-3 h-3" /> Report
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     ))
                 )}
@@ -194,6 +313,22 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
             {/* Input Area */}
             <div className="p-4 border-t border-dark-border bg-dark-sidebar">
+                {/* Active reply context above composer */}
+                {replyTarget ? (
+                    <div className="mb-3 px-3 py-2 rounded-lg bg-dark-hover border border-dark-border">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs text-cyan-accent">Replying to @{replyTarget.authorName}</p>
+                            <button
+                                type="button"
+                                onClick={() => setReplyingToCommentId(null)}
+                                className="text-xs text-text-muted hover:text-white transition-colors"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                        <p className="text-xs text-text-muted mt-1 truncate">{replyTarget.content}</p>
+                    </div>
+                ) : null}
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
                     <img
                         src={auth.currentUser?.photoURL || getDicebearAvatar(auth.currentUser?.displayName || 'User')}
@@ -207,7 +342,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                         <textarea
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
-                            placeholder="Add a comment..."
+                            placeholder={replyTarget ? `Reply to ${replyTarget.authorName}...` : "Add a comment..."}
                             className="w-full bg-dark-hover border border-dark-border rounded-xl px-4 py-3 text-sm text-white placeholder-text-muted focus:outline-none focus:border-cyan-accent resize-none pr-10"
                             rows="1"
                             onKeyDown={(e) => {

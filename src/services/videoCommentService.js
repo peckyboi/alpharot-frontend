@@ -54,15 +54,26 @@ const getAuthorInfo = async () => {
 };
 
 // comment endpoints
-
 export const getVideoComments = async (videoId) => {
     const res = await apiClient.get(`/videos/${videoId}/comments`);
     return res.data;
 };
 
-export const addVideoComment = async (videoId, { content }) => {
+//for video commenting
+export const addVideoComment = async (
+    videoId,
+    { content, replyToCommentId = null, replyToUsername = null, replyToContent = null }
+) => {
     const { authorId, authorName, authorAvatarUrl } = await getAuthorInfo();
-    const body = { content, authorId, authorName, authorAvatarUrl };
+    const body = {
+        content,
+        authorId,
+        authorName,
+        authorAvatarUrl,
+        replyToCommentId,
+        replyToUsername,
+        replyToContent
+    };
 
     const res = await apiClient.post(`/videos/${videoId}/comments`, body);
     const commentId = typeof res.data === 'string' ? res.data.replace(/^"|"$/g, '') : res.data;
@@ -76,7 +87,10 @@ export const addVideoComment = async (videoId, { content }) => {
         authorAvatarUrl,
         createdAt: new Date().toISOString(),
         likeCount: 0,
-        isLiked: false
+        isLiked: false,
+        replyToCommentId,
+        replyToUsername,
+        replyToContent
     };
 };
 
