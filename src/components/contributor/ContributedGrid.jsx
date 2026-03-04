@@ -12,6 +12,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
     const [newDescription, setNewDescription] = useState("");
     const [editingVideo, setEditingVideo] = useState(null);
     const [newTags, setNewTags] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
 
     // state for deletion
     const [deletingVideoId, setDeletingVideoId] = useState(null); // stores id of video to delete
@@ -22,7 +23,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         if (userId) {
             fetchUserVideos();
         }
-    }, [fetchUserVideos, userId]); // if userId change run again
+    }, [userId]); // if userId change run again
 
     useEffect(() => {
         if (loading) return;
@@ -81,6 +82,28 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
             .map(t => t.trim())
             .filter(t => t.length > 0);
 
+        const currentTagArray = (editingVideo.tags || [])
+            .map(t => (t.tagName || t).toString().trim())
+            .filter(t => t.length > 0);
+
+        const normalizeTags = tags =>
+            [...tags]
+                .map(t => t.toLowerCase())
+                .sort();
+
+        const tagsChanged =
+            JSON.stringify(normalizeTags(tagArray)) !==
+            JSON.stringify(normalizeTags(currentTagArray));
+
+        const titleChanged = (newTitle || "").trim() !== (editingVideo.contentName || "").trim();
+        const descriptionChanged = (newDescription || "").trim() !== (editingVideo.contentDesc || "").trim();
+
+        if (!titleChanged && !descriptionChanged && !tagsChanged) {
+            setEditingVideo(null);
+            setSuccessMessage("No changes detected.");
+            return;
+        }
+
         try {
             const auth = getAuth();
             const token = await auth.currentUser.getIdToken();
@@ -90,8 +113,11 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                 contentName: newTitle.trim(),
                 contentDesc: newDescription.trim(),
                 url: editingVideo.url,
-                tags: tagArray,
             };
+
+            if (tagsChanged) {
+                payload.tags = tagArray;
+            }
 
             const response = await axios.put(API_URL, payload, {
                 headers: {
@@ -103,6 +129,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
             if (response.data) {
                 setVideos(videos.map(v => (v.contentId === response.data.contentId ? response.data : v)));
                 setEditingVideo(null);
+                setSuccessMessage("Video details updated successfully.");
             }
         } catch (err) {
             console.error("Error updating video:", err.response?.data || err.message);
@@ -110,13 +137,24 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         }
     };
 
+    useEffect(() => {
+        if (!successMessage) return;
+        const timer = setTimeout(() => setSuccessMessage(""), 2500);
+        return () => clearTimeout(timer);
+    }, [successMessage]);
+
     // checks
     if (loading) return <div className="text-gray-400 animate-pulse text-center py-10">Loading your videos...</div>;
-    if (videos.length === 0) return <div className="text-gray-400 animate-pulse text-center py-10">Loading your videos...</div>;
+    if (videos.length === 0) return <div className="text-gray-400 text-center py-10">No videos uploaded yet.</div>;
 
     // main grid
     return (
         <div className="w-full animate-fade-in pb-10">
+            {successMessage && (
+                <div className="mb-4 rounded bg-green-600/20 border border-green-500/40 text-green-300 px-4 py-2 text-sm">
+                    {successMessage}
+                </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 w-full">
                 {videos.map(video => (
                     <div
