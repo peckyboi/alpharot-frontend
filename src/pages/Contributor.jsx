@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { getUserProfile, saveUserProfile } from "../services/userService.js";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
+import axios from "axios";
 import ChangePasswordCard from "../components/ChangePasswordCard.jsx";
 import UploadFlow from "../components/contributor/UploadFlow.jsx";
 import ContributedGrid from "../components/contributor/ContributedGrid.jsx";
@@ -11,6 +12,21 @@ export default function ContributorPage() {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [currUser, setCurrUser] = useState(null);
+    const [uploadedCount, setUploadedCount] = useState(0);
+
+    const fetchUploadedCount = async (user) => {
+        try {
+            const token = await user.getIdToken();
+            const API_URL = `${import.meta.env.VITE_API_URL}/contents/user/${user.uid}`;
+            const response = await axios.get(API_URL, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            setUploadedCount(Array.isArray(response.data) ? response.data.length : 0);
+        } catch (err) {
+            console.error("Failed to fetch uploaded video count", err.response?.data || err.message);
+            setUploadedCount(0);
+        }
+    };
 
     useEffect(() =>{
         const auth = getAuth();
@@ -29,9 +45,11 @@ export default function ContributorPage() {
                 }catch(err){
                     console.error("Failed to load profile", err);
                 }
+                await fetchUploadedCount(user);
             }else{
                 setProfile(null);
                 setCurrUser(null);
+                setUploadedCount(0);
             }
             setLoading(false);
         });
@@ -74,14 +92,11 @@ export default function ContributorPage() {
                                 <h1 className="text-4xl font-bold mb-1">{profile.name}</h1>
                                 <p className="text-gray-400 text-lg mb-4">@{profile.username}</p>
                             </div>
-                            <button onClick={() => setViewMode('edit')} className="flex-1 bg-cyan-500 text-white font-semibold px-8 py-2 rounded hover:bg-cyan-400 transition mb-4 cursor-pointer">
-                                Edit Profile
-                            </button>
                         </div>
                     </div>
 
                     <div className="flex w-full gap-5 text-sm mt-6 mb-6 text-gray-400">
-                        <span><strong className="text-white">67</strong> videos uploaded </span>
+                        <span><strong className="text-white">{uploadedCount}</strong> videos uploaded </span>
                     </div>
 
                     <div className="pl-0 text-gray-400 italic">{profile.bio || "No bio yet!"}</div>
@@ -94,7 +109,12 @@ export default function ContributorPage() {
                     <div className="mt-6 pb-10 w-full flex justify-center">
                         {activeTab === 'upload' && <UploadFlow />}
                         {activeTab === 'status' && <div className="text-gray-500 animate-fade-in">Step 2: Status tracking will go here...</div>}
-                        {activeTab === 'contributed' && <ContributedGrid userId={currUser.uid} />}
+                        {activeTab === 'contributed' && (
+                            <ContributedGrid
+                                userId={currUser.uid}
+                                onVideosCountChange={setUploadedCount}
+                            />
+                        )}
                     </div>
                 </div>
             )}
