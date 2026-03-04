@@ -57,14 +57,14 @@ export default function ContributorPage() {
         e.target.src = "https://placehold.co/150x150/1a1a1a/666666?text=Image+Missing";
     };
 
-    if (loading) return <div className="text-white bg-black h-screen p-10 text-center pt-20">Loading Contributor Dashboard...</div>;
-    if (!currUser) return <div className="text-white bg-black h-screen p-10 text-center pt-20">Please log in to upload videos.</div>;
-    if (!profile) return <div className="text-white bg-black h-screen p-10 text-center pt-20">User not found</div>;
+    if (loading) return <div className="text-white bg-black h-screen flex items-center justify-center">Loading Contributor Dashboard...</div>;
+    if (!currUser) return <div className="text-white bg-black h-screen flex items-center justify-center">Please log in to upload videos.</div>;
+    if (!profile) return <div className="text-white bg-black h-screen flex items-center justify-center">User not found</div>;
 
     return (
-        <main className="flex flex-1 flex-col items-center bg-black text-white min-h-screen w-full">
+        <main className="flex flex-1 flex-col items-center bg-black text-white min-h-screen w-full overflow-x-hidden">
             {viewMode === 'view' && (
-                <div className="w-full max-w-3xl pt-12 animate-fade-in">
+                <div className="w-full max-w-3xl pt-12 animate-fade-in px-4">
                     <div className="flex gap-8">
                         <div className="rounded-full shrink-0">
                             <img src={profile.profilePictureUrl || "https://placehold.co/150x150?text=No+Photo"} alt="Profile" onError={handleImageError} className="rounded-full object-cover w-32 h-32" />

@@ -137,7 +137,7 @@ export default function Layout() {
                 />
 
                 {/* Main content area - scrollable */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto overflow-x-hidden">
                     <Outlet context={{ user, userRole }} />
                 </div>
             </div>

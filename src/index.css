@@ -10,3 +10,8 @@
   --color-text-secondary: #9b9ba7;
   --color-dark-card: #1c1c20;
 }
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
