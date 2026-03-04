@@ -114,11 +114,21 @@ export default function UploadFlow() {
                     const statusResponse = await checkJobStatus(jobId);
                     
                     if (statusResponse.data) {
-                        const { status, s3_url, error, hls_url} = statusResponse.data;
+                        const { status, s3_url, error, hls_url, progress } = statusResponse.data;
                         
                         // Update UI with current status and progress
                         setJobStatus(status);
-                        setJobProgress(progress || 0);
+                        if (typeof progress === "number") {
+                            setJobProgress(progress);
+                        } else if (status === "queued") {
+                            setJobProgress(25);
+                        } else if (status === "processing") {
+                            setJobProgress(60);
+                        } else if (status === "completed") {
+                            setJobProgress(100);
+                        } else {
+                            setJobProgress(0);
+                        }
                         
                         if (status === 'completed' && s3_url) {
                             
