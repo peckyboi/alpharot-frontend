@@ -183,14 +183,35 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                     </div>
                                     <p className="text-sm text-text-secondary mt-1 break-words">{comment.content}</p>
 
-                                    {/* Like button aligned near the content area on the right */}
-                                    <button
-                                        onClick={() => handleLike(comment.commentId, comment.isLiked)}
-                                        className="absolute right-0 top-7 flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
-                                    >
-                                        <Heart className={`w-4 h-4 ${comment.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
-                                        <span className="text-xs">{comment.likeCount || 0}</span>
-                                    </button>
+                                    <div className="absolute right-0 top-0 flex items-center gap-2">
+                                        <button
+                                            onClick={() => handleLike(comment.commentId, comment.isLiked)}
+                                            className="flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
+                                        >
+                                            <Heart className={`w-4 h-4 ${comment.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
+                                            <span className="text-xs">{comment.likeCount || 0}</span>
+                                        </button>
+                                        <div className="relative">
+                                            <button
+                                                onClick={() => setActiveDropdown(activeDropdown === comment.commentId ? null : comment.commentId)}
+                                                className="p-1 text-text-muted hover:text-white transition-colors"
+                                            >
+                                                <MoreVertical className="w-4 h-4" />
+                                            </button>
+                                            {activeDropdown === comment.commentId && (
+                                                <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
+                                                    {currentUserId === comment.authorId ? (
+                                                        <button onClick={() => handleDelete(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
+                                                            <Trash2 className="w-3 h-3" /> Delete
+                                                        </button>
+                                                    ) : null}
+                                                    <button onClick={() => handleFlag(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
+                                                        <Flag className="w-3 h-3" /> Report
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
 
                                     <div className="mt-2 flex items-center gap-3">
                                         <button
@@ -204,29 +225,6 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                             <Reply className="w-3.5 h-3.5" />
                                             <span>{replyingToCommentId === comment.commentId ? 'Cancel' : 'Reply'}</span>
                                         </button>
-                                    </div>
-
-                                    {/* 3-dot menu button anchored to top-right corner */}
-                                    <div className="absolute right-0 top-0">
-                                        <button
-                                            onClick={() => setActiveDropdown(activeDropdown === comment.commentId ? null : comment.commentId)}
-                                            className="p-1 text-text-muted hover:text-white transition-colors"
-                                        >
-                                            <MoreVertical className="w-4 h-4" />
-                                        </button>
-
-                                        {activeDropdown === comment.commentId && (
-                                            <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
-                                                {currentUserId === comment.authorId ? (
-                                                    <button onClick={() => handleDelete(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
-                                                        <Trash2 className="w-3 h-3" /> Delete
-                                                    </button>
-                                                ) : null}
-                                                <button onClick={() => handleFlag(comment.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
-                                                    <Flag className="w-3 h-3" /> Report
-                                                </button>
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -259,13 +257,35 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                         ) : null}
                                         <p className="text-xs text-text-secondary mt-1 break-words">{reply.content}</p>
 
-                                        <button
-                                            onClick={() => handleLike(reply.commentId, reply.isLiked)}
-                                            className="absolute right-0 top-6 flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
-                                        >
-                                            <Heart className={`w-3.5 h-3.5 ${reply.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
-                                            <span className="text-xs">{reply.likeCount || 0}</span>
-                                        </button>
+                                        <div className="absolute right-0 top-0 flex items-center gap-2">
+                                            <button
+                                                onClick={() => handleLike(reply.commentId, reply.isLiked)}
+                                                className="flex items-center gap-1 text-text-muted hover:text-cyan-accent transition-colors"
+                                            >
+                                                <Heart className={`w-3.5 h-3.5 ${reply.isLiked ? 'fill-cyan-accent text-cyan-accent' : ''}`} />
+                                                <span className="text-xs">{reply.likeCount || 0}</span>
+                                            </button>
+                                            <div className="relative">
+                                                <button
+                                                    onClick={() => setActiveDropdown(activeDropdown === reply.commentId ? null : reply.commentId)}
+                                                    className="p-1 text-text-muted hover:text-white transition-colors"
+                                                >
+                                                    <MoreVertical className="w-3.5 h-3.5" />
+                                                </button>
+                                                {activeDropdown === reply.commentId && (
+                                                    <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
+                                                        {currentUserId === reply.authorId ? (
+                                                            <button onClick={() => handleDelete(reply.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
+                                                                <Trash2 className="w-3 h-3" /> Delete
+                                                            </button>
+                                                        ) : null}
+                                                        <button onClick={() => handleFlag(reply.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
+                                                            <Flag className="w-3 h-3" /> Report
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
 
                                         <div className="mt-2 flex items-center gap-3">
                                             <button
@@ -280,30 +300,8 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                                 <span>{replyingToCommentId === comment.commentId ? 'Cancel' : 'Reply'}</span>
                                             </button>
                                         </div>
-
-                                        <div className="absolute right-0 top-0">
-                                            <button
-                                                onClick={() => setActiveDropdown(activeDropdown === reply.commentId ? null : reply.commentId)}
-                                                className="p-1 text-text-muted hover:text-white transition-colors"
-                                            >
-                                                <MoreVertical className="w-3.5 h-3.5" />
-                                            </button>
-
-                                            {activeDropdown === reply.commentId && (
-                                                <div className="absolute right-0 top-6 bg-dark-card border border-dark-border rounded-lg shadow-xl py-1 z-10 flex flex-col w-32">
-                                                    {currentUserId === reply.authorId ? (
-                                                        <button onClick={() => handleDelete(reply.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-dark-hover text-left">
-                                                            <Trash2 className="w-3 h-3" /> Delete
-                                                        </button>
-                                                    ) : null}
-                                                    <button onClick={() => handleFlag(reply.commentId)} className="flex items-center gap-2 px-3 py-2 text-xs text-orange-400 hover:bg-dark-hover text-left">
-                                                        <Flag className="w-3 h-3" /> Report
-                                                    </button>
-                                                </div>
-                                            )}
                                         </div>
                                     </div>
-                                </div>
                             ))}
                         </div>
                     ))
