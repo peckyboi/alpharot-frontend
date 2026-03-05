@@ -1,22 +1,21 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import Layout from "./components/Layout";
-import ProtectedRoute from "./components/ProtectedRoute";
+import Layout from "./components/layout/Layout";
+import ProtectedRoute from "./components/router/ProtectedRoute";
 import HomePage from "./pages/HomePage";
 import LearningPage from "./pages/LearningPage";
 import CompletedPage from "./pages/CompletedPage";
-import TranslatorPage from "./pages/TranslatorPage";
 import AuthPage from "./pages/AuthPage";
 import UserProfile from "./pages/UserProfile";
 import AdminPage from './pages/AdminPage';
-import AdminRoute from './components/AdminRoute';
+import AdminRoute from './components/router/AdminRoute';
 import Contributor from './pages/Contributor';
-import ContributorRoute from './components/ContributorRoute';
+import ContributorRoute from './components/router/ContributorRoute';
 import ForumPage from './pages/ForumPage';
 import CategoryPage from './pages/CategoryPage';
 import ThreadPage from './pages/ThreadPage';
 import UserManagementPage from './pages/UserManagementPage';
 import VideoReviewPage from './pages/VideoReviewPage';
-import ModeratorRoute from './components/ModeratorRoute';
+import ModeratorRoute from './components/router/ModeratorRoute';
 import QuizManagementPage from './pages/QuizManagementPage.jsx';
 import QuizDetailPage from './pages/QuizDetailPage';
 import TagManagementPage from './pages/TagManagementPage';
@@ -32,7 +31,6 @@ function App() {
                 <Route path="home" element={<HomePage />} />
                 <Route path="learning" element={<ProtectedRoute><LearningPage /></ProtectedRoute>} />
                 <Route path="completed" element={<ProtectedRoute><CompletedPage /></ProtectedRoute>} />
-                <Route path="translator" element={<ProtectedRoute><TranslatorPage /></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
                 <Route path="auth" element={<AuthPage />} />
                 <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />

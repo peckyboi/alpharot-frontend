@@ -1,6 +1,6 @@
 import { useState } from "react";
 import GoogleButton from "./GoogleButton";
-import { signUpWithEmail } from "../services/authService";
+import { signUpWithEmail } from "../../services/authService";
 
 const passwordRules = [
     { label: "At least 8 characters", test: (pw) => pw.length >= 8 },

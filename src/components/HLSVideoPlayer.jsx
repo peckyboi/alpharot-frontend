@@ -40,7 +40,6 @@ const HLSVideoPlayer = ({
     contentName,
     contentDesc,
     tags = [],
-    onLike,
     onComment,
     onQuiz,
     onMuteToggle,

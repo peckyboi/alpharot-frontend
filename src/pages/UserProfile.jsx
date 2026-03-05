@@ -1,7 +1,7 @@
 import React, {useState, useEffect, useRef} from 'react';
 import {getUserProfile, saveUserProfile} from "../services/userService.js";
 import {getAuth, onAuthStateChanged} from "firebase/auth";
-import ChangePasswordCard from "../components/ChangePasswordCard.jsx";
+import ChangePasswordCard from "../components/auth/ChangePasswordCard.jsx";
 
 export default function UserProfilePage(){
     //global states

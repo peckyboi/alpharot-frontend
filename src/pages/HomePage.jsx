@@ -1,20 +1,61 @@
 import { useState, useRef, useEffect } from "react";
 import QuizModal from "../components/QuizModal";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
+import TrendingTopics from "../components/TrendingTopics";
 
-import { getContents } from "../services/contentService";
+import { getApprovedContents, getContentByTag } from "../services/contentService";
+import { getTagsBytrending } from "../services/tagService";
 
 export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
     const [content, setContent] = useState([]);
+    const [tags, setTags] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true); // Global mute state
+    const [selectedTagId, setSelectedTagId] = useState(null); // Track selected tag
     const [isPaused, setIsPaused] = useState(false); // Track if video is manually paused
     const containerRef = useRef(null);
     const videoRefs = useRef([]);
 
     const handleMuteToggle = () => {
         setIsMuted(!isMuted);
+        console.log(`All videos ${!isMuted ? "muted" : "unmuted"}`);
+    };
+
+    const handleTopicClick = async (tagId) => {
+        try {
+            setSelectedTagId(tagId);
+            setCurrentVideoIndex(0); // Reset to first video
+            const response = await getContentByTag(tagId);
+            if (response?.data) {
+                setContent(response.data);
+                console.log("Fetched content for tag:", tagId, response.data);
+                // Scroll to top
+                if (containerRef.current) {
+                    containerRef.current.scrollTop = 0;
+                }
+            }
+        } catch (error) {
+            console.error("Error fetching content by tag:", error);
+        }
+    };
+
+    const handleResetFilter = async () => {
+        try {
+            setSelectedTagId(null);
+            setCurrentVideoIndex(0);
+            const response = await getApprovedContents();
+            if (response?.data) {
+                setContent(response.data);
+                console.log("Reset to all content");
+                // Scroll to top
+                if (containerRef.current) {
+                    containerRef.current.scrollTop = 0;
+                }
+            }
+        } catch (error) {
+            console.error("Error fetching all content:", error);
+        }
     };
 
     const handleTogglePlayPause = (shouldPlay) => {
@@ -24,10 +65,10 @@ export default function HomePage() {
     useEffect(() => {
         const fetchContent = async () => {
             try {
-                const response = await getContents();
+                const response = await getApprovedContents();
                 if (response?.data) {
                     console.log(response.data);
-                    
+
                     setContent(response.data);
                     console.log("Fetched content:", response.data);
                 }
@@ -37,6 +78,20 @@ export default function HomePage() {
         };
 
         fetchContent();
+    }, []);
+
+    useEffect(() => {
+        const getTrendingTopics = async () => {
+            try {
+                const response = await getTagsBytrending();
+                if (response?.data) {
+                    setTags(response.data);
+                }
+            } catch (error) {
+                console.log(error);
+            }
+        };
+        getTrendingTopics();
     }, []);
 
     useEffect(() => {
@@ -67,21 +122,33 @@ export default function HomePage() {
 
     return (
         <>
-            <div 
-                ref={containerRef}
-                className="flex-1 h-full w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
-            >
-                {content.length > 0 ? (
-                    content.map((item, index) => (
-                        <div
-                            key={item.contentId || index}
-                            ref={(el) => (videoRefs.current[index] = el)}
-                            data-index={index}
-                            className="relative w-full h-full snap-start flex-shrink-0 flex items-center justify-center"
-                        >
-                            {/* Centered Content Container */}
-                            <div className="h-full max-w-7xl px-8 flex items-center">
-                                <div className="w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
+            <div className="flex h-full w-full">
+                {/* Fixed Trending Topics Sidebar */}
+                <div className="h-full flex items-center justify-center pl-8">
+                    <TrendingTopics 
+                        topics={tags} 
+                        onTopicClick={handleTopicClick}
+                        onReset={handleResetFilter}
+                        selectedTagId={selectedTagId}
+                    />
+                </div>
+
+                {/* Scrollable Video Content */}
+                <div
+                    ref={containerRef}
+                    className="flex-1 h-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
+                >
+                    {content.length > 0 ? (
+                        content.map((item, index) => (
+                            <div
+                                key={item.contentId || index}
+                                ref={(el) => (videoRefs.current[index] = el)}
+                                data-index={index}
+                                className="relative w-full h-full snap-start flex-shrink-0 flex items-center justify-center"
+                            >
+                                {/* Centered Content Container */}
+                                <div className="h-full max-w-7xl px-8 flex items-center justify-center">
+                                    <div className="w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
                                     <HLSVideoPlayer
                                         url={item.hlsUrl}
                                         playing={index === currentVideoIndex && !isPaused}
@@ -93,10 +160,18 @@ export default function HomePage() {
                                         contentName={item.contentName}
                                         contentDesc={item.contentDesc}
                                         tags={item.tags || []}
-                                        onLike={() => console.log('Like clicked')}
-                                        onComment={() => console.log('Comment clicked')}
-                                        onSave={() => console.log('Save clicked')}
-                                        onShare={() => console.log('Share clicked')}
+                                        onLike={() =>
+                                            console.log("Like clicked")
+                                        }
+                                        onComment={() =>
+                                            console.log("Comment clicked")
+                                        }
+                                        onSave={() =>
+                                            console.log("Save clicked")
+                                        }
+                                        onShare={() =>
+                                            console.log("Share clicked")
+                                        }
                                         onQuiz={() => setShowQuiz(true)}
                                         onMuteToggle={handleMuteToggle}
                                         onTogglePlayPause={handleTogglePlayPause}
@@ -121,6 +196,7 @@ export default function HomePage() {
                         <p className="text-lg">Loading content...</p>
                     </div>
                 )}
+                </div>
             </div>
 
             <QuizModal
@@ -130,7 +206,7 @@ export default function HomePage() {
             />
 
             {/* Hide scrollbar with CSS */}
-            <style jsx>{`
+            <style>{`
                 .scrollbar-hide::-webkit-scrollbar {
                     display: none;
                 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { sendEmailVerification, reload, signOut } from "firebase/auth";
-import { auth } from "../config/firebase";
+import { auth } from "../../config/firebase";
 
 export default function EmailVerificationCard({ onVerified, onBack }) {
     const [resendSuccess, setResendSuccess] = useState(false);
