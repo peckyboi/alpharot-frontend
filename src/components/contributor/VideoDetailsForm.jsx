@@ -5,7 +5,7 @@ import { getTagsByName } from '../../services/tagService';
 export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [tags, setTags] = useState(["skibidi", "sigma"]);
+    const [tags, setTags] = useState([]);
     const [tagInput, setTagInput] = useState("");
     const [tagSuggestions, setTagSuggestions] = useState([]);
     const [showDropdown, setShowDropdown] = useState(false);

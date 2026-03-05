@@ -130,6 +130,10 @@ export default function UploadFlow() {
                             setJobProgress(0);
                         }
                         
+                        // Update UI with current status and progress
+                        setJobStatus(status);
+                        setJobProgress(progress || 0);
+                        
                         if (status === 'completed' && s3_url) {
                             
                             // Save video URL and form data to content API
