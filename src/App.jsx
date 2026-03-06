@@ -22,6 +22,7 @@ import TagManagementPage from './pages/TagManagementPage';
 import ModerationQueue from "./pages/ModerationQueue.jsx";
 import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
+import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
 
 function App() {
     return (
@@ -33,14 +34,13 @@ function App() {
                 <Route path="completed" element={<ProtectedRoute><CompletedPage /></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
                 <Route path="auth" element={<AuthPage />} />
-                <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
-                <Route path="contributor" element={<ContributorRoute><Contributor /></ContributorRoute>} />
                 <Route path="forum" element={<ProtectedRoute><ForumPage /></ProtectedRoute>} />
                 <Route path="forum/:categoryId" element={<ProtectedRoute><CategoryPage /></ProtectedRoute>} />
                 <Route path="forum/:categoryId/:threadId" element={<ProtectedRoute><ThreadPage /></ProtectedRoute>} />
                 <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
                 <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="contributor-applications" element={<ProtectedRoute><ModeratorRoute><ContributorApplicationsPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="quiz-management" element={<ProtectedRoute><AdminRoute><QuizManagementPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="quiz-management/:quizId" element={<ProtectedRoute><AdminRoute><QuizDetailPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="video-review" element={<ProtectedRoute><ModeratorRoute><VideoReviewPage /></ModeratorRoute></ProtectedRoute>} />

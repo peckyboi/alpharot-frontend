@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import ContributorApplicationForm from '../ContributorApplicationForm';
 import { auth } from '../../config/firebase';
 
 export default function ContributorRoute({ children }) {
@@ -17,12 +18,10 @@ export default function ContributorRoute({ children }) {
                     return;
                 }
 
-                const tokenResult = await user.getIdTokenResult(true); // Force refresh to get updated claims
+                const tokenResult = await user.getIdTokenResult(true);
                 const role = tokenResult.claims.role || 'user';
-                console.log(tokenResult.claims.role);
-                
-                // Allow both contributors and admins to access
-                setIsContributor(role.toUpperCase() === 'CONTRIBUTOR' || role.toUpperCase() === 'ADMIN');
+
+                setIsContributor(role.toUpperCase() === 'CONTRIBUTOR' || role.toUpperCase() === 'ADMIN' || role.toUpperCase() === 'MODERATOR');
                 setLoading(false);
             } catch (error) {
                 console.error('Error checking contributor role:', error);
@@ -43,7 +42,7 @@ export default function ContributorRoute({ children }) {
     }
 
     if (!isContributor) {
-        return <h1>Apply for contributor please</h1>
+        return <ContributorApplicationForm />;
     }
 
     return children;
