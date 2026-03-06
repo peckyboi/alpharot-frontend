@@ -80,7 +80,7 @@ export default function Sidebar({
                     >
                         <item.icon className="w-5 h-5 shrink-0" />
                         {!collapsed && (
-                            <span className="whitespace-pre-line text-center">
+                            <span>
                                 {item.label}
                             </span>
                         )}

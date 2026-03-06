@@ -34,8 +34,6 @@ function App() {
                 <Route path="completed" element={<ProtectedRoute><CompletedPage /></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
                 <Route path="auth" element={<AuthPage />} />
-                <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
-                <Route path="contributor" element={<ContributorRoute><Contributor /></ContributorRoute>} />
                 <Route path="forum" element={<ProtectedRoute><ForumPage /></ProtectedRoute>} />
                 <Route path="forum/:categoryId" element={<ProtectedRoute><CategoryPage /></ProtectedRoute>} />
                 <Route path="forum/:categoryId/:threadId" element={<ProtectedRoute><ThreadPage /></ProtectedRoute>} />

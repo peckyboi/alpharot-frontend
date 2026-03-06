@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import ContributorApplicationForm from './ContributorApplicationForm';
+import ContributorApplicationForm from '../ContributorApplicationForm';
 import { auth } from '../../config/firebase';
 
 export default function ContributorRoute({ children }) {

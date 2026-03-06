@@ -128,7 +128,7 @@ export default function ContributorApplicationForm() {
                         </p>
                         <button
                             onClick={() => window.location.reload()}
-                            className="px-6 py-2 bg-cyan-accent hover:brightness-110 text-dark-bg rounded font-semibold transition"
+                            className="px-6 py-2 bg-cyan-accent hover:brightness-110 text-white rounded font-semibold transition"
                         >
                             Refresh Page
                         </button>
@@ -194,7 +194,7 @@ export default function ContributorApplicationForm() {
                                             setApplication(null);
                                             setSuccess(false);
                                         }}
-                                        className="mt-2 px-4 py-2 bg-cyan-accent hover:brightness-110 text-dark-bg rounded font-semibold text-sm transition"
+                                        className="mt-2 px-4 py-2 bg-cyan-accent hover:brightness-110 text-white rounded font-semibold text-sm transition"
                                     >
                                         Apply Again
                                     </button>
@@ -285,7 +285,7 @@ export default function ContributorApplicationForm() {
                     <button
                         type="submit"
                         disabled={submitting || !agreedToGuidelines}
-                        className="w-full px-6 py-3 bg-cyan-accent hover:brightness-110 text-dark-bg rounded font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full px-6 py-3 bg-cyan-accent hover:brightness-110 text-white rounded font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {submitting ? "Submitting..." : "Submit Application"}
                     </button>
