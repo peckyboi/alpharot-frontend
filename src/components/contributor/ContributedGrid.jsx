@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { deleteContentHard, getUserContents, updateContent } from "../../services/contentService.js";
-import { getTagById, getTags } from "../../services/tagService";
+import { getTagById, getTags, getTagsByName } from "../../services/tagService";
 
 export default function ContributedGrid({ userId, onVideosCountChange }) {
     // data store
@@ -15,6 +15,10 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
     const [tagInput, setTagInput] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
     const [tagNameById, setTagNameById] = useState({});
+    const [tagSuggestions, setTagSuggestions] = useState([]);
+    const [showDropdown, setShowDropdown] = useState(false);
+    const [isLoadingTags, setIsLoadingTags] = useState(false);
+    const searchTimeoutRef = useRef(null);
 
     // state for deletion
     const [deletingVideoId, setDeletingVideoId] = useState(null); // stores id of video to delete
@@ -50,6 +54,41 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
 
         loadTagMap();
     }, []);
+
+    // Throttled search for tags - triggers 3 seconds after user stops typing
+    useEffect(() => {
+        if (!editingVideo) return;
+
+        if (tagInput.trim().length > 0) {
+            if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+
+            // Set new timeout for 3 seconds
+            searchTimeoutRef.current = setTimeout(async () => {
+                setIsLoadingTags(true);
+                try {
+                    const response = await getTagsByName(tagInput.trim());
+                    const suggestions = Array.isArray(response.data) ? response.data : [];
+                    setTagSuggestions(suggestions);
+                    setShowDropdown(suggestions.length > 0);
+                } catch (err) {
+                    console.error("Error fetching tag suggestions", err.response?.data || err.message);
+                    setTagSuggestions([]);
+                    setShowDropdown(false);
+                } finally {
+                    setIsLoadingTags(false);
+                }
+            }, 1000); // 3 seconds throttle
+        } else {
+            setTagSuggestions([]);
+            setShowDropdown(false);
+        }
+
+        // Cleanup function
+        return () => {
+            if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+        };
+    }, [tagInput, editingVideo]);
+
 
     const ensureTagMap = async () => {
         const response = await getTags();
@@ -117,10 +156,23 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         if (!t) return;
         if (!editTags.includes(t)) setEditTags(prev => [...prev, t]);
         setTagInput("");
+        setShowDropdown(false);
+        setTagSuggestions([]);
     };
 
     const removeTag = (tagToRemove) => {
         setEditTags(prev => prev.filter(t => t !== tagToRemove));
+    };
+
+    const handleSelectTag = (tagName) => {
+        const normalized = tagName.trim().toLowerCase();
+
+        if (!editTags.includes(normalized)) {
+            setEditTags(prev => [...prev, normalized]);
+        }
+        setTagInput("");
+        setShowDropdown(false);
+        setTagSuggestions([]);
     };
 
     const onTagKeyDown = (e) => {
@@ -410,17 +462,39 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                         {editTags.length === 0 && (
                             <p className="text-xs text-gray-500 mb-3">No tags currently attached.</p>
                         )}
-                        <input
-                            type="text"
-                            value={tagInput}
-                            onChange={e => setTagInput(e.target.value)}
-                            onKeyDown={onTagKeyDown}
-                            className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-1 focus:outline-none focus:border-cyan-500 transition"
-                            placeholder="Add tag and press Enter"
-                        />
-                        <p className="text-xs text-gray-500 mb-6">
-                            Press Enter or comma to add a tag.
-                        </p>
+                        <div className="relative">
+                            <input
+                                type="text"
+                                value={tagInput}
+                                onChange={e => setTagInput(e.target.value)}
+                                onKeyDown={onTagKeyDown}
+                                onFocus={() => tagSuggestions.length > 0 && setShowDropdown(true)}
+                                onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+                                className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-1 focus:outline-none focus:border-cyan-500 transition"
+                                placeholder="Search/add tag and press Enter"
+                            />
+
+                            {isLoadingTags && (
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                    <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                                </div>
+                            )}
+
+                            {showDropdown && tagSuggestions.length > 0 && (
+                                <div className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                                    {tagSuggestions.map((tag, index) => (
+                                        <div
+                                            key={tag.tagId || index}
+                                            onMouseDown={() => handleSelectTag(tag.tagName)}
+                                            className="px-4 py-2 hover:bg-gray-700 cursor-pointer text-gray-300 text-sm border-b border-gray-700 last:border-b-0 transition-colors"
+                                        >
+                                            {tag.tagName}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                        <p className="text-xs text-gray-500 mb-6">Press Enter or comma to add a tag.</p>
                         <div className="flex gap-4">
                             <button onClick={() => setEditingVideo(null)} className="flex-1 bg-gray-800 text-white hover:bg-gray-700 py-2 rounded transition cursor-pointer">Cancel</button>
                             <button onClick={handleUpdateVideo} className="flex-1 bg-cyan-500 text-white hover:bg-cyan-400 py-2 rounded font-bold transition cursor-pointer shadow-lg shadow-cyan-500/20">Save Changes</button>
