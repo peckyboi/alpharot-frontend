@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { getAuth } from "firebase/auth";
-import axios from "axios";
+import {deleteContentHard, getUserContents, updateContent} from "../../services/contentService.js";
 
 export default function ContributedGrid({ userId, onVideosCountChange }) {
     // data store
@@ -35,15 +34,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
     const fetchUserVideos = async () => {
         setLoading(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const API_URL = `${import.meta.env.VITE_API_URL}/contents/user/${userId}`;
-            const response = await axios.get(API_URL, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+            const response = await getUserContents(userId);
             setVideos(response.data);
         } catch (err) {
             console.error("Error fetching videos", err.response?.data || err.message);
@@ -54,18 +45,9 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
 
     const handleDelete = async () => {
         if (!deletingVideoId) return;
-
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            // Call the /hard endpoint you updated in Spring Boot
-            const API_URL = `${import.meta.env.VITE_API_URL}/contents/${deletingVideoId}/hard`;
-            await axios.delete(API_URL, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-
             // If successful, remove it from the React state instantly so the UI updates
+            await deleteContentHard(deletingVideoId)
             setVideos(videos.filter(v => v.contentId !== deletingVideoId));
             setDeletingVideoId(null); // Close the modal
         } catch (err) {
@@ -105,10 +87,6 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         }
 
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const API_URL = `${import.meta.env.VITE_API_URL}/contents/${editingVideo.contentId}`;
             const payload = {
                 contentName: newTitle.trim(),
                 contentDesc: newDescription.trim(),
@@ -119,12 +97,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                 payload.tags = tagArray;
             }
 
-            const response = await axios.put(API_URL, payload, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
+            const response = await updateContent(editingVideo.contentId, payload);
 
             if (response.data) {
                 setVideos(videos.map(v => (v.contentId === response.data.contentId ? response.data : v)));
