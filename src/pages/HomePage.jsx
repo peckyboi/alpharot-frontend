@@ -148,49 +148,59 @@ export default function HomePage() {
                             >
                                 {/* Centered Content Container */}
                                 <div className="h-full max-w-7xl px-8 flex items-center justify-center">
-                                    <div className="w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
-                                    <HLSVideoPlayer
-                                        url={item.hlsUrl}
-                                        playing={index === currentVideoIndex && !isPaused}
-                                        muted={isMuted}
-                                        loop={true}
-                                        controls={false}
-                                        className="w-full h-full"
-                                        showActionButtons={true}
-                                        contentName={item.contentName}
-                                        contentDesc={item.contentDesc}
-                                        tags={item.tags || []}
-                                        onLike={() =>
-                                            console.log("Like clicked")
-                                        }
-                                        onComment={() =>
-                                            console.log("Comment clicked")
-                                        }
-                                        onSave={() =>
-                                            console.log("Save clicked")
-                                        }
-                                        onShare={() =>
-                                            console.log("Share clicked")
-                                        }
-                                        onQuiz={() => setShowQuiz(true)}
-                                        onMuteToggle={handleMuteToggle}
-                                        onTogglePlayPause={handleTogglePlayPause}
-                                        onPlay={() => console.log(`Video ${index} started playing`)}
-                                        onPause={() => console.log(`Video ${index} paused`)}
-                                    />
-                                </div>
-                            </div>
+                                    {/* Video Card */}
+                                    <div className="relative w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
+                                        <HLSVideoPlayer
+                                            url={item.hlsUrl}
+                                            playing={index === currentVideoIndex && !isPaused}
+                                            muted={isMuted}
+                                            loop={true}
+                                            controls={false}
+                                            className="w-full h-full"
+                                            showActionButtons={true}
+                                            contentName={item.contentName}
+                                            contentDesc={item.contentDesc}
+                                            tags={item.tags || []}
+                                            onLike={() =>
+                                                console.log("Like clicked")
+                                            }
+                                            onComment={() =>
+                                                console.log("Comment clicked")
+                                            }
+                                            onSave={() =>
+                                                console.log("Save clicked")
+                                            }
+                                            onShare={() =>
+                                                console.log("Share clicked")
+                                            }
+                                            onQuiz={() => setShowQuiz(true)}
+                                            onMuteToggle={handleMuteToggle}
+                                            onTogglePlayPause={handleTogglePlayPause}
+                                            onPlay={() => console.log(`Video ${index} started playing`)}
+                                            onPause={() => console.log(`Video ${index} paused`)}
+                                        />
 
-                            {/* Scroll Indicator (only show on first video) */}
-                            {index === 0 && content.length > 1 && (
-                                <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
-                                    <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
-                                        <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        {/* Quiz Overlay - translucent over video */}
+                                        {index === currentVideoIndex && showQuiz && (
+                                            <QuizModal
+                                                onClose={() => setShowQuiz(false)}
+                                                category={tags.find(tag => tag.tagId === selectedTagId)?.tagName}
+                                            />
+                                        )}
                                     </div>
+
                                 </div>
-                            )}
-                        </div>
-                    ))
+
+                                {/* Scroll Indicator (only show on first video) */}
+                                {index === 0 && content.length > 1 && (
+                                    <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
+                                        <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
+                                            <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ))
                 ) : (
                     <div className="flex items-center justify-center h-full w-full text-white">
                         <p className="text-lg">Loading content...</p>
@@ -198,12 +208,6 @@ export default function HomePage() {
                 )}
                 </div>
             </div>
-
-            <QuizModal
-                isOpen={showQuiz}
-                onClose={() => setShowQuiz(false)}
-                category="Memes"
-            />
 
             {/* Hide scrollbar with CSS */}
             <style>{`
