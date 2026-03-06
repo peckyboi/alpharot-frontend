@@ -12,6 +12,7 @@ import {
     Power,
     Video,
     Tags,
+    FileCheck,
     ClipboardList,
     Flag
 } from "lucide-react";
@@ -31,6 +32,7 @@ const adminOnlyNavItems = [
 
 const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
+    { label: "Contributor Applications", icon: FileCheck, path: "/contributor-applications" },
     { label: "Video Review", icon: Video, path: "/video-review" },
     { label: "Tag Management", icon: Tags, path: "/tag-management" },
     { label: "Forum Moderation", icon: Flag, path: "/moderation" },
@@ -78,7 +80,7 @@ export default function Sidebar({
                     >
                         <item.icon className="w-5 h-5 shrink-0" />
                         {!collapsed && (
-                            <span className="whitespace-pre-line text-center">
+                            <span>
                                 {item.label}
                             </span>
                         )}
