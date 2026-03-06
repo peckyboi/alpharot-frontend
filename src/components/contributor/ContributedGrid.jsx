@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import {deleteContentHard, getUserContents, updateContent} from "../../services/contentService.js";
+import { deleteContentHard, getUserContents, updateContent } from "../../services/contentService.js";
+import { getTagById, getTags } from "../../services/tagService";
 
 export default function ContributedGrid({ userId, onVideosCountChange }) {
     // data store
@@ -10,8 +11,10 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
     const [newTitle, setNewTitle] = useState("");
     const [newDescription, setNewDescription] = useState("");
     const [editingVideo, setEditingVideo] = useState(null);
-    const [newTags, setNewTags] = useState("");
+    const [editTags, setEditTags] = useState([]);
+    const [tagInput, setTagInput] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
+    const [tagNameById, setTagNameById] = useState({});
 
     // state for deletion
     const [deletingVideoId, setDeletingVideoId] = useState(null); // stores id of video to delete
@@ -31,6 +34,59 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         }
     }, [videos, loading, onVideosCountChange]);
 
+    useEffect(() => {
+        const loadTagMap = async () => {
+            try {
+                const response = await getTags();
+                const map = {};
+                (response.data || []).forEach(tag => {
+                    map[tag.tagId] = tag.tagName;
+                });
+                setTagNameById(map);
+            } catch (err) {
+                console.error("Error loading tags", err.response?.data || err.message);
+            }
+        };
+
+        loadTagMap();
+    }, []);
+
+    const ensureTagMap = async () => {
+        const response = await getTags();
+        const map = {};
+        (response.data || []).forEach(tag => {
+            map[tag.tagId] = tag.tagName;
+        });
+        setTagNameById(map);
+        return map;
+    };
+
+    const resolveTagNamesFromIds = async (tagIds) => {
+        if (!Array.isArray(tagIds) || tagIds.length === 0) return [];
+
+        const map = await ensureTagMap();
+        const missingIds = tagIds.filter(tagId => !map[tagId]);
+        let mergedMap = map;
+
+        if (missingIds.length > 0) {
+            const fetched = await Promise.all(missingIds.map(id => getTagById(id)));
+            mergedMap = { ...map };
+            fetched.forEach(res => {
+                const tagId = res?.data?.tagId;
+                const tagName = res?.data?.tagName;
+                if (tagId && tagName) {
+                    mergedMap[tagId] = tagName;
+                }
+            });
+            setTagNameById(mergedMap);
+        }
+
+        return tagIds
+            .map(tagId => mergedMap[tagId])
+            .filter(Boolean)
+            .map(name => name.toString().trim().toLowerCase());
+    };
+
     const fetchUserVideos = async () => {
         setLoading(true);
         try {
@@ -47,7 +103,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         if (!deletingVideoId) return;
         try {
             // If successful, remove it from the React state instantly so the UI updates
-            await deleteContentHard(deletingVideoId)
+            await deleteContentHard(deletingVideoId);
             setVideos(videos.filter(v => v.contentId !== deletingVideoId));
             setDeletingVideoId(null); // Close the modal
         } catch (err) {
@@ -56,17 +112,64 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         }
     };
 
+    const addTag = () => {
+        const t = tagInput.trim().toLowerCase();
+        if (!t) return;
+        if (!editTags.includes(t)) setEditTags(prev => [...prev, t]);
+        setTagInput("");
+    };
+
+    const removeTag = (tagToRemove) => {
+        setEditTags(prev => prev.filter(t => t !== tagToRemove));
+    };
+
+    const onTagKeyDown = (e) => {
+        if (e.key === "Enter" || e.key === ",") {
+            e.preventDefault();
+            addTag();
+        }
+    };
+
+    const extractEditableTags = (rawTags) => {
+        if (!rawTags) return [];
+
+        // Handle array tags: [{ tagName }], ["tag"], etc.
+        if (Array.isArray(rawTags)) {
+            return rawTags
+                .map(t => {
+                    if (typeof t === "string") return t;
+                    if (t && typeof t === "object") return t.tagName || t.name || "";
+                    return "";
+                })
+                .map(t => t.toString().trim().toLowerCase())
+                .filter(Boolean);
+        }
+
+        // Handle comma-separated string tags.
+        if (typeof rawTags === "string") {
+            return rawTags
+                .split(",")
+                .map(t => t.trim().toLowerCase())
+                .filter(Boolean);
+        }
+
+        // Handle single object tag.
+        if (typeof rawTags === "object") {
+            const one = rawTags.tagName || rawTags.name || "";
+            return one ? [one.toString().trim().toLowerCase()] : [];
+        }
+
+        return [];
+    };
+
     const handleUpdateVideo = async () => {
         if (!editingVideo) return;
 
-        const tagArray = newTags
-            .split(",")
+        const tagArray = editTags
             .map(t => t.trim())
             .filter(t => t.length > 0);
 
-        const currentTagArray = (editingVideo.tags || [])
-            .map(t => (t.tagName || t).toString().trim())
-            .filter(t => t.length > 0);
+        const currentTagArray = extractEditableTags(editingVideo.tags);
 
         const normalizeTags = tags =>
             [...tags]
@@ -94,7 +197,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
             };
 
             if (tagsChanged) {
-                payload.tags = tagArray;
+                payload.tags = editTags;
             }
 
             const response = await updateContent(editingVideo.contentId, payload);
@@ -174,13 +277,25 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                                 {/* ensures only pending can edit the video */}
                                 {video.status === "PENDING" && (
                                     <button
-                                        onClick={e => {
+                                        onClick={async e => {
                                             e.stopPropagation(); // to stop clicking icon then video open
                                             setEditingVideo(video);
                                             setNewTitle(video.contentName || "");
                                             setNewDescription(video.contentDesc || "");
-                                            const currentTags = video.tags?.map(t => t.tagName || t).join(", ") || "";
-                                            setNewTags(currentTags);
+
+                                            const currentTags = video.tags?.length ? extractEditableTags(video.tags) : [];
+                                            if (!video.tags?.length && (video.tagIds || []).length > 0) {
+                                                try {
+                                                    const names = await resolveTagNamesFromIds(video.tagIds || []);
+                                                    setEditTags(names);
+                                                } catch (err) {
+                                                    console.error("Error resolving tag names", err.response?.data || err.message);
+                                                    setEditTags([]);
+                                                }
+                                            } else {
+                                                setEditTags(currentTags);
+                                            }
+                                            setTagInput("");
                                         }}
                                         className="bg-black/60 hover:bg-cyan-500 text-white p-2 rounded-full backdrop-blur-sm transition-colors"
                                         title="Edit Video"
@@ -271,17 +386,41 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                         />
 
                         <label className="block text-sm text-gray-300 mb-2">Tags</label>
-                        <p className="text-sm text-gray-400 mb-4">
-                            Separate tags with commas. <br />
-                            <strong className="text-yellow-500">Note:</strong> Using custom tags will temporarily remove the video from the feed until approved by a moderator.
+                        <p className="text-sm text-gray-400 mb-3">
+                            Current attached tags are shown below. You can remove existing tags and add new ones.
                         </p>
+                        <div className="flex flex-wrap gap-2 mb-3">
+                            {editTags.map(tag => (
+                                <span
+                                    key={tag}
+                                    className="flex items-center gap-1.5 bg-gray-800 text-gray-300 text-sm px-3 py-1.5 rounded-md border border-gray-700"
+                                >
+                                    {tag}
+                                    <button
+                                        type="button"
+                                        onClick={() => removeTag(tag)}
+                                        className="text-gray-500 hover:text-white transition-colors cursor-pointer"
+                                        aria-label={`Remove tag ${tag}`}
+                                    >
+                                        x
+                                    </button>
+                                </span>
+                            ))}
+                        </div>
+                        {editTags.length === 0 && (
+                            <p className="text-xs text-gray-500 mb-3">No tags currently attached.</p>
+                        )}
                         <input
                             type="text"
-                            value={newTags}
-                            onChange={e => setNewTags(e.target.value)}
-                            className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-6 focus:outline-none focus:border-cyan-500 transition"
-                            placeholder="gaming, funny, customTag"
+                            value={tagInput}
+                            onChange={e => setTagInput(e.target.value)}
+                            onKeyDown={onTagKeyDown}
+                            className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-1 focus:outline-none focus:border-cyan-500 transition"
+                            placeholder="Add tag and press Enter"
                         />
+                        <p className="text-xs text-gray-500 mb-6">
+                            Press Enter or comma to add a tag.
+                        </p>
                         <div className="flex gap-4">
                             <button onClick={() => setEditingVideo(null)} className="flex-1 bg-gray-800 text-white hover:bg-gray-700 py-2 rounded transition cursor-pointer">Cancel</button>
                             <button onClick={handleUpdateVideo} className="flex-1 bg-cyan-500 text-white hover:bg-cyan-400 py-2 rounded font-bold transition cursor-pointer shadow-lg shadow-cyan-500/20">Save Changes</button>

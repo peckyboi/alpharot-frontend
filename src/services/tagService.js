@@ -63,3 +63,17 @@ export const getTagsBytrending = async () => {
         return error;
     }
 };
+
+export const getTagById = async (tagId) => {
+    try {
+        const token = await getAuthToken();
+        let data = await axios.get(`${API_URL}/tags/${tagId}`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return data;
+    } catch (error) {
+        return error;
+    }
+};
