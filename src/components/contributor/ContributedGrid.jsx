@@ -385,7 +385,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                             {/* title */}
                             <div className="flex flex-col gap-1 p-4 bg-linear-to-t from-black via-black/70 to-transparent">
                                 <span className="text-white font-semibold truncate">{video.contentName}</span>
-                                <div className="flex flex-wrap gap-1 max-h-15 overflow-y-auto custom-scrollbar">
+                                <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto pr-1 custom-scrollbar">
                                     {video.tags?.map((tag, idx) => (
                                         <span key={idx} className="text-xs bg-gray-800/80 text-gray-300 px-2 py-1 rounded-full border border-gray-600 backdrop-blur-sm">
                                             #{tag.tagName || tag}
@@ -415,87 +415,89 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                 </div>
             )}
             {editingVideo && (
-                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 animate-fade-in">
-                    <div className="bg-gray-900 p-6 rounded-lg max-w-md w-full border border-gray-700 shadow-2xl">
-                        <h2 className="text-xl font-bold mb-4 text-white">Edit Video</h2>
+                <div className="fixed inset-0 bg-black/80 flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto animate-fade-in">
+                    <div className="bg-gray-900 p-6 rounded-lg max-w-md w-full border border-gray-700 shadow-2xl max-h-[90vh] flex flex-col">
+                        <div className="overflow-y-auto pr-1 custom-scrollbar">
+                            <h2 className="text-xl font-bold mb-4 text-white">Edit Video</h2>
 
-                        <label className="block text-sm text-gray-300 mb-2">Video Title</label>
-                        <input
-                            type="text"
-                            value={newTitle}
-                            onChange={e => setNewTitle(e.target.value)}
-                            className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-4 focus:outline-none focus:border-cyan-500 transition"
-                            placeholder="Enter video title"
-                        />
-
-                        <label className="block text-sm text-gray-300 mb-2">Video Description</label>
-                        <textarea
-                            value={newDescription}
-                            onChange={e => setNewDescription(e.target.value)}
-                            className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-4 focus:outline-none focus:border-cyan-500 transition"
-                            placeholder="Enter video description"
-                            rows={4}
-                        />
-
-                        <label className="block text-sm text-gray-300 mb-2">Tags</label>
-                        <p className="text-sm text-gray-400 mb-3">
-                            Current attached tags are shown below. You can remove existing tags and add new ones.
-                        </p>
-                        <div className="flex flex-wrap gap-2 mb-3">
-                            {editTags.map(tag => (
-                                <span
-                                    key={tag}
-                                    className="flex items-center gap-1.5 bg-gray-800 text-gray-300 text-sm px-3 py-1.5 rounded-md border border-gray-700"
-                                >
-                                    {tag}
-                                    <button
-                                        type="button"
-                                        onClick={() => removeTag(tag)}
-                                        className="text-gray-500 hover:text-white transition-colors cursor-pointer"
-                                        aria-label={`Remove tag ${tag}`}
-                                    >
-                                        x
-                                    </button>
-                                </span>
-                            ))}
-                        </div>
-                        {editTags.length === 0 && (
-                            <p className="text-xs text-gray-500 mb-3">No tags currently attached.</p>
-                        )}
-                        <div className="relative">
+                            <label className="block text-sm text-gray-300 mb-2">Video Title</label>
                             <input
                                 type="text"
-                                value={tagInput}
-                                onChange={e => setTagInput(e.target.value)}
-                                onKeyDown={onTagKeyDown}
-                                onFocus={() => tagSuggestions.length > 0 && setShowDropdown(true)}
-                                onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-                                className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-1 focus:outline-none focus:border-cyan-500 transition"
-                                placeholder="Search/add tag and press Enter"
+                                value={newTitle}
+                                onChange={e => setNewTitle(e.target.value)}
+                                className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-4 focus:outline-none focus:border-cyan-500 transition"
+                                placeholder="Enter video title"
                             />
 
-                            {isLoadingTags && (
-                                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                    <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
-                                </div>
-                            )}
+                            <label className="block text-sm text-gray-300 mb-2">Video Description</label>
+                            <textarea
+                                value={newDescription}
+                                onChange={e => setNewDescription(e.target.value)}
+                                className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-4 focus:outline-none focus:border-cyan-500 transition"
+                                placeholder="Enter video description"
+                                rows={4}
+                            />
 
-                            {showDropdown && tagSuggestions.length > 0 && (
-                                <div className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
-                                    {tagSuggestions.map((tag, index) => (
-                                        <div
-                                            key={tag.tagId || index}
-                                            onMouseDown={() => handleSelectTag(tag.tagName)}
-                                            className="px-4 py-2 hover:bg-gray-700 cursor-pointer text-gray-300 text-sm border-b border-gray-700 last:border-b-0 transition-colors"
+                            <label className="block text-sm text-gray-300 mb-2">Tags</label>
+                            <p className="text-sm text-gray-400 mb-3">
+                                Current attached tags are shown below. You can remove existing tags and add new ones.
+                            </p>
+                            <div className="flex flex-wrap gap-2 mb-3 max-h-24 overflow-y-auto pr-1 custom-scrollbar">
+                                {editTags.map(tag => (
+                                    <span
+                                        key={tag}
+                                        className="flex items-center gap-1.5 bg-gray-800 text-gray-300 text-sm px-3 py-1.5 rounded-md border border-gray-700"
+                                    >
+                                        {tag}
+                                        <button
+                                            type="button"
+                                            onClick={() => removeTag(tag)}
+                                            className="text-gray-500 hover:text-white transition-colors cursor-pointer"
+                                            aria-label={`Remove tag ${tag}`}
                                         >
-                                            {tag.tagName}
-                                        </div>
-                                    ))}
-                                </div>
+                                            x
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                            {editTags.length === 0 && (
+                                <p className="text-xs text-gray-500 mb-3">No tags currently attached.</p>
                             )}
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    value={tagInput}
+                                    onChange={e => setTagInput(e.target.value)}
+                                    onKeyDown={onTagKeyDown}
+                                    onFocus={() => tagSuggestions.length > 0 && setShowDropdown(true)}
+                                    onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
+                                    className="w-full bg-black border border-gray-700 text-white p-3 rounded mb-1 focus:outline-none focus:border-cyan-500 transition"
+                                    placeholder="Search/add tag and press Enter"
+                                />
+
+                                {isLoadingTags && (
+                                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                        <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                                    </div>
+                                )}
+
+                                {showDropdown && tagSuggestions.length > 0 && (
+                                    <div className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                                        {tagSuggestions.map((tag, index) => (
+                                            <div
+                                                key={tag.tagId || index}
+                                                onMouseDown={() => handleSelectTag(tag.tagName)}
+                                                className="px-4 py-2 hover:bg-gray-700 cursor-pointer text-gray-300 text-sm border-b border-gray-700 last:border-b-0 transition-colors"
+                                            >
+                                                {tag.tagName}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                            <p className="text-xs text-gray-500 mb-4">Press Enter or comma to add a tag.</p>
                         </div>
-                        <p className="text-xs text-gray-500 mb-6">Press Enter or comma to add a tag.</p>
-                        <div className="flex gap-4">
+                        <div className="sticky bottom-0 bg-gray-900 pt-4 border-t border-gray-800 flex gap-4">
                             <button onClick={() => setEditingVideo(null)} className="flex-1 bg-gray-800 text-white hover:bg-gray-700 py-2 rounded transition cursor-pointer">Cancel</button>
                             <button onClick={handleUpdateVideo} className="flex-1 bg-cyan-500 text-white hover:bg-cyan-400 py-2 rounded font-bold transition cursor-pointer shadow-lg shadow-cyan-500/20">Save Changes</button>
                         </div>
