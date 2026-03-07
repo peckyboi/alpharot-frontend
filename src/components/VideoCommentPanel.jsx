@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Send, Heart, Trash2, Flag, MoreVertical, Reply } from 'lucide-react';
 import { auth } from '../config/firebase.js';
 import {
@@ -16,7 +16,6 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const [isLoading, setIsLoading] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState(null); // For flag/delete menu
     const [replyingToCommentId, setReplyingToCommentId] = useState(null);
-    const commentsEndRef = useRef(null);
 
     const currentUserId = auth.currentUser?.uid;
 
@@ -38,10 +37,6 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         }
     }, [isOpen, videoId]);
 
-    // Auto-scroll to bottom when a new comment is added
-    useEffect(() => {
-        commentsEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [comments]);
 
     const loadComments = async () => {
         setIsLoading(true);
@@ -306,7 +301,6 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                         </div>
                     ))
                 )}
-                <div ref={commentsEndRef} />
             </div>
 
             {/* Input Area */}
