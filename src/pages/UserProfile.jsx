@@ -4,14 +4,12 @@ import {getAuth, onAuthStateChanged} from "firebase/auth";
 import ChangePasswordCard from "../components/auth/ChangePasswordCard.jsx";
 
 export default function UserProfilePage(){
-    //global states
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState("view");
     const [currUser, setCurrentUser] = useState(null);
     const [badges, setBadges] = useState([]);
 
-    //fetching data on load
     useEffect(() => {
         const auth = getAuth();
 
@@ -58,7 +56,6 @@ export default function UserProfilePage(){
         return () => unsubscribe();
     }, []);
 
-    //change handler, updates user profile once save is confirmed
     const handleSave = async(updatedData) => {
         if(!currUser) return;
         const newProfile = {...profile, ...updatedData}
@@ -77,7 +74,6 @@ export default function UserProfilePage(){
     if(!currUser) return <div className="text-white bg-black h-screen p-10">Please log in</div>;
     if (!profile) return <div className="text-white bg-black h-screen p-10">User not found</div>;
 
-    //refactored to have other views as separate subcomponents
     return (
         <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen">
 
