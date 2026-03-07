@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { getAuth } from "firebase/auth";
 import { Play, Check, X, Eye, Clock, Loader2, Tag, User } from "lucide-react";
 import Draggable from "react-draggable";
+import FlaggedContentTab from "../components/FlaggedContentTab";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -263,6 +264,7 @@ function DraggableTag({ tag, onDrag, onStop, onDragStart, onDragEnd }) {
 }
 
 export default function VideoReviewPage() {
+    const [activeTab, setActiveTab] = useState("pending");
     const [videos, setVideos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedVideo, setSelectedVideo] = useState(null);
@@ -751,11 +753,36 @@ export default function VideoReviewPage() {
                     {/* Header */}
                     <h1 className="text-3xl font-bold mb-2">Video Review</h1>
                     <p className="text-text-secondary mb-6">
-                        Review and moderate pending video submissions
+                        Review and moderate pending video submissions and flagged content
                     </p>
 
+                    {/* Tabs */}
+                    <div className="flex gap-4 mb-6 border-b border-dark-border">
+                        <button
+                            onClick={() => setActiveTab("pending")}
+                            className={`px-4 py-2 font-semibold transition ${
+                                activeTab === "pending"
+                                    ? "text-cyan-accent border-b-2 border-cyan-accent"
+                                    : "text-text-secondary hover:text-white"
+                            }`}
+                        >
+                            Pending Submissions
+                        </button>
+                        <button
+                            onClick={() => setActiveTab("flagged")}
+                            className={`px-4 py-2 font-semibold transition ${
+                                activeTab === "flagged"
+                                    ? "text-cyan-accent border-b-2 border-cyan-accent"
+                                    : "text-text-secondary hover:text-white"
+                            }`}
+                        >
+                            Flagged Content
+                        </button>
+                    </div>
+
                     {/* Content: Loading / Error / Empty / Grid */}
-                    {renderContent()}
+                    {activeTab === "pending" && renderContent()}
+                    {activeTab === "flagged" && <FlaggedContentTab />}
                 </div>
             </div>
 

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import ReactPlayer from "react-player";
-import { Play, Pause, Volume2, VolumeX, Heart, MessageCircle, Share2, Bookmark, HelpCircle } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Heart, MessageCircle, Share2, Bookmark, HelpCircle, Flag } from "lucide-react";
 
 /**
  * HLS Video Player Component
@@ -22,28 +22,29 @@ import { Play, Pause, Volume2, VolumeX, Heart, MessageCircle, Share2, Bookmark, 
  * @param {function} onEnded - Callback when playback ends
  */
 const HLSVideoPlayer = ({
-    url,
-    poster,
-    playing: externalPlaying,
-    autoPlay = false,
-    loop = false,
-    muted = false,
-    controls = true,
-    className = "",
-    onReady,
-    onPlay,
-    onPause,
-    onEnded,
-    onTogglePlayPause,
-    showCustomControls = false,
-    showActionButtons = false,
-    contentName,
-    contentDesc,
-    tags = [],
-    onComment,
-    onQuiz,
-    onMuteToggle,
-}) => {
+                            url,
+                            poster,
+                            playing: externalPlaying,
+                            autoPlay = false,
+                            loop = false,
+                            muted = false,
+                            controls = true,
+                            className = "",
+                            onReady,
+                            onPlay,
+                            onPause,
+                            onEnded,
+                            onTogglePlayPause,
+                            showCustomControls = false,
+                            showActionButtons = false,
+                            contentName,
+                            contentDesc,
+                            tags = [],
+                            onComment,
+                            onQuiz,
+                            onMuteToggle,
+                            onFlag,
+                        }) => {
     const [internalPlaying, setInternalPlaying] = useState(autoPlay);
     const playing = externalPlaying !== undefined ? externalPlaying : internalPlaying;
     const [internalMuted, setInternalMuted] = useState(muted);
@@ -182,7 +183,7 @@ const HLSVideoPlayer = ({
                     />
 
                     {/* Clickable overlay for play/pause */}
-                    <div 
+                    <div
                         onClick={handlePlayPause}
                         className="absolute inset-0 cursor-pointer"
                         style={{ zIndex: 50 }}
@@ -190,7 +191,7 @@ const HLSVideoPlayer = ({
 
                     {/* Play indicator when paused */}
                     {!playing && (
-                        <div 
+                        <div
                             className="absolute inset-0 flex items-center justify-center pointer-events-none"
                             style={{ zIndex: 60 }}
                         >
@@ -228,7 +229,7 @@ const HLSVideoPlayer = ({
                 {/* Action Buttons */}
                 <div className="flex flex-col gap-6">
                     {/* {onLike && (
-                        <button 
+                        <button
                             onClick={onLike}
                             className="flex flex-col items-center gap-1 text-white hover:scale-110 transition-transform"
                         >
@@ -237,7 +238,7 @@ const HLSVideoPlayer = ({
                         </button>
                     )} */}
                     {onComment && (
-                        <button 
+                        <button
                             onClick={onComment}
                             className="flex flex-col items-center gap-1 text-white hover:scale-110 transition-transform"
                         >
@@ -252,6 +253,15 @@ const HLSVideoPlayer = ({
                         >
                             <HelpCircle className="w-8 h-8" />
                             <span className="text-xs font-semibold">Quiz</span>
+                        </button>
+                    )}
+                    {onFlag && (
+                        <button
+                            onClick={onFlag}
+                            className="flex flex-col items-center gap-1 text-white hover:text-red-500 hover:scale-110 transition-all"
+                        >
+                            <Flag className="w-8 h-8" />
+                            <span className="text-xs font-semibold">Flag</span>
                         </button>
                     )}
                     {/* Mute/Unmute Button */}

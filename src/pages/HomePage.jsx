@@ -1,13 +1,19 @@
 import { useState, useRef, useEffect } from "react";
 import QuizModal from "../components/QuizModal";
+import FlagModal from "../components/FlagModal";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/TrendingTopics";
 
 import { getApprovedContents, getContentByTag } from "../services/contentService";
 import { getTagsBytrending } from "../services/tagService";
+import { getAuth } from "firebase/auth";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
+    const [showFlagModal, setShowFlagModal] = useState(false);
+    const [flaggedContentId, setFlaggedContentId] = useState(null);
     const [content, setContent] = useState([]);
     const [tags, setTags] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -61,6 +67,44 @@ export default function HomePage() {
     const handleTogglePlayPause = (shouldPlay) => {
         setIsPaused(!shouldPlay);
     };
+
+    const handleFlagClick = (contentId, videoIndex) => {
+        setFlaggedContentId(contentId);
+        setShowFlagModal(true);
+    };
+
+    const handleFlagSubmit = async (contentId, reason, comment) => {
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/flags/submit`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ contentId, reason, comment }),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Failed to submit flag");
+            }
+
+            const nextIndex = currentVideoIndex + 1;
+            if (nextIndex < content.length) {
+                setCurrentVideoIndex(nextIndex);
+                if (videoRefs.current[nextIndex]) {
+                    videoRefs.current[nextIndex].scrollIntoView({ behavior: "smooth" });
+                }
+            }
+        } catch (error) {
+            console.error("Error submitting flag:", error);
+            throw error;
+        }
+    };
+
 
     useEffect(() => {
         const fetchContent = async () => {
@@ -125,8 +169,8 @@ export default function HomePage() {
             <div className="flex h-full w-full">
                 {/* Fixed Trending Topics Sidebar */}
                 <div className="h-full flex items-center justify-center pl-8">
-                    <TrendingTopics 
-                        topics={tags} 
+                    <TrendingTopics
+                        topics={tags}
                         onTopicClick={handleTopicClick}
                         onReset={handleResetFilter}
                         selectedTagId={selectedTagId}
@@ -149,53 +193,54 @@ export default function HomePage() {
                                 {/* Centered Content Container */}
                                 <div className="h-full max-w-7xl px-8 flex items-center justify-center">
                                     <div className="w-[600px] h-[90%] bg-black rounded-xl overflow-hidden">
-                                    <HLSVideoPlayer
-                                        url={item.hlsUrl}
-                                        playing={index === currentVideoIndex && !isPaused}
-                                        muted={isMuted}
-                                        loop={true}
-                                        controls={false}
-                                        className="w-full h-full"
-                                        showActionButtons={true}
-                                        contentName={item.contentName}
-                                        contentDesc={item.contentDesc}
-                                        tags={item.tags || []}
-                                        onLike={() =>
-                                            console.log("Like clicked")
-                                        }
-                                        onComment={() =>
-                                            console.log("Comment clicked")
-                                        }
-                                        onSave={() =>
-                                            console.log("Save clicked")
-                                        }
-                                        onShare={() =>
-                                            console.log("Share clicked")
-                                        }
-                                        onQuiz={() => setShowQuiz(true)}
-                                        onMuteToggle={handleMuteToggle}
-                                        onTogglePlayPause={handleTogglePlayPause}
-                                        onPlay={() => console.log(`Video ${index} started playing`)}
-                                        onPause={() => console.log(`Video ${index} paused`)}
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Scroll Indicator (only show on first video) */}
-                            {index === 0 && content.length > 1 && (
-                                <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
-                                    <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
-                                        <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        <HLSVideoPlayer
+                                            url={item.hlsUrl}
+                                            playing={index === currentVideoIndex && !isPaused}
+                                            muted={isMuted}
+                                            loop={true}
+                                            controls={false}
+                                            className="w-full h-full"
+                                            showActionButtons={true}
+                                            contentName={item.contentName}
+                                            contentDesc={item.contentDesc}
+                                            tags={item.tags || []}
+                                            onLike={() =>
+                                                console.log("Like clicked")
+                                            }
+                                            onComment={() =>
+                                                console.log("Comment clicked")
+                                            }
+                                            onSave={() =>
+                                                console.log("Save clicked")
+                                            }
+                                            onShare={() =>
+                                                console.log("Share clicked")
+                                            }
+                                            onQuiz={() => setShowQuiz(true)}
+                                            onFlag={() => handleFlagClick(item.contentId, index)}
+                                            onMuteToggle={handleMuteToggle}
+                                            onTogglePlayPause={handleTogglePlayPause}
+                                            onPlay={() => console.log(`Video ${index} started playing`)}
+                                            onPause={() => console.log(`Video ${index} paused`)}
+                                        />
                                     </div>
                                 </div>
-                            )}
+
+                                {/* Scroll Indicator (only show on first video) */}
+                                {index === 0 && content.length > 1 && (
+                                    <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
+                                        <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
+                                            <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    ) : (
+                        <div className="flex items-center justify-center h-full w-full text-white">
+                            <p className="text-lg">Loading content...</p>
                         </div>
-                    ))
-                ) : (
-                    <div className="flex items-center justify-center h-full w-full text-white">
-                        <p className="text-lg">Loading content...</p>
-                    </div>
-                )}
+                    )}
                 </div>
             </div>
 
@@ -204,6 +249,14 @@ export default function HomePage() {
                 onClose={() => setShowQuiz(false)}
                 category="Memes"
             />
+
+            {showFlagModal && (
+                <FlagModal
+                    contentId={flaggedContentId}
+                    onClose={() => setShowFlagModal(false)}
+                    onSubmit={handleFlagSubmit}
+                />
+            )}
 
             {/* Hide scrollbar with CSS */}
             <style>{`
