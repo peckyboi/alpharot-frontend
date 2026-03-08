@@ -14,6 +14,7 @@ export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
     const [showFlagModal, setShowFlagModal] = useState(false);
     const [flaggedContentId, setFlaggedContentId] = useState(null);
+    const [flaggedContentIds, setFlaggedContentIds] = useState([]); // List of already flagged content IDs
     const [content, setContent] = useState([]);
     const [tags, setTags] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -69,6 +70,13 @@ export default function HomePage() {
     };
 
     const handleFlagClick = (contentId, videoIndex) => {
+        // Check if user already flagged this content
+        if (flaggedContentIds.includes(contentId)) {
+            // Show a brief flash message
+            alert("✓ You already reported this video");
+            return;
+        }
+
         setFlaggedContentId(contentId);
         setShowFlagModal(true);
     };
@@ -91,6 +99,9 @@ export default function HomePage() {
                 const error = await response.json();
                 throw new Error(error.error || "Failed to submit flag");
             }
+
+            // Add to flagged content IDs
+            setFlaggedContentIds([...flaggedContentIds, contentId]);
 
             const nextIndex = currentVideoIndex + 1;
             if (nextIndex < content.length) {
@@ -136,6 +147,30 @@ export default function HomePage() {
             }
         };
         getTrendingTopics();
+    }, []);
+
+    useEffect(() => {
+        const fetchFlaggedContent = async () => {
+            try {
+                const auth = getAuth();
+                const token = await auth.currentUser.getIdToken();
+
+                const response = await fetch(`${API_URL}/flags/user-flags`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    setFlaggedContentIds(data.flaggedContentIds || []);
+                }
+            } catch (error) {
+                console.error("Error fetching flagged content:", error);
+            }
+        };
+        fetchFlaggedContent();
     }, []);
 
     useEffect(() => {

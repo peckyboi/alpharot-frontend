@@ -3,6 +3,7 @@ import { getAuth } from "firebase/auth";
 import { Play, Check, X, Eye, Clock, Loader2, Tag, User } from "lucide-react";
 import Draggable from "react-draggable";
 import FlaggedContentTab from "../components/FlaggedContentTab";
+import AllVideosTab from "../components/AllVideosTab";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -778,11 +779,22 @@ export default function VideoReviewPage() {
                         >
                             Flagged Content
                         </button>
+                        <button
+                            onClick={() => setActiveTab("all")}
+                            className={`px-4 py-2 font-semibold transition ${
+                                activeTab === "all"
+                                    ? "text-cyan-accent border-b-2 border-cyan-accent"
+                                    : "text-text-secondary hover:text-white"
+                            }`}
+                        >
+                            All Videos
+                        </button>
                     </div>
 
                     {/* Content: Loading / Error / Empty / Grid */}
                     {activeTab === "pending" && renderContent()}
                     {activeTab === "flagged" && <FlaggedContentTab />}
+                    {activeTab === "all" && <AllVideosTab />}
                 </div>
             </div>
 
