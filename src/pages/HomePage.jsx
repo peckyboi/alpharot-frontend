@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import QuizModal from "../components/QuizModal";
 import FlagModal from "../components/FlagModal";
+import { showToast } from "../components/Toast";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/TrendingTopics";
 
@@ -15,6 +16,7 @@ export default function HomePage() {
     const [showFlagModal, setShowFlagModal] = useState(false);
     const [flaggedContentId, setFlaggedContentId] = useState(null);
     const [flaggedContentIds, setFlaggedContentIds] = useState([]); // List of already flagged content IDs
+    const [toast, setToast] = useState(null); // { message, type }
     const [content, setContent] = useState([]);
     const [tags, setTags] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -72,8 +74,8 @@ export default function HomePage() {
     const handleFlagClick = (contentId, videoIndex) => {
         // Check if user already flagged this content
         if (flaggedContentIds.includes(contentId)) {
-            // Show a brief flash message
-            alert("✓ You already reported this video");
+            // Show toast notification
+            showToast("You've already reported this video", "info");
             return;
         }
 
@@ -290,6 +292,15 @@ export default function HomePage() {
                     contentId={flaggedContentId}
                     onClose={() => setShowFlagModal(false)}
                     onSubmit={handleFlagSubmit}
+                />
+            )}
+
+            {/* Toast Notification */}
+            {toast && (
+                <Toast
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast(null)}
                 />
             )}
 

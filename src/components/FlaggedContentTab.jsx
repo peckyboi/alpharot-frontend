@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { getAuth } from "firebase/auth";
 import { Flag, Play, X, Loader2 } from "lucide-react";
+import { showToast } from "./Toast";
+import ConfirmModal from "./ConfirmModal";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -69,8 +71,10 @@ export default function FlaggedContentTab() {
     const [loading, setLoading] = useState(true);
     const [selectedContentId, setSelectedContentId] = useState(null);
     const [resolvingFlags, setResolvingFlags] = useState(false);
+    const [deletingVideo, setDeletingVideo] = useState(false);
     const [resolution, setResolution] = useState("");
     const [statusFilter, setStatusFilter] = useState("PENDING");
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     useEffect(() => {
         fetchFlags();
@@ -134,7 +138,7 @@ export default function FlaggedContentTab() {
 
     const handleResolveAllFlags = async (contentId) => {
         if (!resolution.trim()) {
-            alert("Please provide resolution notes");
+            showToast("Please provide resolution notes", "error");
             return;
         }
 
@@ -161,42 +165,24 @@ export default function FlaggedContentTab() {
             setSelectedContentId(null);
             setResolution("");
             fetchFlags();
+            showToast("All flags resolved successfully", "success");
         } catch (error) {
             console.error("Error resolving flags:", error);
-            alert("Failed to resolve flags");
+            showToast("Failed to resolve flags", "error");
         } finally {
             setResolvingFlags(false);
         }
     };
 
-    const handleHideVideo = async (contentId) => {
-        try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            await fetch(`${API_URL}/contents/${contentId}/hide`, {
-                method: "PATCH",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            alert("Video hidden successfully");
-        } catch (error) {
-            console.error("Error hiding video:", error);
-            alert("Failed to hide video");
-        }
-    };
-
-    const handleDeleteVideo = async (contentId) => {
-        if (!confirm("Are you sure you want to delete this video?")) return;
+    const handleDeleteVideo = async () => {
+        setShowDeleteConfirm(false);
+        setDeletingVideo(true);
 
         try {
             const auth = getAuth();
             const token = await auth.currentUser.getIdToken();
 
-            await fetch(`${API_URL}/contents/${contentId}`, {
+            const response = await fetch(`${API_URL}/contents/${selectedContentId}`, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -204,11 +190,29 @@ export default function FlaggedContentTab() {
                 },
             });
 
-            setSelectedContentId(null);
-            fetchFlags();
+            if (response.ok) {
+                // Remove from state
+                setGroupedFlags(prev => {
+                    const updated = { ...prev };
+                    delete updated[selectedContentId];
+                    return updated;
+                });
+                setVideos(prev => {
+                    const updated = { ...prev };
+                    delete updated[selectedContentId];
+                    return updated;
+                });
+
+                setSelectedContentId(null);
+                showToast("Video deleted and flags auto-resolved", "success");
+            } else {
+                showToast("Failed to delete video", "error");
+            }
         } catch (error) {
             console.error("Error deleting video:", error);
-            alert("Failed to delete video");
+            showToast("Failed to delete video", "error");
+        } finally {
+            setDeletingVideo(false);
         }
     };
 
@@ -342,20 +346,20 @@ export default function FlaggedContentTab() {
                                     </div>
                                 )}
 
-                                <div className="flex gap-2 mb-4">
-                                    <button
-                                        onClick={() => handleHideVideo(selectedContentId)}
-                                        className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-semibold transition"
-                                    >
-                                        Hide Video
-                                    </button>
-                                    <button
-                                        onClick={() => handleDeleteVideo(selectedContentId)}
-                                        className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold transition"
-                                    >
-                                        Delete Video
-                                    </button>
-                                </div>
+                                <button
+                                    onClick={() => setShowDeleteConfirm(true)}
+                                    disabled={deletingVideo}
+                                    className="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold transition disabled:opacity-50 mb-4"
+                                >
+                                    {deletingVideo ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                                            Deleting...
+                                        </>
+                                    ) : (
+                                        "Delete Video"
+                                    )}
+                                </button>
                             </div>
 
                             {/* Right: Reports */}
@@ -423,7 +427,14 @@ export default function FlaggedContentTab() {
                                         disabled={resolvingFlags}
                                         className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded font-semibold transition disabled:opacity-50"
                                     >
-                                        {resolvingFlags ? "Resolving..." : "Mark All as Resolved"}
+                                        {resolvingFlags ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                                                Resolving...
+                                            </>
+                                        ) : (
+                                            "Mark All as Resolved"
+                                        )}
                                     </button>
                                 </div>
                             </div>
@@ -431,6 +442,16 @@ export default function FlaggedContentTab() {
                     </div>
                 </div>
             )}
+
+            <ConfirmModal
+                isOpen={showDeleteConfirm}
+                title="Delete Video?"
+                message="This will soft delete the video, remove it from the platform, and auto-resolve all pending flags for this content."
+                onConfirm={handleDeleteVideo}
+                onCancel={() => setShowDeleteConfirm(false)}
+                confirmText="Delete"
+                variant="danger"
+            />
         </div>
     );
 }

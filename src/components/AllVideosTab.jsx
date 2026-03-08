@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAuth } from "firebase/auth";
 import { Play, Eye, Filter, X, Loader2, Tag as TagIcon, User, Calendar } from "lucide-react";
+import { showToast } from "./Toast";
+import ConfirmModal from "./ConfirmModal";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -68,20 +70,31 @@ export default function AllVideosTab() {
     const [filteredVideos, setFilteredVideos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedVideo, setSelectedVideo] = useState(null);
+    const [deletingVideo, setDeletingVideo] = useState(false);
+    const [restoringVideo, setRestoringVideo] = useState(false);
+    const [hardDeletingVideo, setHardDeletingVideo] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
+    const [showHardDeleteConfirm, setShowHardDeleteConfirm] = useState(false);
+    const [userRole, setUserRole] = useState(null);
 
     // Filters
     const [statusFilter, setStatusFilter] = useState("APPROVED");
     const [deletedFilter, setDeletedFilter] = useState("active");
-    const [hiddenFilter, setHiddenFilter] = useState("visible");
     const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => {
+        // Get user role
+        const auth = getAuth();
+        auth.currentUser?.getIdTokenResult().then(result => {
+            setUserRole(result.claims.role);
+        });
         fetchAllVideos();
     }, []);
 
     useEffect(() => {
         applyFilters();
-    }, [videos, statusFilter, deletedFilter, hiddenFilter, searchQuery]);
+    }, [videos, statusFilter, deletedFilter, searchQuery]);
 
     const fetchAllVideos = async () => {
         setLoading(true);
@@ -89,7 +102,7 @@ export default function AllVideosTab() {
             const auth = getAuth();
             const token = await auth.currentUser.getIdToken();
 
-            const response = await fetch(`${API_URL}/contents`, {
+            const response = await fetch(`${API_URL}/admin/all-contents`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json",
@@ -122,13 +135,6 @@ export default function AllVideosTab() {
             filtered = filtered.filter(v => v.isDeleted);
         }
 
-        // Hidden filter
-        if (hiddenFilter === "visible") {
-            filtered = filtered.filter(v => !v.isHidden);
-        } else if (hiddenFilter === "hidden") {
-            filtered = filtered.filter(v => v.isHidden);
-        }
-
         // Search query
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase();
@@ -141,58 +147,15 @@ export default function AllVideosTab() {
         setFilteredVideos(filtered);
     };
 
-    const handleHideVideo = async (contentId) => {
-        try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(`${API_URL}/contents/${contentId}/hide`, {
-                method: "PATCH",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
-                fetchAllVideos();
-                setSelectedVideo(null);
-            }
-        } catch (error) {
-            console.error("Error hiding video:", error);
-        }
-    };
-
-    const handleUnhideVideo = async (contentId) => {
-        try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(`${API_URL}/contents/${contentId}/unhide`, {
-                method: "PATCH",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
-                fetchAllVideos();
-                setSelectedVideo(null);
-            }
-        } catch (error) {
-            console.error("Error unhiding video:", error);
-        }
-    };
-
-    const handleDeleteVideo = async (contentId) => {
-        if (!confirm("Are you sure you want to delete this video?")) return;
+    const handleDeleteVideo = async () => {
+        setShowDeleteConfirm(false);
+        setDeletingVideo(true);
 
         try {
             const auth = getAuth();
             const token = await auth.currentUser.getIdToken();
 
-            const response = await fetch(`${API_URL}/contents/${contentId}`, {
+            const response = await fetch(`${API_URL}/contents/${selectedVideo.contentId}`, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -201,11 +164,79 @@ export default function AllVideosTab() {
             });
 
             if (response.ok) {
-                fetchAllVideos();
                 setSelectedVideo(null);
+                fetchAllVideos();
+                showToast("Video deleted and flags auto-resolved", "success");
+            } else {
+                showToast("Failed to delete video", "error");
             }
         } catch (error) {
             console.error("Error deleting video:", error);
+            showToast("Failed to delete video", "error");
+        } finally {
+            setDeletingVideo(false);
+        }
+    };
+
+    const handleRestoreVideo = async () => {
+        setShowRestoreConfirm(false);
+        setRestoringVideo(true);
+
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/contents/${selectedVideo.contentId}/restore`, {
+                method: "PATCH",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (response.ok) {
+                setSelectedVideo(null);
+                fetchAllVideos();
+                showToast("Video restored successfully", "success");
+            } else {
+                showToast("Failed to restore video", "error");
+            }
+        } catch (error) {
+            console.error("Error restoring video:", error);
+            showToast("Failed to restore video", "error");
+        } finally {
+            setRestoringVideo(false);
+        }
+    };
+
+    const handleHardDeleteVideo = async () => {
+        setShowHardDeleteConfirm(false);
+        setHardDeletingVideo(true);
+
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/admin/${selectedVideo.contentId}/hard-delete`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (response.ok) {
+                setSelectedVideo(null);
+                fetchAllVideos();
+                showToast("Video permanently deleted", "success");
+            } else {
+                showToast("Failed to permanently delete video", "error");
+            }
+        } catch (error) {
+            console.error("Error hard deleting video:", error);
+            showToast("Failed to permanently delete video", "error");
+        } finally {
+            setHardDeletingVideo(false);
         }
     };
 
@@ -265,20 +296,6 @@ export default function AllVideosTab() {
                         </select>
                     </div>
 
-                    {/* Hidden */}
-                    <div>
-                        <label className="block text-sm text-text-secondary mb-1">Visibility</label>
-                        <select
-                            value={hiddenFilter}
-                            onChange={(e) => setHiddenFilter(e.target.value)}
-                            className="w-full bg-dark-bg border border-dark-border text-white px-3 py-2 rounded cursor-pointer focus:outline-none focus:border-cyan-accent"
-                        >
-                            <option value="all">All</option>
-                            <option value="visible">Visible</option>
-                            <option value="hidden">Hidden</option>
-                        </select>
-                    </div>
-
                     {/* Search */}
                     <div>
                         <label className="block text-sm text-text-secondary mb-1">Search</label>
@@ -298,7 +315,7 @@ export default function AllVideosTab() {
             </div>
 
             {/* Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredVideos.length === 0 ? (
                     <div className="col-span-full flex flex-col items-center justify-center py-12">
                         <Play className="w-16 h-16 text-text-secondary mb-4" />
@@ -326,11 +343,6 @@ export default function AllVideosTab() {
                                     <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${getStatusBadge(video.status)}`}>
                                         {video.status}
                                     </span>
-                                    {video.isHidden && (
-                                        <span className="px-2 py-0.5 rounded text-xs font-semibold border bg-purple-900/20 text-purple-400 border-purple-500">
-                                            Hidden
-                                        </span>
-                                    )}
                                     {video.isDeleted && (
                                         <span className="px-2 py-0.5 rounded text-xs font-semibold border bg-red-900/20 text-red-400 border-red-500">
                                             Deleted
@@ -379,13 +391,12 @@ export default function AllVideosTab() {
                                         {selectedVideo.status}
                                     </span>
                                 </div>
-                                <div>
-                                    <p className="text-sm text-text-secondary">Visibility</p>
-                                    <p className="text-white">
-                                        {selectedVideo.isHidden ? "Hidden" : "Visible"}
-                                        {selectedVideo.isDeleted && " (Deleted)"}
-                                    </p>
-                                </div>
+                                {selectedVideo.isDeleted && (
+                                    <div>
+                                        <p className="text-sm text-text-secondary">Deletion State</p>
+                                        <p className="text-red-400">Deleted</p>
+                                    </div>
+                                )}
                             </div>
 
                             {selectedVideo.contentDesc && (
@@ -406,33 +417,92 @@ export default function AllVideosTab() {
                                 </div>
                             )}
 
-                            <div className="flex gap-3 pt-4 border-t border-dark-border">
-                                {!selectedVideo.isHidden ? (
+                            <div className="pt-4 border-t border-dark-border">
+                                {!selectedVideo.isDeleted ? (
                                     <button
-                                        onClick={() => handleHideVideo(selectedVideo.contentId)}
-                                        className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-semibold transition"
+                                        onClick={() => setShowDeleteConfirm(true)}
+                                        disabled={deletingVideo}
+                                        className="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold transition disabled:opacity-50"
                                     >
-                                        Hide Video
+                                        {deletingVideo ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                                                Deleting...
+                                            </>
+                                        ) : (
+                                            "Delete Video"
+                                        )}
                                     </button>
                                 ) : (
-                                    <button
-                                        onClick={() => handleUnhideVideo(selectedVideo.contentId)}
-                                        className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded font-semibold transition"
-                                    >
-                                        Unhide Video
-                                    </button>
+                                    <div className="flex flex-col gap-2">
+                                        <button
+                                            onClick={() => setShowRestoreConfirm(true)}
+                                            disabled={restoringVideo}
+                                            className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded font-semibold transition disabled:opacity-50"
+                                        >
+                                            {restoringVideo ? (
+                                                <>
+                                                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                                                    Restoring...
+                                                </>
+                                            ) : (
+                                                "Restore Video"
+                                            )}
+                                        </button>
+
+                                        {userRole === "ADMIN" && (
+                                            <button
+                                                onClick={() => setShowHardDeleteConfirm(true)}
+                                                disabled={hardDeletingVideo}
+                                                className="w-full px-4 py-2 bg-red-900 hover:bg-red-950 text-white rounded font-semibold transition disabled:opacity-50 border border-red-700"
+                                            >
+                                                {hardDeletingVideo ? (
+                                                    <>
+                                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                                                        Permanently Deleting...
+                                                    </>
+                                                ) : (
+                                                    "Permanently Delete (ADMIN)"
+                                                )}
+                                            </button>
+                                        )}
+                                    </div>
                                 )}
-                                <button
-                                    onClick={() => handleDeleteVideo(selectedVideo.contentId)}
-                                    className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold transition"
-                                >
-                                    Delete Video
-                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
             )}
+
+            <ConfirmModal
+                isOpen={showDeleteConfirm}
+                title="Delete Video?"
+                message="This will soft delete the video, remove it from the platform, and auto-resolve all pending flags."
+                onConfirm={handleDeleteVideo}
+                onCancel={() => setShowDeleteConfirm(false)}
+                confirmText="Delete"
+                variant="danger"
+            />
+
+            <ConfirmModal
+                isOpen={showRestoreConfirm}
+                title="Restore Video?"
+                message="This will restore the video and make it visible on the platform again."
+                onConfirm={handleRestoreVideo}
+                onCancel={() => setShowRestoreConfirm(false)}
+                confirmText="Restore"
+                variant="primary"
+            />
+
+            <ConfirmModal
+                isOpen={showHardDeleteConfirm}
+                title="PERMANENT DELETION"
+                message="This will PERMANENTLY delete the video from the database and S3 storage. This action CANNOT be undone. Are you absolutely sure?"
+                onConfirm={handleHardDeleteVideo}
+                onCancel={() => setShowHardDeleteConfirm(false)}
+                confirmText="Permanently Delete"
+                variant="danger"
+            />
         </div>
     );
 }
