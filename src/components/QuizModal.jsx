@@ -100,7 +100,7 @@ export default function QuizModal({ onClose, category }) {
     };
 
     return (
-        <div className="absolute inset-4 bottom-28 z-50 bg-black/80 backdrop-blur-md rounded-xl flex flex-col overflow-hidden">
+        <div className="absolute inset-4 bottom-28 z-[70] bg-black/80 backdrop-blur-md rounded-xl flex flex-col overflow-hidden">
             {/* Header */}
             <div className={`p-4 border-b ${
                 submitted

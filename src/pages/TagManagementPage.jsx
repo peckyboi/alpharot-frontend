@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { getAuth } from "firebase/auth";
-import { Check, Loader2, RefreshCw, Search, Tag, X } from "lucide-react";
+import { Check, Loader2, RefreshCw, Search, Tag, X, Plus } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -12,6 +12,12 @@ export default function TagManagementPage() {
     const [searchQuery, setSearchQuery] = useState("");
     const [actionTagId, setActionTagId] = useState(null);
     const [refreshKey, setRefreshKey] = useState(0);
+
+    // Tag creation state
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [newTagName, setNewTagName] = useState("");
+    const [newTagDesc, setNewTagDesc] = useState("");
+    const [creating, setCreating] = useState(false);
 
 
     const fetchTags = useCallback(async () => {
@@ -93,6 +99,46 @@ export default function TagManagementPage() {
         }
     };
 
+    const handleCreateTag = async (e) => {
+        e.preventDefault();
+        if (!newTagName.trim()) return;
+
+        setCreating(true);
+        setError(null);
+
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/tags`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    tagName: newTagName.trim(),
+                    tagDesc: newTagDesc.trim() || null,
+                }),
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text || "Failed to create tag");
+            }
+
+            setNewTagName("");
+            setNewTagDesc("");
+            setShowCreateModal(false);
+            setRefreshKey((prev) => prev + 1);
+        } catch (createError) {
+            console.error("Error creating tag:", createError);
+            setError(createError.message || "Failed to create tag");
+        } finally {
+            setCreating(false);
+        }
+    };
+
     const filteredTags = tags.filter((tag) =>
         (tag.tagName || "").toLowerCase().includes(searchQuery.trim().toLowerCase()),
     );
@@ -130,18 +176,27 @@ export default function TagManagementPage() {
                                 Review and moderate tags
                             </p>
                         </div>
-                        <button
-                            onClick={() => setRefreshKey((prev) => prev + 1)}
-                            disabled={loading}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-dark-sidebar border border-dark-border text-sm hover:bg-dark-hover disabled:opacity-50"
-                        >
-                            {loading ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                                <RefreshCw className="w-4 h-4" />
-                            )}
-                            Refresh
-                        </button>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={() => setShowCreateModal(true)}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-cyan-accent text-dark-bg text-sm font-semibold hover:brightness-110"
+                            >
+                                <Plus className="w-4 h-4" />
+                                Create Tag
+                            </button>
+                            <button
+                                onClick={() => setRefreshKey((prev) => prev + 1)}
+                                disabled={loading}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-dark-sidebar border border-dark-border text-sm hover:bg-dark-hover disabled:opacity-50"
+                            >
+                                {loading ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <RefreshCw className="w-4 h-4" />
+                                )}
+                                Refresh
+                            </button>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 mb-6">
@@ -309,6 +364,82 @@ export default function TagManagementPage() {
                         >
                             Dismiss
                         </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Create Tag Modal */}
+            {showCreateModal && (
+                <div
+                    className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+                    onClick={() => setShowCreateModal(false)}
+                >
+                    <div
+                        className="bg-dark-sidebar border border-dark-border rounded-lg w-full max-w-md p-6"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-10 h-10 rounded-full bg-cyan-accent/20 flex items-center justify-center">
+                                <Tag className="w-5 h-5 text-cyan-accent" />
+                            </div>
+                            <h2 className="text-xl font-bold text-white">
+                                Create New Tag
+                            </h2>
+                        </div>
+
+                        <form onSubmit={handleCreateTag}>
+                            <div className="mb-4">
+                                <label className="block text-sm text-text-secondary mb-2">
+                                    Tag Name *
+                                </label>
+                                <input
+                                    type="text"
+                                    value={newTagName}
+                                    onChange={(e) => setNewTagName(e.target.value)}
+                                    placeholder="Enter tag name..."
+                                    className="w-full px-3 py-2 rounded bg-dark-bg border border-dark-border text-white text-sm placeholder:text-text-muted focus:outline-none focus:border-cyan-accent"
+                                    required
+                                    autoFocus
+                                />
+                            </div>
+
+                            <div className="mb-6">
+                                <label className="block text-sm text-text-secondary mb-2">
+                                    Description (optional)
+                                </label>
+                                <textarea
+                                    value={newTagDesc}
+                                    onChange={(e) => setNewTagDesc(e.target.value)}
+                                    placeholder="Enter tag description..."
+                                    rows={3}
+                                    className="w-full px-3 py-2 rounded bg-dark-bg border border-dark-border text-white text-sm placeholder:text-text-muted focus:outline-none focus:border-cyan-accent resize-none"
+                                />
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCreateModal(false)}
+                                    className="flex-1 px-4 py-2 rounded bg-dark-hover text-white text-sm hover:bg-dark-border transition"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={!newTagName.trim() || creating}
+                                    className="flex-1 px-4 py-2 rounded bg-cyan-accent text-dark-bg text-sm font-semibold hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                >
+                                    {creating ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                            Creating...
+                                        </>
+                                    ) : (
+                                        "Create Tag"
+                                    )}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}
