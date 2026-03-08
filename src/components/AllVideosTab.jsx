@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAuth } from "firebase/auth";
-import { Play, Eye, Filter, X, Loader2, Tag as TagIcon, User, Calendar } from "lucide-react";
+import { Play, Eye, Filter, X, Loader2, Tag as TagIcon, User, Calendar, Plus } from "lucide-react";
 import { showToast } from "./Toast";
 import ConfirmModal from "./ConfirmModal";
 
@@ -49,7 +49,7 @@ async function fetchTagById(tagId) {
     return request;
 }
 
-function TagPill({ tagId }) {
+function EditableTagPill({ tagId, onRemove, removing }) {
     const [tag, setTag] = useState(null);
 
     useEffect(() => {
@@ -59,8 +59,19 @@ function TagPill({ tagId }) {
     if (!tag) return null;
 
     return (
-        <span className="px-2 py-1 bg-cyan-900/30 text-cyan-400 rounded-full text-xs font-semibold border border-cyan-500/30">
+        <span className="inline-flex items-center gap-1 px-3 py-1 bg-cyan-900/30 text-cyan-400 rounded-full text-xs font-semibold border border-cyan-500/30">
+            <TagIcon className="w-3 h-3" />
             #{tag.tagName}
+            {onRemove && (
+                <button
+                    onClick={() => onRemove(tagId)}
+                    disabled={removing}
+                    className="ml-1 p-0.5 rounded-full hover:bg-cyan-800 text-cyan-300 hover:text-cyan-200 transition disabled:opacity-50"
+                    title="Remove tag"
+                >
+                    <X className="w-3 h-3" />
+                </button>
+            )}
         </span>
     );
 }
@@ -82,6 +93,13 @@ export default function AllVideosTab() {
     const [statusFilter, setStatusFilter] = useState("APPROVED");
     const [deletedFilter, setDeletedFilter] = useState("active");
     const [searchQuery, setSearchQuery] = useState("");
+
+    // Tag management
+    const [allTags, setAllTags] = useState([]);
+    const [removingTag, setRemovingTag] = useState(null);
+    const [addingTag, setAddingTag] = useState(false);
+    const [showTagSelector, setShowTagSelector] = useState(false);
+    const [tagSearchQuery, setTagSearchQuery] = useState("");
 
     useEffect(() => {
         // Get user role
@@ -145,6 +163,121 @@ export default function AllVideosTab() {
         }
 
         setFilteredVideos(filtered);
+    };
+
+    const fetchAllTags = useCallback(async () => {
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/tags/approved`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setAllTags(data || []);
+            }
+        } catch (error) {
+            console.error("Error fetching tags:", error);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchAllTags();
+    }, [fetchAllTags]);
+
+    const handleRemoveTag = async (tagId) => {
+        if (!selectedVideo) return;
+
+        setRemovingTag(tagId);
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/contents/${selectedVideo.contentId}/tags/${tagId}`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+            });
+
+            if (response.ok) {
+                const updatedTagIds = selectedVideo.tagIds.filter(id => id !== tagId);
+                setSelectedVideo({
+                    ...selectedVideo,
+                    tagIds: updatedTagIds
+                });
+
+                setVideos(videos.map(v =>
+                    v.contentId === selectedVideo.contentId
+                        ? { ...v, tagIds: updatedTagIds }
+                        : v
+                ));
+
+                showToast("Tag removed successfully", "success");
+            } else {
+                showToast("Failed to remove tag", "error");
+            }
+        } catch (error) {
+            console.error("Error removing tag:", error);
+            showToast("Failed to remove tag", "error");
+        } finally {
+            setRemovingTag(null);
+        }
+    };
+
+    const handleAddTag = async (tagId) => {
+        if (!selectedVideo) return;
+
+        if (selectedVideo.tagIds?.includes(tagId)) {
+            showToast("Tag already added", "info");
+            return;
+        }
+
+        setAddingTag(true);
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/contents/${selectedVideo.contentId}/tags`, {
+                method: "PATCH",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ tagId }),
+            });
+
+            if (response.ok) {
+                const updatedTagIds = [...(selectedVideo.tagIds || []), tagId];
+                setSelectedVideo({
+                    ...selectedVideo,
+                    tagIds: updatedTagIds
+                });
+
+                setVideos(videos.map(v =>
+                    v.contentId === selectedVideo.contentId
+                        ? { ...v, tagIds: updatedTagIds }
+                        : v
+                ));
+
+                showToast("Tag added successfully", "success");
+                setShowTagSelector(false);
+                setTagSearchQuery("");
+            } else {
+                showToast("Failed to add tag", "error");
+            }
+        } catch (error) {
+            console.error("Error adding tag:", error);
+            showToast("Failed to add tag", "error");
+        } finally {
+            setAddingTag(false);
+        }
     };
 
     const handleDeleteVideo = async () => {
@@ -406,16 +539,71 @@ export default function AllVideosTab() {
                                 </div>
                             )}
 
-                            {selectedVideo.tagIds && selectedVideo.tagIds.length > 0 && (
-                                <div className="mb-6">
-                                    <h4 className="text-sm font-semibold text-text-secondary mb-2">Tags</h4>
-                                    <div className="flex flex-wrap gap-2">
+                            <div className="mb-6">
+                                <div className="flex items-center justify-between mb-2">
+                                    <h4 className="text-sm font-semibold text-text-secondary">Tags</h4>
+                                    <button
+                                        onClick={() => setShowTagSelector(!showTagSelector)}
+                                        className="flex items-center gap-1 px-2 py-1 text-xs bg-cyan-600 hover:bg-cyan-700 text-white rounded transition"
+                                    >
+                                        <Plus className="w-3 h-3" />
+                                        Add Tag
+                                    </button>
+                                </div>
+
+                                {selectedVideo.tagIds && selectedVideo.tagIds.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2 mb-3">
                                         {selectedVideo.tagIds.map((tagId) => (
-                                            <TagPill key={tagId} tagId={tagId} />
+                                            <EditableTagPill
+                                                key={tagId}
+                                                tagId={tagId}
+                                                onRemove={handleRemoveTag}
+                                                removing={removingTag === tagId}
+                                            />
                                         ))}
                                     </div>
-                                </div>
-                            )}
+                                ) : (
+                                    <p className="text-text-secondary text-sm mb-3">No tags added yet</p>
+                                )}
+
+                                {showTagSelector && (
+                                    <div className="mt-3 p-3 bg-dark-card border border-dark-border rounded">
+                                        <input
+                                            type="text"
+                                            placeholder="Search tags..."
+                                            value={tagSearchQuery}
+                                            onChange={(e) => setTagSearchQuery(e.target.value)}
+                                            className="w-full px-3 py-2 bg-dark-sidebar border border-dark-border rounded text-white placeholder-text-secondary mb-2"
+                                        />
+                                        <div className="max-h-48 overflow-y-auto space-y-1">
+                                            {allTags
+                                                .filter(tag =>
+                                                    tag.tagName.toLowerCase().includes(tagSearchQuery.toLowerCase()) &&
+                                                    !selectedVideo.tagIds?.includes(tag.tagId)
+                                                )
+                                                .map(tag => (
+                                                    <button
+                                                        key={tag.tagId}
+                                                        onClick={() => handleAddTag(tag.tagId)}
+                                                        disabled={addingTag}
+                                                        className="w-full text-left px-3 py-2 text-white hover:bg-dark-hover rounded transition disabled:opacity-50"
+                                                    >
+                                                        <TagIcon className="w-3 h-3 inline mr-2" />
+                                                        {tag.tagName}
+                                                    </button>
+                                                ))}
+                                            {allTags.filter(tag =>
+                                                tag.tagName.toLowerCase().includes(tagSearchQuery.toLowerCase()) &&
+                                                !selectedVideo.tagIds?.includes(tag.tagId)
+                                            ).length === 0 && (
+                                                <p className="text-text-secondary text-sm text-center py-2">
+                                                    {tagSearchQuery ? "No matching tags found" : "All approved tags already added"}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
 
                             <div className="pt-4 border-t border-dark-border">
                                 {!selectedVideo.isDeleted ? (
