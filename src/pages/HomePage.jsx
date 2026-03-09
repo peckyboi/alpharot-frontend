@@ -62,20 +62,6 @@ export default function HomePage() {
         setIsPaused(!shouldPlay);
     };
 
-    useEffect(() => {
-        const fetchContent = async () => {
-            try {
-                const response = await getApprovedContents();
-                if (response?.data) {
-                    setContent(response.data);
-                }
-            } catch (error) {
-                console.error("Error fetching content:", error);
-            }
-        };
-
-        fetchContent();
-    }, []);
 
     useEffect(() => {
         const getTrendingTopics = async () => {
@@ -83,7 +69,18 @@ export default function HomePage() {
                 const response = await getTagsBytrending();
                 if (response?.data) {
                     setTags(response.data);
+                    // Select first tag by default
+                    if (response.data.length > 0 && !selectedTagId) {
+                        const firstTagId = response.data[0].tagId;
+                        setSelectedTagId(firstTagId);
+                        // Fetch content for first tag
+                        const contentResponse = await getContentByTag(firstTagId);
+                        if (contentResponse?.data) {
+                            setContent(contentResponse.data);
+                        }
+                    }
                 }
+
             } catch (error) {
                 console.log(error);
             }
