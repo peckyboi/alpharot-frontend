@@ -8,9 +8,8 @@ export default function TagManagementPage() {
     const [tags, setTags] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [scope, setScope] = useState("pending");
+    const [scope, setScope] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [actionTagId, setActionTagId] = useState(null);
     const [refreshKey, setRefreshKey] = useState(0);
 
     // Tag creation state
@@ -235,7 +234,6 @@ export default function TagManagementPage() {
                                     </thead>
                                     <tbody>
                                         {filteredTags.map((tag) => {
-                                            const busy = actionTagId === tag.tagId;
                                             return (
                                                 <tr
                                                     key={tag.tagId}
