@@ -59,46 +59,6 @@ export default function TagManagementPage() {
         fetchTags();
     }, [scope, refreshKey, fetchTags]);
 
-    const handleTagAction = async (tagId, action) => {
-        setActionTagId(tagId);
-        setError(null);
-        try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            let endpoint = `${API_URL}/tags/${tagId}/reject`;
-            let method = "PATCH";
-
-            if (action === "approve") {
-                endpoint = `${API_URL}/tags/${tagId}/approve`;
-                method = "PATCH";
-            } else if (action === "reject") {
-                endpoint = `${API_URL}/tags/${tagId}/reject`;
-                method = "PATCH";
-            }
-
-            const response = await fetch(endpoint, {
-                method,
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (!response.ok) {
-                const text = await response.text();
-                throw new Error(text || `Failed to ${action} tag`);
-            }
-
-            setRefreshKey((prev) => prev + 1);
-        } catch (actionError) {
-            console.error(`Error performing ${action} on tag:`, actionError);
-            setError(actionError.message || `Failed to ${action} tag`);
-        } finally {
-            setActionTagId(null);
-        }
-    };
-
     const handleCreateTag = async (e) => {
         e.preventDefault();
         if (!newTagName.trim()) return;
@@ -178,7 +138,10 @@ export default function TagManagementPage() {
                         </div>
                         <div className="flex gap-2">
                             <button
-                                onClick={() => setShowCreateModal(true)}
+                                onClick={() => {
+                                    setShowCreateModal(true);
+                                    setError(null);
+                                }}
                                 className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-cyan-accent text-dark-bg text-sm font-semibold hover:brightness-110"
                             >
                                 <Plus className="w-4 h-4" />
@@ -268,9 +231,6 @@ export default function TagManagementPage() {
                                             <th className="text-left px-4 py-3 text-sm font-semibold text-text-secondary">
                                                 Created
                                             </th>
-                                            <th className="text-left px-4 py-3 text-sm font-semibold text-text-secondary min-w-60">
-                                                Actions
-                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -289,44 +249,6 @@ export default function TagManagementPage() {
                                                     </td>
                                                     <td className="px-4 py-3 text-sm text-text-secondary">
                                                         {formatDate(tag.createdAt)}
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <div className="flex flex-wrap gap-2">
-                                                            {!tag.isApproved && (
-                                                                <button
-                                                                    onClick={() =>
-                                                                        handleTagAction(tag.tagId, "approve")
-                                                                    }
-                                                                    disabled={busy}
-                                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-green-700 hover:bg-green-600 text-white text-sm disabled:opacity-50"
-                                                                >
-                                                                    {busy ? (
-                                                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                                                    ) : (
-                                                                        <Check className="w-4 h-4" />
-                                                                    )}
-                                                                    Approve
-                                                                </button>
-                                                            )}
-
-                                                            {tag.isApproved && (
-                                                                <button
-                                                                    onClick={() =>
-                                                                        handleTagAction(tag.tagId, "reject")
-                                                                    }
-                                                                    disabled={busy}
-                                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-yellow-700 hover:bg-yellow-600 text-white text-sm disabled:opacity-50"
-                                                                >
-                                                                    {busy ? (
-                                                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                                                    ) : (
-                                                                        <X className="w-4 h-4" />
-                                                                    )}
-                                                                    Reject
-                                                                </button>
-                                                            )}
-
-                                                        </div>
                                                     </td>
                                                 </tr>
                                             );
@@ -395,7 +317,10 @@ export default function TagManagementPage() {
                                 <input
                                     type="text"
                                     value={newTagName}
-                                    onChange={(e) => setNewTagName(e.target.value)}
+                                    onChange={(e) => {
+                                        setNewTagName(e.target.value);
+                                        if (error) setError(null);
+                                    }}
                                     placeholder="Enter tag name..."
                                     className="w-full px-3 py-2 rounded bg-dark-bg border border-dark-border text-white text-sm placeholder:text-text-muted focus:outline-none focus:border-cyan-accent"
                                     required
@@ -416,10 +341,20 @@ export default function TagManagementPage() {
                                 />
                             </div>
 
+                            {/* Inline error display */}
+                            {error && (
+                                <div className="mb-4 p-3 rounded bg-red-500/10 border border-red-500/50 text-red-400 text-sm">
+                                    {error}
+                                </div>
+                            )}
+
                             <div className="flex gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setShowCreateModal(false)}
+                                    onClick={() => {
+                                        setShowCreateModal(false);
+                                        setError(null);
+                                    }}
                                     className="flex-1 px-4 py-2 rounded bg-dark-hover text-white text-sm hover:bg-dark-border transition"
                                 >
                                     Cancel
