@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import QuizModal from "../components/QuizModal";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/TrendingTopics";
@@ -16,6 +17,7 @@ export default function HomePage() {
     const [isPaused, setIsPaused] = useState(false);
     const [isCommentsOpen, setIsCommentsOpen] = useState(false);
     const [selectedTagId, setSelectedTagId] = useState(null);
+    const [isLoadingContent, setIsLoadingContent] = useState(false);
     const containerRef = useRef(null);
     const videoRefs = useRef([]);
 
@@ -28,6 +30,7 @@ export default function HomePage() {
         try {
             setSelectedTagId(tagId);
             setCurrentVideoIndex(0);
+            setIsLoadingContent(true);
             const response = await getContentByTag(tagId);
             if (response?.data) {
                 setContent(response.data);
@@ -38,23 +41,9 @@ export default function HomePage() {
             }
         } catch (error) {
             console.error("Error fetching content by tag:", error);
-        }
-    };
-
-    const handleResetFilter = async () => {
-        try {
-            setSelectedTagId(null);
-            setCurrentVideoIndex(0);
-            const response = await getApprovedContents();
-            if (response?.data) {
-                setContent(response.data);
-                console.log("Reset to all content");
-                if (containerRef.current) {
-                    containerRef.current.scrollTop = 0;
-                }
-            }
-        } catch (error) {
-            console.error("Error fetching all content:", error);
+            setContent([]);
+        } finally {
+            setIsLoadingContent(false);
         }
     };
 
@@ -63,29 +52,36 @@ export default function HomePage() {
     };
 
     useEffect(() => {
-        const fetchContent = async () => {
-            try {
-                const response = await getApprovedContents();
-                if (response?.data) {
-                    setContent(response.data);
-                }
-            } catch (error) {
-                console.error("Error fetching content:", error);
-            }
-        };
-
-        fetchContent();
-    }, []);
-
-    useEffect(() => {
         const getTrendingTopics = async () => {
             try {
+                setIsLoadingContent(true);
                 const response = await getTagsBytrending();
-                if (response?.data) {
+                if (response?.data && response.data.length > 0) {
                     setTags(response.data);
+                    // Automatically select and load the first trending topic
+                    const firstTag = response.data[0];
+                    setSelectedTagId(firstTag.tagId);
+                    
+                    // Fetch content for the first trending topic
+                    const contentResponse = await getContentByTag(firstTag.tagId);
+                    if (contentResponse?.data) {
+                        setContent(contentResponse.data);
+                        console.log("Auto-loaded first trending topic:", firstTag.tagName);
+                    }
                 }
             } catch (error) {
                 console.log(error);
+                // Fallback to all approved content if trending topics fail
+                try {
+                    const response = await getApprovedContents();
+                    if (response?.data) {
+                        setContent(response.data);
+                    }
+                } catch (fallbackError) {
+                    console.error("Error fetching fallback content:", fallbackError);
+                }
+            } finally {
+                setIsLoadingContent(false);
             }
         };
         getTrendingTopics();
@@ -122,7 +118,6 @@ export default function HomePage() {
                     <TrendingTopics
                         topics={tags}
                         onTopicClick={handleTopicClick}
-                        onReset={handleResetFilter}
                         selectedTagId={selectedTagId}
                     />
                 </div>
@@ -190,9 +185,14 @@ export default function HomePage() {
                                     )}
                                 </div>
                             ))
+                        ) : isLoadingContent ? (
+                            <div className="flex flex-col items-center justify-center h-full w-full text-white">
+                                <Loader2 className="w-12 h-12 animate-spin text-cyan-accent mb-4" />
+                                <p className="text-lg">Loading videos...</p>
+                            </div>
                         ) : (
                             <div className="flex items-center justify-center h-full w-full text-white">
-                                <p className="text-lg">Loading content...</p>
+                                <p className="text-lg">No videos available</p>
                             </div>
                         )}
                     </div>
