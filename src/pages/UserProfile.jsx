@@ -4,12 +4,14 @@ import {getAuth, onAuthStateChanged} from "firebase/auth";
 import ChangePasswordCard from "../components/auth/ChangePasswordCard.jsx";
 
 export default function UserProfilePage(){
+    //global states
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState("view");
     const [currUser, setCurrentUser] = useState(null);
     const [badges, setBadges] = useState([]);
 
+    //fetching data on load
     useEffect(() => {
         const auth = getAuth();
 
@@ -56,6 +58,7 @@ export default function UserProfilePage(){
         return () => unsubscribe();
     }, []);
 
+    //change handler, updates user profile once save is confirmed
     const handleSave = async(updatedData) => {
         if(!currUser) return;
         const newProfile = {...profile, ...updatedData}
@@ -74,6 +77,7 @@ export default function UserProfilePage(){
     if(!currUser) return <div className="text-white bg-black h-screen p-10">Please log in</div>;
     if (!profile) return <div className="text-white bg-black h-screen p-10">User not found</div>;
 
+    //refactored to have other views as separate subcomponents
     return (
         <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen">
 
@@ -111,11 +115,7 @@ export default function UserProfilePage(){
 }
 
 function ProfileView({profile, badges, onEdit}){
-    const [activeTab, setActiveTab] = useState('completed');
     const [selectedBadge, setSelectedBadge] = useState(null);
-
-    //fallbacks
-    const videos = profile.completedCategories || [];
 
     //helps when the image has an error
     const handleImageError = (e) => {
@@ -162,45 +162,32 @@ function ProfileView({profile, badges, onEdit}){
 
             {/* Tabs */}
             <div className="flex gap-8 mt-8 w-full border-b border-gray-800">
-                <TabButton label="Completed" active={activeTab === 'completed'} onClick={() => setActiveTab('completed')} />
-                <TabButton label="Achievements" active={activeTab === 'achievements'} onClick={() => setActiveTab('achievements')} />
+                <button className="text-lg font-bold pb-2 transition border-b-2 text-white border-white cursor-pointer">
+                    Achievements
+                </button>
             </div>
 
-            {/* Tab Content */}
+            {/* Achievements */}
             <div className="mt-6 pb-10">
-                {activeTab === 'completed' && (
-                    <div className='grid grid-cols-4 gap-4'>
-                        {videos.map((video) => (
-                            <div key={video.categoryId} className="aspect-[3/4] bg-gray-900 rounded-xl overflow-hidden relative group border border-gray-800 cursor-pointer">
-                                <img src={video.thumbnailUrl} alt={video.name} onError={handleImageError} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition duration-300" />
-                                <div className="absolute inset-0 flex items-center justify-center"><span className="text-8xl drop-shadow-lg">✓</span></div>
-                                <div className="absolute bottom-3 left-3 font-bold text-sm drop-shadow-md">{video.name}</div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                {activeTab === 'achievements' && (
-                    <div className="grid grid-cols-4 gap-6">
-                        {badges.length === 0 ? (
-                            <p className="col-span-4 text-gray-500 italic text-center mt-8">No achievements yet!</p>
-                        ) : (
-                            badges.map((badge) => (
-                                <div key={badge.tagId} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => setSelectedBadge(badge)}>
-                                    <div className="w-24 h-24 rounded-full border-2 border-gray-700 overflow-hidden group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
-                                        <img
-                                            src={badge.badgeImageUrl || "https://placehold.co/96x96/1a1a1a/666666?text=🏆"}
-                                            alt={badge.tagName}
-                                            onError={handleImageError}
-                                            className="w-full h-full rounded-full object-cover"
-                                        />
-                                    </div>
-                                    <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.tagName || "Unknown Badge"}</span>
+                <div className="grid grid-cols-4 gap-6">
+                    {badges.length === 0 ? (
+                        <p className="col-span-4 text-gray-500 italic text-center mt-8">No achievements yet!</p>
+                    ) : (
+                        badges.map((badge) => (
+                            <div key={badge.tagId} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => setSelectedBadge(badge)}>
+                                <div className="w-24 h-24 rounded-full border-2 border-gray-700 overflow-hidden group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
+                                    <img
+                                        src={badge.badgeImageUrl || "https://placehold.co/96x96/1a1a1a/666666?text=🏆"}
+                                        alt={badge.tagName}
+                                        onError={handleImageError}
+                                        className="w-full h-full rounded-full object-cover"
+                                    />
                                 </div>
-                            ))
-                        )}
-                    </div>
-                )}
+                                <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.tagName || "Unknown Badge"}</span>
+                            </div>
+                        ))
+                    )}
+                </div>
             </div>
 
             {selectedBadge && (
@@ -382,16 +369,5 @@ function InputRow({ label, value, onChange }) {
                 className="w-2/3 bg-transparent text-right text-white focus:outline-none focus:text-cyan-400 transition-colors"
             />
         </div>
-    );
-}
-
-function TabButton({ label, active, onClick }) {
-    return (
-        <button
-            onClick={onClick}
-            className={`text-lg font-bold pb-2 transition border-b-2 ${active ? 'text-white border-white' : 'text-gray-500 border-transparent hover:text-gray-300'} cursor-pointer`}
-        >
-            {label}
-        </button>
     );
 }
