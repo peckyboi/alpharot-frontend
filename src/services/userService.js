@@ -46,3 +46,30 @@ export const saveUserProfile = async(uid, profileData) =>{
         throw error;
     }
 }
+
+export const getUserBadges = async(uid) =>{
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if(!user) throw new Error("User not authenticated");
+    const token = await auth.currentUser.getIdToken();
+
+    try {
+        const response = await fetch(`${API_URL}/me/badges`, {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json",
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch badges");
+        }
+
+        return response.json();
+    } catch (error) {
+        console.error("Error fetching badges:", error);
+        throw error;
+    }
+}

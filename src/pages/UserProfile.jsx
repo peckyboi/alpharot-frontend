@@ -1,16 +1,15 @@
 import React, {useState, useEffect, useRef} from 'react';
-import {getUserProfile, saveUserProfile} from "../services/userService.js";
+import {getUserProfile, saveUserProfile, getUserBadges} from "../services/userService.js";
 import {getAuth, onAuthStateChanged} from "firebase/auth";
 import ChangePasswordCard from "../components/auth/ChangePasswordCard.jsx";
 
 export default function UserProfilePage(){
-    //global states
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState("view");
     const [currUser, setCurrentUser] = useState(null);
+    const [badges, setBadges] = useState([]);
 
-    //fetching data on load
     useEffect(() => {
         const auth = getAuth();
 
@@ -18,40 +17,45 @@ export default function UserProfilePage(){
             if (user) {
                 setCurrentUser(user);
                 try {
-                    const data = await getUserProfile(user.uid);
+                    const [data, badgeData] = await Promise.all([
+                        getUserProfile(user.uid),
+                        getUserBadges(user.uid)
+                    ]);
+
                     if (data) {
                         setProfile(data);
                     } else {
                         console.warn("Profile missing on backend, falling back to empty state")
                         setProfile({
-                        userId: "",
+                            userId: "",
                             email: "",
                             role: "USER",
                             createdAt: "",
                             lastLoginAt: "",
                             completedQuizzes: {},
-
-                        name: "User",
+                            name: "User",
                             username: "guest",
                             bio: "No bio yet!",
                             profilePictureUrl: "",
-
                             achievements: [],
                             completedCategories: []
-                    })
+                        });
                     }
+
+                    setBadges(badgeData || []);
                 } catch (err) {
                     console.error("Failed to load profile", err);
                 }
             } else {
                 setProfile(null);
                 setCurrentUser(null);
+                setBadges([]);
             }
             setLoading(false);
         })
         return () => unsubscribe();
     }, []);
-    //change handler, updates user profile once save is confirmed
+
     const handleSave = async(updatedData) => {
         if(!currUser) return;
         const newProfile = {...profile, ...updatedData}
@@ -70,7 +74,6 @@ export default function UserProfilePage(){
     if(!currUser) return <div className="text-white bg-black h-screen p-10">Please log in</div>;
     if (!profile) return <div className="text-white bg-black h-screen p-10">User not found</div>;
 
-    //refactored to have other views as separate subcomponents
     return (
         <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen">
 
@@ -78,6 +81,7 @@ export default function UserProfilePage(){
             {viewMode === 'view' && (
                 <ProfileView
                     profile={profile}
+                    badges={badges}
                     onEdit={() => setViewMode('edit')}
                 />
             )}
@@ -106,12 +110,12 @@ export default function UserProfilePage(){
     );
 }
 
-function ProfileView({profile, onEdit}){
+function ProfileView({profile, badges, onEdit}){
     const [activeTab, setActiveTab] = useState('completed');
+    const [selectedBadge, setSelectedBadge] = useState(null);
 
     //fallbacks
     const videos = profile.completedCategories || [];
-    const achievementList = profile.achievements || [];
 
     //helps when the image has an error
     const handleImageError = (e) => {
@@ -162,7 +166,7 @@ function ProfileView({profile, onEdit}){
                 <TabButton label="Achievements" active={activeTab === 'achievements'} onClick={() => setActiveTab('achievements')} />
             </div>
 
-            {/* Video Grid */}
+            {/* Tab Content */}
             <div className="mt-6 pb-10">
                 {activeTab === 'completed' && (
                     <div className='grid grid-cols-4 gap-4'>
@@ -178,16 +182,78 @@ function ProfileView({profile, onEdit}){
 
                 {activeTab === 'achievements' && (
                     <div className="grid grid-cols-4 gap-6">
-                        {achievementList.map((badge) => (
-                            <div key={badge.id || badge.title} className="flex flex-col items-center gap-2 group">
-                                <div className="w-24 h-24 rounded-full border-2 border-gray-700 p-1 group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
-                                    <img src={badge.badgeUrl} alt={badge.title} onError={handleImageError} className="w-full h-full rounded-full object-cover" />
+                        {badges.length === 0 ? (
+                            <p className="col-span-4 text-gray-500 italic text-center mt-8">No achievements yet!</p>
+                        ) : (
+                            badges.map((badge) => (
+                                <div key={badge.tagId} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => setSelectedBadge(badge)}>
+                                    <div className="w-24 h-24 rounded-full border-2 border-gray-700 overflow-hidden group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
+                                        <img
+                                            src={badge.badgeImageUrl || "https://placehold.co/96x96/1a1a1a/666666?text=🏆"}
+                                            alt={badge.tagName}
+                                            onError={handleImageError}
+                                            className="w-full h-full rounded-full object-cover"
+                                        />
+                                    </div>
+                                    <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.tagName || "Unknown Badge"}</span>
                                 </div>
-                                <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.title || "Unknown Badge"}</span>
-                            </div>
-                        ))}
+                            ))
+                        )}
                     </div>
                 )}
+            </div>
+
+            {selectedBadge && (
+                <BadgeModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
+            )}
+        </div>
+    );
+}
+
+function BadgeModal({ badge, onClose }) {
+    const completedDate = badge.completedAt?.seconds
+        ? new Date(badge.completedAt.seconds * 1000).toLocaleDateString('en-US', {
+            year: 'numeric', month: 'long', day: 'numeric'
+        })
+        : null;
+
+    const handleImageError = (e) => {
+        e.target.onerror = null;
+        e.target.src = "https://placehold.co/150x150/1a1a1a/666666?text=🏆";
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+            <div className="bg-dark-sidebar border border-dark-border rounded-2xl max-w-md w-full shadow-2xl p-6">
+
+                {/* Badge image + name */}
+                <div className="flex items-center gap-4 mb-4">
+                    <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border border-dark-border">
+                        <img
+                            src={badge.badgeImageUrl || "https://placehold.co/64x64/1a1a1a/666666?text=🏆"}
+                            alt={badge.tagName}
+                            onError={handleImageError}
+                            className="w-full h-full object-cover"
+                        />
+                    </div>
+                    <h2 className="text-2xl font-bold text-white capitalize">{badge.tagName}</h2>
+                </div>
+
+                {/* Description */}
+                <p className="text-gray-400 mb-4">{badge.badgeDescription}</p>
+
+                {/* Completed date */}
+                {completedDate && (
+                    <p className="text-gray-500 text-sm mb-6">Achieved on {completedDate}</p>
+                )}
+
+                {/* Close button */}
+                <button
+                    onClick={onClose}
+                    className="w-full bg-dark-hover hover:bg-white/5 text-white font-medium py-3 rounded-xl transition-all cursor-pointer"
+                >
+                    Close
+                </button>
             </div>
         </div>
     );
