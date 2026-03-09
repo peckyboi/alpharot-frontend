@@ -1,4 +1,4 @@
-import { TrendingUp, Hash, X } from "lucide-react";
+import { TrendingUp, Hash, X, Check } from "lucide-react";
 
 /**
  * TrendingTopics - Displays trending topics/tags
@@ -13,13 +13,13 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                    <TrendingUp className="w-6 h-6 text-gray-400" />
-                    <h2 className="text-xl font-bold text-white">Trending Topics</h2>
+                    <TrendingUp className="w-6 h-6 text-cyan-accent" />
+                    <h2 className="text-xl font-bold text-white">Trending</h2>
                 </div>
                 {selectedTagId && onReset && (
                     <button
                         onClick={onReset}
-                        className="flex items-center gap-1 px-2 py-1 bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 text-xs rounded-lg transition-colors"
+                        className="flex items-center gap-1 px-2 py-1 bg-white/10 hover:bg-white/20 text-gray-300 text-xs rounded-lg transition-colors"
                         title="Show all content"
                     >
                         <X className="w-3 h-3" />
@@ -29,7 +29,7 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
             </div>
 
             {/* Trending Topics List */}
-            <div className="space-y-3">
+            <div className="space-y-2">
                 {topics.length > 0 ? (
                     topics.map((topic, index) => {
                         const isSelected = selectedTagId === topic.tagId;
@@ -37,32 +37,38 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                             <div
                                 key={topic.tagId || index}
                                 onClick={() => onTopicClick && onTopicClick(topic.tagId)}
-                                className={`group rounded-lg p-4 cursor-pointer transition-all duration-200 hover:scale-105 border ${
-                                    isSelected 
-                                        ? 'bg-gray-700/60 border-gray-600 shadow-lg shadow-gray-900/50' 
-                                        : 'bg-gray-800/50 hover:bg-gray-700/70 border-gray-700/50 hover:border-gray-600/70'
+                                className={`group relative rounded-xl p-4 cursor-pointer transition-all duration-200 border-l-4 ${
+                                    isSelected
+                                        ? 'bg-cyan-accent/10 border-l-cyan-accent shadow-lg shadow-cyan-accent/10'
+                                        : 'bg-white/5 hover:bg-white/10 border-l-transparent hover:border-l-white/30'
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-gray-300' : 'text-gray-400'}`} />
-                                            <span className={`font-semibold truncate ${isSelected ? 'text-white' : 'text-white'}`}>
+                                            <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-cyan-accent' : 'text-gray-500 group-hover:text-gray-400'}`} />
+                                            <span className={`font-semibold truncate ${isSelected ? 'text-cyan-accent' : 'text-white'}`}>
                                                 {topic.tagName}
                                             </span>
                                         </div>
                                         {topic.tagDesc && (
-                                            <p className={`text-sm line-clamp-2 ${isSelected ? 'text-gray-300' : 'text-gray-400'}`}>
+                                            <p className={`text-sm line-clamp-2 ml-6 ${isSelected ? 'text-white/70' : 'text-gray-500'}`}>
                                                 {topic.tagDesc}
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex flex-col items-end flex-shrink-0">
-                                        <span className={`text-xs font-semibold ${isSelected ? 'text-gray-300' : 'text-gray-400'}`}>
-                                            #{index + 1}
-                                        </span>
+                                    <div className="flex flex-col items-end flex-shrink-0 gap-1">
+                                        {isSelected ? (
+                                            <div className="w-5 h-5 rounded-full bg-cyan-accent flex items-center justify-center">
+                                                <Check className="w-3 h-3 text-dark-bg" />
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs font-bold text-gray-600">
+                                                #{index + 1}
+                                            </span>
+                                        )}
                                         {topic.contentCount !== undefined && (
-                                            <span className="text-xs text-gray-500 mt-1">
+                                            <span className={`text-xs ${isSelected ? 'text-white/50' : 'text-gray-600'}`}>
                                                 {topic.contentCount} {topic.contentCount === 1 ? 'video' : 'videos'}
                                             </span>
                                         )}
