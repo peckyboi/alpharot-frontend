@@ -199,7 +199,7 @@ export default function FlaggedContentTab() {
             </div>
 
             {/* Video Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {contentIds.map((contentId) => {
                     const video = videos[contentId];
                     const flags = groupedFlags[contentId] || [];
@@ -215,11 +215,10 @@ export default function FlaggedContentTab() {
                             onClick={() => setSelectedContentId(contentId)}
                             className="bg-dark-card rounded-lg border border-dark-border overflow-hidden cursor-pointer hover:border-cyan-accent transition group"
                         >
-                            <div className="relative aspect-[9/16] bg-dark-bg">
-                                {video.thumbnailUrl ? (
-                                    <img
-                                        src={video.thumbnailUrl}
-                                        alt={video.contentName}
+                            <div className="relative aspect-video bg-dark-bg">
+                                {video.url ? (
+                                    <video
+                                        src={video.url}
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -227,7 +226,7 @@ export default function FlaggedContentTab() {
                                         <Play className="w-12 h-12 text-text-muted" />
                                     </div>
                                 )}
-                                <div className="absolute top-2 right-2 flex flex-col gap-1">
+                                <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                                     <span className={`px-2 py-1 rounded text-xs font-semibold border ${statusBadge.className}`}>
                                         {statusBadge.text}
                                     </span>

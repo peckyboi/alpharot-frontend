@@ -55,7 +55,6 @@ export default function VideoReviewPage() {
     const [removingTag, setRemovingTag] = useState(null);
     const [addingTag, setAddingTag] = useState(false);
     const [allTags, setAllTags] = useState([]);
-    const [dragOverTags, setDragOverTags] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const [tagSearchQuery, setTagSearchQuery] = useState("");
 
@@ -206,7 +205,6 @@ export default function VideoReviewPage() {
                 showToast("Tag removed successfully", "success");
                 fetchPendingVideos();
 
-                // Update selected video if open
                 if (selectedVideo?.contentId === videoId) {
                     const updatedTagIds = selectedVideo.tagIds?.filter(id => id !== tagId) || [];
                     setSelectedVideo({ ...selectedVideo, tagIds: updatedTagIds });
@@ -241,7 +239,6 @@ export default function VideoReviewPage() {
                 showToast("Tag added successfully", "success");
                 fetchPendingVideos();
 
-                // Update selected video if open
                 if (selectedVideo?.contentId === videoId) {
                     const updatedTagIds = [...(selectedVideo.tagIds || []), tagId];
                     setSelectedVideo({ ...selectedVideo, tagIds: updatedTagIds });
@@ -257,18 +254,18 @@ export default function VideoReviewPage() {
         }
     };
 
-    const handleDragStop = (e, tag, video) => {
+    const handleDragStop = (e, tag) => {
         setIsDragging(false);
 
-        // Get video card element
-        const videoElement = document.getElementById(`video-${video.contentId}`);
-        if (!videoElement) return;
+        // Get modal drop zone element (the tag assignment area in the modal)
+        const modalDropZone = document.getElementById('modal-tag-drop-zone');
+        if (!modalDropZone) return;
 
-        const rect = videoElement.getBoundingClientRect();
+        const rect = modalDropZone.getBoundingClientRect();
         const mouseX = e.clientX;
         const mouseY = e.clientY;
 
-        // Check if dropped over the video
+        // Check if dropped over the drop zone
         if (
             mouseX >= rect.left &&
             mouseX <= rect.right &&
@@ -276,8 +273,8 @@ export default function VideoReviewPage() {
             mouseY <= rect.bottom
         ) {
             // Check if tag is already assigned
-            if (!video.tagIds?.includes(tag.tagId)) {
-                handleAddTagToVideo(video.contentId, tag.tagId);
+            if (!selectedVideo.tagIds?.includes(tag.tagId)) {
+                handleAddTagToVideo(selectedVideo.contentId, tag.tagId);
             } else {
                 showToast("Tag already assigned to this video", "info");
             }
@@ -387,39 +384,6 @@ export default function VideoReviewPage() {
                     </button>
                 </div>
 
-                {/* Draggable Tag Pool */}
-                <div className="bg-dark-card rounded-lg border border-dark-border p-4 mb-6">
-                    <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-semibold text-white">Available Tags (Drag to Assign)</h3>
-                        <input
-                            type="text"
-                            value={tagSearchQuery}
-                            onChange={(e) => setTagSearchQuery(e.target.value)}
-                            placeholder="Search tags..."
-                            className="px-3 py-1 bg-dark-sidebar border border-dark-border rounded text-white text-sm placeholder-text-secondary focus:outline-none focus:border-cyan-accent transition"
-                        />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {allTags
-                            .filter(tag => tag.tagName.toLowerCase().includes(tagSearchQuery.toLowerCase()))
-                            .map(tag => (
-                                <DraggableTag
-                                    key={tag.tagId}
-                                    tag={tag}
-                                    onDragStart={() => setIsDragging(true)}
-                                    onDragEnd={() => setIsDragging(false)}
-                                    onDrag={() => {}}
-                                    onStop={(e) => {
-                                        // Check each video to see if dropped on it
-                                        videos.forEach(video => {
-                                            handleDragStop(e, tag, video);
-                                        });
-                                    }}
-                                />
-                            ))}
-                    </div>
-                </div>
-
                 {loading && (
                     <div className="flex items-center justify-center h-64">
                         <Loader2 className="w-8 h-8 animate-spin text-cyan-accent" />
@@ -444,17 +408,13 @@ export default function VideoReviewPage() {
                     {videos.map((video) => (
                         <div
                             key={video.contentId}
-                            id={`video-${video.contentId}`}
                             onClick={() => setSelectedVideo(video)}
-                            className={`bg-dark-card rounded-lg border border-dark-border overflow-hidden cursor-pointer hover:border-cyan-accent transition group ${
-                                isDragging ? "ring-2 ring-cyan-accent/50" : ""
-                            }`}
+                            className="bg-dark-card rounded-lg border border-dark-border overflow-hidden cursor-pointer hover:border-cyan-accent transition group"
                         >
-                            <div className="relative aspect-[9/16] bg-dark-bg">
-                                {video.thumbnailUrl ? (
-                                    <img
-                                        src={video.thumbnailUrl}
-                                        alt={video.contentName}
+                            <div className="relative aspect-video bg-dark-bg">
+                                {video.url ? (
+                                    <video
+                                        src={video.url}
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -512,13 +472,14 @@ export default function VideoReviewPage() {
                                     </button>
                                 </div>
 
-                                {/* Video Player */}
-                                <div className="aspect-[9/16] bg-dark-bg rounded-lg mb-4 max-w-md mx-auto">
-                                    {selectedVideo.videoUrl ? (
+                                {/* Video Player - 16:9 aspect ratio */}
+                                <div className="aspect-video bg-dark-bg rounded-lg mb-4">
+                                    {selectedVideo.url ? (
                                         <video
-                                            src={selectedVideo.videoUrl}
+                                            src={selectedVideo.url}
                                             controls
                                             className="w-full h-full rounded-lg"
+                                            autoPlay
                                         />
                                     ) : (
                                         <div className="w-full h-full flex items-center justify-center">
@@ -535,22 +496,65 @@ export default function VideoReviewPage() {
                                     </p>
                                 </div>
 
-                                {/* Tags */}
+                                {/* Tags Section with Drag-and-Drop INSIDE Modal */}
                                 <div className="mb-6">
-                                    <h3 className="text-sm font-semibold text-white mb-2">Tags</h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        {selectedVideo.tagIds && selectedVideo.tagIds.length > 0 ? (
-                                            selectedVideo.tagIds.map(tagId => (
-                                                <EditableTagPill
-                                                    key={tagId}
-                                                    tagId={tagId}
-                                                    onRemove={() => handleRemoveTag(selectedVideo.contentId, tagId)}
-                                                    removing={removingTag === tagId}
-                                                />
-                                            ))
-                                        ) : (
-                                            <p className="text-text-secondary text-sm">No tags assigned</p>
-                                        )}
+                                    <h3 className="text-sm font-semibold text-white mb-3">Tags</h3>
+
+                                    {/* Assigned Tags - Drop Zone */}
+                                    <div
+                                        id="modal-tag-drop-zone"
+                                        className={`min-h-[60px] p-3 border-2 border-dashed rounded-lg mb-4 ${
+                                            isDragging ? 'border-cyan-accent bg-cyan-900/20' : 'border-dark-border bg-dark-sidebar'
+                                        }`}
+                                    >
+                                        <p className="text-xs text-text-secondary mb-2">
+                                            {isDragging ? 'Drop tag here to assign' : 'Assigned tags:'}
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                            {selectedVideo.tagIds && selectedVideo.tagIds.length > 0 ? (
+                                                selectedVideo.tagIds.map(tagId => (
+                                                    <EditableTagPill
+                                                        key={tagId}
+                                                        tagId={tagId}
+                                                        onRemove={() => handleRemoveTag(selectedVideo.contentId, tagId)}
+                                                        removing={removingTag === tagId}
+                                                    />
+                                                ))
+                                            ) : (
+                                                <p className="text-text-muted text-sm">No tags assigned yet</p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Available Tags - Draggable Pool INSIDE MODAL */}
+                                    <div className="bg-dark-bg border border-dark-border rounded-lg p-3">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <h4 className="text-xs font-semibold text-white">Available Tags (Drag to Assign)</h4>
+                                            <input
+                                                type="text"
+                                                value={tagSearchQuery}
+                                                onChange={(e) => setTagSearchQuery(e.target.value)}
+                                                placeholder="Search..."
+                                                className="px-2 py-1 bg-dark-sidebar border border-dark-border rounded text-white text-xs placeholder-text-secondary focus:outline-none focus:border-cyan-accent transition w-32"
+                                            />
+                                        </div>
+                                        <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                                            {allTags
+                                                .filter(tag =>
+                                                    tag.tagName.toLowerCase().includes(tagSearchQuery.toLowerCase()) &&
+                                                    !selectedVideo.tagIds?.includes(tag.tagId)
+                                                )
+                                                .map(tag => (
+                                                    <DraggableTag
+                                                        key={tag.tagId}
+                                                        tag={tag}
+                                                        onDragStart={() => setIsDragging(true)}
+                                                        onDragEnd={() => setIsDragging(false)}
+                                                        onDrag={() => {}}
+                                                        onStop={(e) => handleDragStop(e, tag)}
+                                                    />
+                                                ))}
+                                        </div>
                                     </div>
                                 </div>
 

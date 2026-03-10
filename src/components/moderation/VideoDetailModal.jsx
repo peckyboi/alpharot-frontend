@@ -8,7 +8,7 @@ import { getStatusBadge } from "../../utils/videoHelpers";
  * Used by: AllVideosTab, FlaggedContentTab
  *
  * Supports:
- * - Video playback
+ * - Video playback (16:9 aspect ratio - YouTube style)
  * - Video info display
  * - Tag management (optional)
  * - Custom action buttons
@@ -67,13 +67,14 @@ export default function VideoDetailModal({
                             </button>
                         </div>
 
-                        {/* Video Player */}
-                        <div className="aspect-[9/16] bg-dark-bg rounded-lg mb-4 max-w-md mx-auto">
-                            {video.videoUrl ? (
+                        {/* Video Player - 16:9 aspect ratio */}
+                        <div className="aspect-video bg-dark-bg rounded-lg mb-4">
+                            {video.url ? (
                                 <video
-                                    src={video.videoUrl}
+                                    src={video.url}
                                     controls
                                     className="w-full h-full rounded-lg"
+                                    autoPlay
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center">
@@ -175,13 +176,14 @@ export default function VideoDetailModal({
                                 </button>
                             </div>
 
-                            {/* Video Player */}
-                            <div className="aspect-[9/16] bg-dark-bg rounded-lg mb-4">
-                                {video.videoUrl ? (
+                            {/* Video Player - 16:9 aspect ratio */}
+                            <div className="aspect-video bg-dark-bg rounded-lg mb-4">
+                                {video.url ? (
                                     <video
-                                        src={video.videoUrl}
+                                        src={video.url}
                                         controls
                                         className="w-full h-full rounded-lg"
+                                        autoPlay
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">

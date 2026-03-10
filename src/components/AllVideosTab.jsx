@@ -32,7 +32,6 @@ export default function AllVideosTab() {
         selectedVideo?.tagIds || [],
         () => {
             fetchAllVideos().then(() => {
-                // Update selected video with latest data
                 if (selectedVideo) {
                     const updated = videos.find(v => v.contentId === selectedVideo.contentId);
                     if (updated) setSelectedVideo(updated);
@@ -138,7 +137,7 @@ export default function AllVideosTab() {
                     <h3 className="text-lg font-semibold text-white">Filters</h3>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-text-secondary mb-2">
                             Status
@@ -190,7 +189,7 @@ export default function AllVideosTab() {
             </div>
 
             {/* Video Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredVideos.map((video) => {
                     const statusBadge = getStatusBadge(video.status);
 
@@ -200,11 +199,10 @@ export default function AllVideosTab() {
                             onClick={() => setSelectedVideo(video)}
                             className="bg-dark-card rounded-lg border border-dark-border overflow-hidden cursor-pointer hover:border-cyan-accent transition group"
                         >
-                            <div className="relative aspect-[9/16] bg-dark-bg">
-                                {video.thumbnailUrl ? (
-                                    <img
-                                        src={video.thumbnailUrl}
-                                        alt={video.contentName}
+                            <div className="relative aspect-video bg-dark-bg">
+                                {video.url ? (
+                                    <video
+                                        src={video.url}
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -212,7 +210,7 @@ export default function AllVideosTab() {
                                         <Play className="w-12 h-12 text-text-muted" />
                                     </div>
                                 )}
-                                <div className="absolute top-2 right-2 flex flex-col gap-1">
+                                <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                                     <span className={`px-2 py-1 rounded text-xs font-semibold border ${statusBadge.className}`}>
                                         {statusBadge.text}
                                     </span>
