@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { X, Send, Heart, Trash2, Flag, MoreVertical, Reply } from 'lucide-react';
 import { auth } from '../config/firebase.js';
 import {
@@ -30,15 +30,8 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         img.src = getDicebearAvatar(img.dataset.seed || 'User');
     };
 
-    // Fetch comments when the panel opens
-    useEffect(() => {
-        if (isOpen && videoId) {
-            loadComments();
-        }
-    }, [isOpen, videoId]);
-
-
-    const loadComments = async () => {
+    //basically, it tells React to memorise this function and only change if videoId changes.
+    const loadComments = useCallback(async () => {
         setIsLoading(true);
         try {
             const data = await getVideoComments(videoId);
@@ -48,7 +41,14 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [videoId]);
+
+    // Fetch comments when the panel opens
+    useEffect(() => {
+        if (isOpen && videoId) {
+            loadComments();
+        }
+    }, [isOpen, videoId, loadComments]);
 
     const handleAddComment = async (e) => {
         e.preventDefault();
@@ -56,12 +56,13 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
         try {
             // When replying, include parent metadata so backend can keep thread linkage.
-            const parentComment = comments.find((c) => c.commentId === replyingToCommentId);
+            const targetComment = comments.find((c) => c.commentId === replyingToCommentId);
+            const threadParentId = targetComment?.replyToCommentId || targetComment?.commentId || null;
             const addedComment = await addVideoComment(videoId, {
                 content: newComment,
-                replyToCommentId: parentComment?.commentId || null,
-                replyToUsername: parentComment?.authorName || null,
-                replyToContent: parentComment?.content || null,
+                replyToCommentId: threadParentId, //we keep everything linked to top level parent
+                replyToUsername: targetComment?.authorName || null,
+                replyToContent: targetComment?.content || null,
             });
             setComments(prev => [...prev, addedComment]);
             setNewComment("");
@@ -92,8 +93,27 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         }
     };
 
+    const truncateText = (text, maxLength = 120) => {
+        if (!text) return "";
+        return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+    };
+
+    const scrollCommentIntoView = (commentId) => {
+        if (!commentId) return;
+        const target = document.querySelector(`[data-comment-id="${commentId}"]`);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    };
+
     const handleToggleReply = (commentId) => {
-        setReplyingToCommentId((prev) => (prev === commentId ? null : commentId));
+        setReplyingToCommentId((prev) => {
+            const nextId = prev === commentId ? null : commentId;
+            if (nextId) {
+                requestAnimationFrame(() => scrollCommentIntoView(nextId));
+            }
+            return nextId;
+        });
     };
 
     const handleDelete = async (commentId) => {
@@ -136,7 +156,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const replyTarget = comments.find((c) => c.commentId === replyingToCommentId);
 
     return (
-        <div className="flex flex-col h-full w-full max-w-[400px] shrink-0 z-10 bg-dark-sidebar border-l border-dark-border shadow-2xl animate-slide-in-right">
+        <div className="flex flex-col h-full w-full max-w-100 shrink-0 z-10 bg-dark-sidebar border-l border-dark-border shadow-2xl animate-slide-in-right">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-dark-border">
                 <h2 className="text-lg font-bold text-white">Comments <span className="text-text-muted text-sm font-normal">({comments.length})</span></h2>
@@ -155,7 +175,12 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                     topLevelComments.map((comment) => (
                         <div key={comment.commentId} className="space-y-3">
                             <div
-                                className="flex gap-3 group"
+                                data-comment-id={comment.commentId}
+                                className={`flex gap-3 group rounded-lg px-2 py-1 transition-colors ${
+                                    replyingToCommentId === comment.commentId
+                                        ? 'bg-dark-hover/70 border border-cyan-accent/40'
+                                        : 'border border-transparent'
+                                }`}
                                 onMouseLeave={() => setActiveDropdown(null)}
                             >
                                 {/* Avatar */}
@@ -176,7 +201,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                             {new Date(comment.createdAt).toLocaleDateString()}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-text-secondary mt-1 break-words">{comment.content}</p>
+                                    <p className="text-sm text-text-secondary mt-1 wrap-break-word">{comment.content}</p>
 
                                     <div className="absolute right-0 top-0 flex items-center gap-2">
                                         <button
@@ -228,7 +253,12 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                             {(repliesMap[comment.commentId] || []).map((reply) => (
                                 <div
                                     key={reply.commentId}
-                                    className="ml-11 pl-3 border-l border-dark-border flex gap-3 group"
+                                    data-comment-id={reply.commentId}
+                                    className={`ml-11 pl-3 border-l border-dark-border flex gap-3 group rounded-lg px-2 py-1 transition-colors ${
+                                        replyingToCommentId === reply.commentId
+                                            ? 'bg-dark-hover/70 border border-cyan-accent/40'
+                                            : 'border border-transparent'
+                                    }`}
                                     onMouseLeave={() => setActiveDropdown(null)}
                                 >
                                     <img
@@ -250,7 +280,12 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                         {reply.replyToUsername ? (
                                             <p className="text-[11px] text-cyan-accent/80 mt-1">Replying to @{reply.replyToUsername}</p>
                                         ) : null}
-                                        <p className="text-xs text-text-secondary mt-1 break-words">{reply.content}</p>
+                                        {reply.replyToContent ? (
+                                            <p className="text-[11px] text-text-muted italic mt-0.5 wrap-break-word">
+                                                "{truncateText(reply.replyToContent, 80)}"
+                                            </p>
+                                        ) : null}
+                                        <p className="text-xs text-text-secondary mt-1 wrap-break-word">{reply.content}</p>
 
                                         <div className="absolute right-0 top-0 flex items-center gap-2">
                                             <button
@@ -284,15 +319,15 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
                                         <div className="mt-2 flex items-center gap-3">
                                             <button
-                                                onClick={() => handleToggleReply(comment.commentId)}
+                                                onClick={() => handleToggleReply(reply.commentId)}
                                                 className={`flex items-center gap-1 text-xs transition-colors ${
-                                                    replyingToCommentId === comment.commentId
+                                                    replyingToCommentId === reply.commentId
                                                         ? 'text-cyan-accent'
                                                         : 'text-text-muted hover:text-cyan-accent'
                                                 }`}
                                             >
                                                 <Reply className="w-3 h-3" />
-                                                <span>{replyingToCommentId === comment.commentId ? 'Cancel' : 'Reply'}</span>
+                                                <span>{replyingToCommentId === reply.commentId ? 'Cancel' : 'Reply'}</span>
                                             </button>
                                         </div>
                                         </div>
@@ -318,7 +353,9 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                 Cancel
                             </button>
                         </div>
-                        <p className="text-xs text-text-muted mt-1 truncate">{replyTarget.content}</p>
+                        <p className="text-xs text-text-muted mt-1 wrap-break-word">
+                            "{truncateText(replyTarget.content, 180)}"
+                        </p>
                     </div>
                 ) : null}
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
