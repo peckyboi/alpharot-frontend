@@ -82,6 +82,65 @@ function FlagCommentModal({ commentInfo, onClose, onSubmit }) {
     );
 }
 
+function DeleteCommentModal({ commentInfo, onClose, onConfirm }) {
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleConfirm = async () => {
+        setSubmitting(true);
+        setError('');
+        try {
+            await onConfirm();
+        } catch (err) {
+            setError(err.message || 'Failed to delete comment.');
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-white font-semibold text-sm">Delete comment</h2>
+                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {commentInfo?.content ? (
+                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-red-400/40">
+                        <p className="text-xs text-text-muted font-medium mb-0.5">{commentInfo.authorName}</p>
+                        <p className="text-xs text-text-muted line-clamp-3">{commentInfo.content}</p>
+                    </div>
+                ) : null}
+
+                <p className="text-sm text-text-secondary mb-4">This action cannot be undone.</p>
+                {error ? <p className="text-red-400 text-xs mb-3">{error}</p> : null}
+
+                <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        disabled={submitting}
+                        className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer disabled:opacity-50"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirm}
+                        disabled={submitting}
+                        className="px-4 py-1.5 rounded-lg bg-red-500 hover:bg-red-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                    >
+                        {submitting ? 'Deleting...' : 'Delete'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     // Core panel state
     const [comments, setComments] = useState([]);
@@ -90,6 +149,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const [activeDropdown, setActiveDropdown] = useState(null); // For flag/delete menu
     const [replyingToCommentId, setReplyingToCommentId] = useState(null);
     const [flaggingComment, setFlaggingComment] = useState(null);
+    const [deletingComment, setDeletingComment] = useState(null);
     const [currentUserProfile, setCurrentUserProfile] = useState(null);
     const currentUserId = auth.currentUser?.uid;
 
@@ -126,7 +186,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
     //fetch user profile when panel opens
     useEffect(() =>{
-        const uid = auth.currentUser?.uid;
+        const uid = currentUserId;
         if(!uid) return;
 
         let cancelled = false;
@@ -140,7 +200,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         })();
 
         return () => { cancelled = true; };
-    }, [auth.currentUser?.uid]);
+    }, [currentUserId]);
 
     const handleAddComment = async (e) => {
         e.preventDefault();
@@ -208,14 +268,27 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         });
     };
 
-    const handleDelete = async (commentId) => {
-        if (!window.confirm("Delete this comment?")) return;
+    const handleDelete = (commentId) => {
+        const target = comments.find((c) => c.commentId === commentId);
+        if (!target) return;
+        setDeletingComment({
+            commentId: target.commentId,
+            authorName: target.authorName || 'Unknown',
+            content: target.content || '',
+        });
+        setActiveDropdown(null);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deletingComment?.commentId) return;
         try {
-            await deleteVideoComment(videoId, commentId);
-            setComments(prev => prev.filter(c => c.commentId !== commentId));
+            await deleteVideoComment(videoId, deletingComment.commentId);
+            setComments(prev => prev.filter(c => c.commentId !== deletingComment.commentId));
+            setDeletingComment(null);
             setActiveDropdown(null);
+            showToast("Comment deleted successfully.", "success");
         } catch (error) {
-            console.error("Failed to delete comment:", error);
+            throw new Error(error.message || "Failed to delete comment.");
         }
     };
 
@@ -462,7 +535,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 ) : null}
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
                     <img
-                        src={currentUserProfile?.profilePictureUrl || auth.currentUser?.photoURL || getDicebearAvatar(currentUserProfile.name || 'User')}
+                        src={currentUserProfile?.profilePictureUrl || auth.currentUser?.photoURL || getDicebearAvatar(currentUserProfile?.name || 'User')}
                         alt="You"
                         data-seed={currentUserProfile?.name || auth.currentUser?.displayName || 'User'}
                         onError={handleAvatarError}
@@ -499,6 +572,13 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 commentInfo={flaggingComment}
                 onClose={() => setFlaggingComment(null)}
                 onSubmit={handleSubmitFlag}
+            />
+        ) : null}
+        {deletingComment ? (
+            <DeleteCommentModal
+                commentInfo={deletingComment}
+                onClose={() => setDeletingComment(null)}
+                onConfirm={handleConfirmDelete}
             />
         ) : null}
         </>
