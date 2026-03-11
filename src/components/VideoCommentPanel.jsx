@@ -8,6 +8,7 @@ import {
     deleteVideoComment,
     flagVideoComment
 } from '../services/videoCommentService.js';
+import { getUserProfile } from '../services/userService.js';
 
 export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     // Core panel state
@@ -16,7 +17,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const [isLoading, setIsLoading] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState(null); // For flag/delete menu
     const [replyingToCommentId, setReplyingToCommentId] = useState(null);
-
+    const [currentUserProfile, setCurrentUserProfile] = useState(null);
     const currentUserId = auth.currentUser?.uid;
 
     // Stable avatar fallback used for both author and current-user images
@@ -49,6 +50,24 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
             loadComments();
         }
     }, [isOpen, videoId, loadComments]);
+
+    //fetch user profile when panel opens
+    useEffect(() =>{
+        const uid = auth.currentUser?.uid;
+        if(!uid) return;
+
+        let cancelled = false;
+        (async ()=> {
+            try{
+                const profile = await getUserProfile(uid);
+                if(!cancelled) setCurrentUserProfile(profile);
+            }catch {
+                if(!cancelled) setCurrentUserProfile(null);
+            }
+        })();
+
+        return () => { cancelled = true; };
+    }, [auth.currentUser?.uid]);
 
     const handleAddComment = async (e) => {
         e.preventDefault();
@@ -360,9 +379,9 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 ) : null}
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
                     <img
-                        src={auth.currentUser?.photoURL || getDicebearAvatar(auth.currentUser?.displayName || 'User')}
+                        src={currentUserProfile?.profilePictureUrl || auth.currentUser?.photoURL || getDicebearAvatar(currentUserProfile.name || 'User')}
                         alt="You"
-                        data-seed={auth.currentUser?.displayName || 'User'}
+                        data-seed={currentUserProfile?.name || auth.currentUser?.displayName || 'User'}
                         onError={handleAvatarError}
                         referrerPolicy="no-referrer"
                         className="w-8 h-8 rounded-full object-cover shrink-0 mb-1"
