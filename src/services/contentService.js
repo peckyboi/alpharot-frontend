@@ -246,3 +246,46 @@ export const removeTagFromContent = async (contentId, tagId) => {
         return error;
     }
 };
+
+export const getUserContents = async(userId) => {
+    try{
+        const token = await getAuthToken()
+        return await axios.get(`${API_URL}/contents/user/${userId}`, {
+            headers: {
+                ...(token && {Authorization: `Bearer ${token}`}),
+            },
+        });
+    }catch (error) {
+        console.log(error);
+        throw error; //thrown since error is caught in frontend
+    }
+}
+
+export const deleteContentHard = async(contentId) => {
+    try{
+        const token = await getAuthToken();
+        return await axios.delete(`${API_URL}/contents/${contentId}/hard`, {
+            headers: {
+                ...(token && {Authorization: `Bearer ${token}`}),
+            },
+        });
+    }catch (error) {
+        console.log(error);
+        throw error; //thrown since error is caught in frontend
+    }
+}
+
+export const updateContent = async (contentId, payload) => {
+    try {
+        const token = await getAuthToken();
+        return await axios.put(`${API_URL}/contents/${contentId}`, payload, {
+            headers: {
+                "Content-Type": "application/json",
+                ...(token && {Authorization: `Bearer ${token}`}),
+            },
+        });
+    } catch (error) {
+        console.log(error);
+        throw error;
+    }
+};

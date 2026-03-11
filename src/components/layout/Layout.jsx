@@ -5,6 +5,7 @@ import { auth } from "../../config/firebase";
 import { logOut } from "../../services/authService";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import ToastContainer from "../Toast";
 
 export default function Layout() {
     const [collapsed, setCollapsed] = useState(false);
@@ -122,6 +123,7 @@ export default function Layout() {
 
     return (
         <div className="flex flex-col h-screen bg-dark-bg text-white overflow-hidden">
+            <ToastContainer />
             <Header
                 collapsed={collapsed}
                 onToggleSidebar={() => setCollapsed(!collapsed)}

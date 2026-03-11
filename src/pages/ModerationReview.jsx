@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
-// Added editThread and editPost to the imports!
-import { getThreadReview, getPostReview, dismissThreadFlags, dismissPostFlags, deleteThread, deletePost, editThread, editPost } from '../services/forumService';
+import { getThreadReview, getPostReview, dismissThreadFlags, dismissPostFlags, deleteThread, deletePost, editThread } from '../services/forumService';
 import { getUserProfile } from '../services/userService';
+import { showToast } from '../components/Toast';
 
 function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -52,8 +52,6 @@ export default function ModerationReview() {
 
     // Fallback names state
     const [fallbackUsernames, setFallbackUsernames] = useState({});
-
-    // --- NEW: Inline Editing States ---
     const [isEditing, setIsEditing] = useState(false);
     const [editTitle, setEditTitle] = useState('');
     const [editContent, setEditContent] = useState('');
@@ -108,19 +106,13 @@ export default function ModerationReview() {
         resolveNames();
     }, [data]);
 
-    // --- NEW: Handle Save Action ---
     const handleSaveEdit = async () => {
+        if (isPostReview) return;
         setSavingEdit(true);
         try {
-            if (isPostReview) {
-                await editPost(threadId, postId, { content: editContent });
-                // Update local UI state immediately
-                setData(prev => ({ ...prev, post: { ...prev.post, content: editContent } }));
-            } else {
-                await editThread(threadId, { title: editTitle, content: editContent });
-                // Update local UI state immediately
-                setData(prev => ({ ...prev, thread: { ...prev.thread, title: editTitle, content: editContent } }));
-            }
+            await editThread(threadId, { title: editTitle, content: editContent });
+            // Update local UI state immediately
+            setData(prev => ({ ...prev, thread: { ...prev.thread, title: editTitle, content: editContent } }));
             setIsEditing(false);
         } catch (err) {
             console.error("Failed to save edit:", err);
@@ -134,9 +126,11 @@ export default function ModerationReview() {
         try {
             if (isPostReview) await dismissPostFlags(threadId, postId);
             else await dismissThreadFlags(threadId);
+            showToast('Flags dismissed successfully', 'success');
             navigate('/moderation');
         } catch (err) {
             console.error(err);
+            showToast('Failed to dismiss flags', 'error');
         }
     };
 
@@ -145,9 +139,11 @@ export default function ModerationReview() {
         try {
             if (isPostReview) await deletePost(threadId, postId);
             else await deleteThread(threadId);
+            showToast(`${isPostReview ? 'Post' : 'Thread'} deleted successfully`, 'success');
             navigate('/moderation');
         } catch (err) {
             console.error(err);
+            showToast(`Failed to delete ${isPostReview ? 'post' : 'thread'}`, 'error');
         }
     };
 
@@ -205,9 +201,11 @@ export default function ModerationReview() {
                                     {/* Hide action buttons while editing */}
                                     {!isEditing && (
                                         <>
-                                            <button onClick={() => setIsEditing(true)} className="text-text-muted hover:text-white transition cursor-pointer" title="Edit content (Admin)">
-                                                <Pencil className="w-4 h-4" />
-                                            </button>
+                                            {!isPostReview ? (
+                                                <button onClick={() => setIsEditing(true)} className="text-text-muted hover:text-white transition cursor-pointer" title="Edit content (Admin)">
+                                                    <Pencil className="w-4 h-4" />
+                                                </button>
+                                            ) : null}
                                             <button onClick={handleDelete} className="text-text-muted hover:text-red-400 transition cursor-pointer" title="Delete content (Admin)">
                                                 <Trash2 className="w-4 h-4" />
                                             </button>
@@ -223,7 +221,7 @@ export default function ModerationReview() {
                             )}
 
                             {/* Inline editing */}
-                            {isEditing ? (
+                            {isEditing && !isPostReview ? (
                                 <div className="flex flex-col gap-3 mt-3">
                                     {!isPostReview && (
                                         <input

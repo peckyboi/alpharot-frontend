@@ -1,4 +1,5 @@
-import { TrendingUp, Hash, X } from "lucide-react";
+import { useState } from "react";
+import { TrendingUp, Hash, X, Search } from "lucide-react";
 
 /**
  * TrendingTopics - Displays trending topics/tags
@@ -8,30 +9,46 @@ import { TrendingUp, Hash, X } from "lucide-react";
  * @param {Number} selectedTagId - Currently selected tag ID
  */
 export default function TrendingTopics({ topics = [], onTopicClick, onReset, selectedTagId }) {
+    const [searchQuery, setSearchQuery] = useState("");
+
+    // Filter topics based on search query
+    const filteredTopics = topics.filter(topic =>
+        topic.tagName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (topic.tagDesc && topic.tagDesc.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+
     return (
         <div className="w-80 h-[90%] bg-dark-sidebar backdrop-blur-sm rounded-xl p-6 overflow-y-auto">
             {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                    <TrendingUp className="w-6 h-6 text-gray-400" />
-                    <h2 className="text-xl font-bold text-white">Trending Topics</h2>
-                </div>
-                {selectedTagId && onReset && (
+            <div className="flex items-center gap-3 mb-6">
+                <TrendingUp className="w-6 h-6 text-gray-400" />
+                <h2 className="text-xl font-bold text-white">Trending Topics</h2>
+            </div>
+
+            {/* Search Bar */}
+            <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                    type="text"
+                    placeholder="Search topics..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-gray-600 focus:bg-gray-700/50 transition-colors"
+                />
+                {searchQuery && (
                     <button
-                        onClick={onReset}
-                        className="flex items-center gap-1 px-2 py-1 bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 text-xs rounded-lg transition-colors"
-                        title="Show all content"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
                     >
-                        <X className="w-3 h-3" />
-                        Clear
+                        <X className="w-4 h-4" />
                     </button>
                 )}
             </div>
 
             {/* Trending Topics List */}
             <div className="space-y-3">
-                {topics.length > 0 ? (
-                    topics.map((topic, index) => {
+                {filteredTopics.length > 0 ? (
+                    filteredTopics.map((topic, index) => {
                         const isSelected = selectedTagId === topic.tagId;
                         return (
                             <div
@@ -46,7 +63,7 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-gray-300' : 'text-gray-400'}`} />
+                                            <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-green-400' : 'text-gray-400'}`} />
                                             <span className={`font-semibold truncate ${isSelected ? 'text-white' : 'text-white'}`}>
                                                 {topic.tagName}
                                             </span>
@@ -74,7 +91,11 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                 ) : (
                     <div className="flex flex-col items-center justify-center py-12 text-gray-500">
                         <TrendingUp className="w-12 h-12 mb-3 opacity-50" />
-                        <p className="text-sm text-center">No trending topics available</p>
+                        <p className="text-sm text-center">
+                            {searchQuery
+                                ? `No topics found for "${searchQuery}"`
+                                : "No trending topics available"}
+                        </p>
                     </div>
                 )}
             </div>
