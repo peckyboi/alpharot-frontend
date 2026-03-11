@@ -1,15 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { getAuth } from "firebase/auth";
-import { Play, Check, X, Eye, Clock, Loader2, Tag, User } from "lucide-react";
+import { Play, Check, X, Eye, Loader2, Tag, User } from "lucide-react";
 import Draggable from "react-draggable";
 import FlaggedContentTab from "../components/FlaggedContentTab";
 import AllVideosTab from "../components/AllVideosTab";
 import EditableTagPill from "../components/tags/EditableTagPill";
 import UploaderInfo from "../components/moderation/UploaderInfo";
-import { formatDate } from "../utils/formatters";
 import { showToast } from "../components/Toast";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import {
+    getPendingContents,
+    approveContent,
+    rejectContent,
+    addTagToContent,
+    removeTagFromContent
+} from "../services/contentService";
+import { getApprovedTags } from "../services/tagService";
 
 // DraggableTag component - unique to VideoReviewPage
 function DraggableTag({ tag, onDrag, onStop, onDragStart, onDragEnd }) {
@@ -60,20 +64,10 @@ export default function VideoReviewPage() {
 
     const fetchAllTags = useCallback(async () => {
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await getApprovedTags();
 
-            const response = await fetch(`${API_URL}/tags/approved`, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setAllTags(data || []);
+            if (response.status === 200) {
+                setAllTags(response.data || []);
             }
         } catch (error) {
             console.error("Error fetching tags:", error);
@@ -94,19 +88,10 @@ export default function VideoReviewPage() {
         setLoading(true);
         setError(null);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await getPendingContents();
 
-            const response = await fetch(`${API_URL}/contents/pending`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setVideos(data);
+            if (response.status === 200) {
+                setVideos(response.data);
             } else {
                 throw new Error("Failed to fetch videos");
             }
@@ -120,18 +105,9 @@ export default function VideoReviewPage() {
     const handleApprove = async (video) => {
         setActionLoading(video.contentId);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await approveContent(video.contentId);
 
-            const response = await fetch(`${API_URL}/contents/${video.contentId}/approve`, {
-                method: "PATCH",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
+            if (response.status === 200) {
                 showToast("Video approved successfully", "success");
                 fetchPendingVideos();
                 setSelectedVideo(null);
@@ -158,19 +134,9 @@ export default function VideoReviewPage() {
 
         setActionLoading(videoToReject.contentId);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await rejectContent(videoToReject.contentId, rejectReason.trim());
 
-            const response = await fetch(`${API_URL}/contents/${videoToReject.contentId}/deny`, {
-                method: "PATCH",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ reason: rejectReason.trim() }),
-            });
-
-            if (response.ok) {
+            if (response.status === 200) {
                 showToast("Video rejected", "success");
                 fetchPendingVideos();
                 setSelectedVideo(null);
@@ -190,18 +156,9 @@ export default function VideoReviewPage() {
     const handleRemoveTag = async (videoId, tagId) => {
         setRemovingTag(tagId);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await removeTagFromContent(videoId, tagId);
 
-            const response = await fetch(`${API_URL}/contents/${videoId}/tags/${tagId}`, {
-                method: "DELETE",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
+            if (response.status === 200) {
                 showToast("Tag removed successfully", "success");
                 fetchPendingVideos();
 
@@ -223,19 +180,9 @@ export default function VideoReviewPage() {
     const handleAddTagToVideo = async (videoId, tagId) => {
         setAddingTag(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await addTagToContent(videoId, tagId);
 
-            const response = await fetch(`${API_URL}/contents/${videoId}/tags`, {
-                method: "PATCH",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ tagId }),
-            });
-
-            if (response.ok) {
+            if (response.status === 200) {
                 showToast("Tag added successfully", "success");
                 fetchPendingVideos();
 

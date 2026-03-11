@@ -1,4 +1,6 @@
 import { auth } from '../config/firebase';
+import axios from "axios";
+import { getAuthToken } from "./authService";
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
@@ -31,5 +33,42 @@ export const inviteModerator = async (email) => {
     } catch (error) {
         console.error('Error sending moderator invitation:', error);
         throw error;
+    }
+};
+
+export const getFlagsByContent = async (status = "PENDING") => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(
+            `${API_BASE}/admin/flags/by-content?status=${status}`,
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const resolveFlag = async (flagId, resolution) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.post(
+            `${API_BASE}/admin/flags/${flagId}/resolve`,
+            { resolution },
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
     }
 };

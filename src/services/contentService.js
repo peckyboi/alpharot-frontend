@@ -73,3 +73,176 @@ export const getContentByTag = async (tagId) => {
         return error;
     }
 };
+
+
+export const getPendingContents = async () => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/contents/pending`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const getAllContents = async () => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/admin/all-contents`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const getContentById = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/contents/${contentId}`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const approveContent = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.patch(
+            `${API_URL}/contents/${contentId}/approve`,
+            {},
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const rejectContent = async (contentId, reason) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.patch(
+            `${API_URL}/contents/${contentId}/deny`,
+            { reason },
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const deleteContent = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.delete(`${API_URL}/contents/${contentId}`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const restoreContent = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.patch(
+            `${API_URL}/contents/${contentId}/restore`,
+            {},
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const hardDeleteContent = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.delete(
+            `${API_URL}/admin/${contentId}/hard-delete`,
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const addTagToContent = async (contentId, tagId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.patch(
+            `${API_URL}/contents/${contentId}/tags`,
+            { tagId },
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const removeTagFromContent = async (contentId, tagId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.delete(
+            `${API_URL}/contents/${contentId}/tags/${tagId}`,
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};

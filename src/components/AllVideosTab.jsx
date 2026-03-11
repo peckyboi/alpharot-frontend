@@ -1,15 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { getAuth } from "firebase/auth";
 import { Play, Eye, Filter, Loader2 } from "lucide-react";
 import { showToast } from "./Toast";
 import ConfirmModal from "./ConfirmModal";
-import EditableTagPill from "./tags/EditableTagPill";
 import VideoDetailModal from "./moderation/VideoDetailModal";
-import { useVideoTagManagement } from "../hooks/useVideoTagManagement";
-import { useVideoActions } from "../hooks/useVideoActions";
+import DraggableTagManagement from "./tags/DraggableTagManagement";
 import { getStatusBadge } from "../utils/videoHelpers";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import {
+    getAllContents,
+    deleteContent,
+    restoreContent,
+    hardDeleteContent,
+    addTagToContent,
+    removeTagFromContent
+} from "../services/contentService";
+import { getApprovedTags } from "../services/tagService";
 
 export default function AllVideosTab() {
     const [videos, setVideos] = useState([]);
@@ -26,38 +31,27 @@ export default function AllVideosTab() {
     const [deletedFilter, setDeletedFilter] = useState("active");
     const [searchQuery, setSearchQuery] = useState("");
 
-    // Tag management hook
-    const tagManagement = useVideoTagManagement(
-        selectedVideo?.contentId,
-        selectedVideo?.tagIds || [],
-        () => {
-            fetchAllVideos().then(() => {
-                if (selectedVideo) {
-                    const updated = videos.find(v => v.contentId === selectedVideo.contentId);
-                    if (updated) setSelectedVideo(updated);
-                }
-            });
-        }
-    );
+    // Action states
+    const [deleting, setDeleting] = useState(false);
+    const [restoring, setRestoring] = useState(false);
+    const [hardDeleting, setHardDeleting] = useState(false);
 
-    // Video actions hook
-    const {
-        handleDelete,
-        handleRestore,
-        handleHardDelete,
-        deleting,
-        restoring,
-        hardDeleting,
-    } = useVideoActions(
-        selectedVideo?.contentId,
-        () => {
-            setSelectedVideo(null);
-            setShowDeleteConfirm(false);
-            setShowRestoreConfirm(false);
-            setShowHardDeleteConfirm(false);
-            fetchAllVideos();
+    // Tag management states
+    const [removingTag, setRemovingTag] = useState(null);
+    const [addingTag, setAddingTag] = useState(false);
+    const [allTags, setAllTags] = useState([]);
+    const [isDragging, setIsDragging] = useState(false);
+
+    const fetchAllTags = useCallback(async () => {
+        try {
+            const response = await getApprovedTags();
+            if (response.status === 200) {
+                setAllTags(response.data || []);
+            }
+        } catch (error) {
+            console.error("Error fetching tags:", error);
         }
-    );
+    }, []);
 
     useEffect(() => {
         const auth = getAuth();
@@ -65,7 +59,8 @@ export default function AllVideosTab() {
             setUserRole(result.claims.role);
         });
         fetchAllVideos();
-    }, []);
+        fetchAllTags();
+    }, [fetchAllTags]);
 
     useEffect(() => {
         applyFilters();
@@ -74,19 +69,9 @@ export default function AllVideosTab() {
     const fetchAllVideos = async () => {
         setLoading(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(`${API_URL}/admin/all-contents`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                setVideos(data || []);
+            const response = await getAllContents();
+            if (response.status === 200) {
+                setVideos(response.data || []);
             }
         } catch (error) {
             console.error("Error fetching videos:", error);
@@ -118,6 +103,125 @@ export default function AllVideosTab() {
         }
 
         setFilteredVideos(filtered);
+    };
+
+    const handleDelete = async () => {
+        if (!selectedVideo) return;
+
+        setDeleting(true);
+        try {
+            const response = await deleteContent(selectedVideo.contentId);
+
+            if (response.status === 200) {
+                showToast("Video deleted successfully", "success");
+                setSelectedVideo(null);
+                setShowDeleteConfirm(false);
+                fetchAllVideos();
+            } else {
+                showToast("Failed to delete video", "error");
+            }
+        } catch (error) {
+            console.error("Error deleting video:", error);
+            showToast("Failed to delete video", "error");
+        } finally {
+            setDeleting(false);
+        }
+    };
+
+    const handleRestore = async () => {
+        if (!selectedVideo) return;
+
+        setRestoring(true);
+        try {
+            const response = await restoreContent(selectedVideo.contentId);
+
+            if (response.status === 200) {
+                showToast("Video restored successfully", "success");
+                setSelectedVideo(null);
+                setShowRestoreConfirm(false);
+                fetchAllVideos();
+            } else {
+                showToast("Failed to restore video", "error");
+            }
+        } catch (error) {
+            console.error("Error restoring video:", error);
+            showToast("Failed to restore video", "error");
+        } finally {
+            setRestoring(false);
+        }
+    };
+
+    const handleHardDelete = async () => {
+        if (!selectedVideo) return;
+
+        setHardDeleting(true);
+        try {
+            const response = await hardDeleteContent(selectedVideo.contentId);
+
+            if (response.status === 200) {
+                showToast("Video permanently deleted", "success");
+                setSelectedVideo(null);
+                setShowHardDeleteConfirm(false);
+                fetchAllVideos();
+            } else {
+                showToast("Failed to permanently delete video", "error");
+            }
+        } catch (error) {
+            console.error("Error permanently deleting video:", error);
+            showToast("Failed to permanently delete video", "error");
+        } finally {
+            setHardDeleting(false);
+        }
+    };
+
+    const handleRemoveTag = async (tagId) => {
+        if (!selectedVideo) return;
+
+        setRemovingTag(tagId);
+        try {
+            const response = await removeTagFromContent(selectedVideo.contentId, tagId);
+
+            if (response.status === 200) {
+                showToast("Tag removed successfully", "success");
+                fetchAllVideos();
+
+                // Update selected video
+                const updatedTagIds = selectedVideo.tagIds?.filter(id => id !== tagId) || [];
+                setSelectedVideo({ ...selectedVideo, tagIds: updatedTagIds });
+            } else {
+                showToast("Failed to remove tag", "error");
+            }
+        } catch (error) {
+            console.error("Error removing tag:", error);
+            showToast("Failed to remove tag", "error");
+        } finally {
+            setRemovingTag(null);
+        }
+    };
+
+    const handleAddTag = async (tagId) => {
+        if (!selectedVideo) return;
+
+        setAddingTag(true);
+        try {
+            const response = await addTagToContent(selectedVideo.contentId, tagId);
+
+            if (response.status === 200) {
+                showToast("Tag added successfully", "success");
+                fetchAllVideos();
+
+                // Update selected video
+                const updatedTagIds = [...(selectedVideo.tagIds || []), tagId];
+                setSelectedVideo({ ...selectedVideo, tagIds: updatedTagIds });
+            } else {
+                showToast("Failed to add tag", "error");
+            }
+        } catch (error) {
+            console.error("Error adding tag:", error);
+            showToast("Failed to add tag", "error");
+        } finally {
+            setAddingTag(false);
+        }
     };
 
     if (loading) {
@@ -247,15 +351,18 @@ export default function AllVideosTab() {
                     video={selectedVideo}
                     onClose={() => setSelectedVideo(null)}
                     variant="single"
-                    showTagManagement={true}
-                    tagManagement={{
-                        onRemove: tagManagement.handleRemoveTag,
-                        onAdd: tagManagement.handleAddTag,
-                        removingTag: tagManagement.removingTag,
-                        adding: tagManagement.addingTag,
-                        showSelector: tagManagement.showTagSelector,
-                        setShowSelector: tagManagement.setShowTagSelector,
-                    }}
+                    tagManagementUI={
+                        <DraggableTagManagement
+                            assignedTagIds={selectedVideo.tagIds}
+                            allTags={allTags}
+                            onRemoveTag={handleRemoveTag}
+                            onAddTag={handleAddTag}
+                            removingTag={removingTag}
+                            isDragging={isDragging}
+                            onDragStart={() => setIsDragging(true)}
+                            onDragEnd={() => setIsDragging(false)}
+                        />
+                    }
                     actions={
                         !selectedVideo.isDeleted ? (
                             <button
@@ -335,7 +442,7 @@ export default function AllVideosTab() {
             <ConfirmModal
                 isOpen={showHardDeleteConfirm}
                 title="Permanently Delete Video"
-                message="WARNING: This will PERMANENTLY delete this video and cannot be undone. All data will be lost forever."
+                message="⚠️ WARNING: This will PERMANENTLY delete this video and cannot be undone. All data will be lost forever."
                 onConfirm={handleHardDelete}
                 onCancel={() => setShowHardDeleteConfirm(false)}
                 confirmText="Permanently Delete"

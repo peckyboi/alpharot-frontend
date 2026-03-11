@@ -1,14 +1,14 @@
-import { useState, useEffect } from "react";
-import { getAuth } from "firebase/auth";
+import { useState, useEffect, useCallback } from "react";
 import { Flag, Play, Loader2 } from "lucide-react";
 import { showToast } from "./Toast";
 import ConfirmModal from "./ConfirmModal";
 import VideoDetailModal from "./moderation/VideoDetailModal";
-import { useVideoTagManagement } from "../hooks/useVideoTagManagement";
+import DraggableTagManagement from "./tags/DraggableTagManagement";
 import { getStatusBadge } from "../utils/videoHelpers";
 import { formatDate } from "../utils/formatters";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { getFlagsByContent, resolveFlag } from "../services/adminService";
+import { getContentById, deleteContent, addTagToContent, removeTagFromContent } from "../services/contentService";
+import { getApprovedTags } from "../services/tagService";
 
 export default function FlaggedContentTab() {
     const [groupedFlags, setGroupedFlags] = useState({});
@@ -21,44 +21,39 @@ export default function FlaggedContentTab() {
     const [statusFilter, setStatusFilter] = useState("PENDING");
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+    // Tag management states
+    const [removingTag, setRemovingTag] = useState(null);
+    const [addingTag, setAddingTag] = useState(false);
+    const [allTags, setAllTags] = useState([]);
+    const [isDragging, setIsDragging] = useState(false);
+
     const selectedVideo = selectedContentId ? videos[selectedContentId] : null;
 
-    // Tag management hook
-    const tagManagement = useVideoTagManagement(
-        selectedContentId,
-        selectedVideo?.tagIds || [],
-        () => {
-            if (selectedContentId) {
-                fetchVideoDetails([selectedContentId]);
+    const fetchAllTags = useCallback(async () => {
+        try {
+            const response = await getApprovedTags();
+            if (response.status === 200) {
+                setAllTags(response.data || []);
             }
+        } catch (error) {
+            console.error("Error fetching tags:", error);
         }
-    );
+    }, []);
 
     useEffect(() => {
         fetchFlags();
-    }, [statusFilter]);
+        fetchAllTags();
+    }, [statusFilter, fetchAllTags]);
 
     const fetchFlags = async () => {
         setLoading(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await getFlagsByContent(statusFilter);
 
-            const response = await fetch(
-                `${API_URL}/admin/flags/by-content?status=${statusFilter}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
+            if (response.status === 200) {
+                setGroupedFlags(response.data || {});
 
-            if (response.ok) {
-                const data = await response.json();
-                setGroupedFlags(data || {});
-
-                const contentIds = Object.keys(data || {});
+                const contentIds = Object.keys(response.data || {});
                 await fetchVideoDetails(contentIds);
             }
         } catch (error) {
@@ -71,21 +66,12 @@ export default function FlaggedContentTab() {
 
     const fetchVideoDetails = async (contentIds) => {
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
             const videoData = {};
             for (const contentId of contentIds) {
-                const response = await fetch(`${API_URL}/contents/${contentId}`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                });
+                const response = await getContentById(contentId);
 
-                if (response.ok) {
-                    const data = await response.json();
-                    videoData[contentId] = data;
+                if (response.status === 200) {
+                    videoData[contentId] = response.data;
                 }
             }
             setVideos(prevVideos => ({ ...prevVideos, ...videoData }));
@@ -102,21 +88,11 @@ export default function FlaggedContentTab() {
 
         setResolvingFlags(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
             const flags = groupedFlags[contentId] || [];
 
             for (const flag of flags) {
                 if (flag.status === "PENDING") {
-                    await fetch(`${API_URL}/admin/flags/${flag.flagId}/resolve`, {
-                        method: "POST",
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({ resolution: resolution.trim() }),
-                    });
+                    await resolveFlag(flag.flagId, resolution.trim());
                 }
             }
 
@@ -137,31 +113,79 @@ export default function FlaggedContentTab() {
 
         setDeletingVideo(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await deleteContent(selectedContentId);
 
-            const response = await fetch(`${API_URL}/contents/${selectedContentId}`, {
-                method: "DELETE",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-            });
-
-            if (response.ok) {
+            if (response.status === 200) {
                 showToast("Video deleted successfully (flags auto-resolved)", "success");
                 setSelectedContentId(null);
                 setShowDeleteConfirm(false);
                 fetchFlags();
             } else {
-                const error = await response.text();
-                showToast(error || "Failed to delete video", "error");
+                showToast("Failed to delete video", "error");
             }
         } catch (error) {
             console.error("Error deleting video:", error);
             showToast("Failed to delete video", "error");
         } finally {
             setDeletingVideo(false);
+        }
+    };
+
+    const handleRemoveTag = async (tagId) => {
+        if (!selectedContentId) return;
+
+        setRemovingTag(tagId);
+        try {
+            const response = await removeTagFromContent(selectedContentId, tagId);
+
+            if (response.status === 200) {
+                showToast("Tag removed successfully", "success");
+
+                // Update selected video
+                if (selectedVideo) {
+                    const updatedTagIds = selectedVideo.tagIds?.filter(id => id !== tagId) || [];
+                    setVideos(prev => ({
+                        ...prev,
+                        [selectedContentId]: { ...selectedVideo, tagIds: updatedTagIds }
+                    }));
+                }
+            } else {
+                showToast("Failed to remove tag", "error");
+            }
+        } catch (error) {
+            console.error("Error removing tag:", error);
+            showToast("Failed to remove tag", "error");
+        } finally {
+            setRemovingTag(null);
+        }
+    };
+
+    const handleAddTag = async (tagId) => {
+        if (!selectedContentId) return;
+
+        setAddingTag(true);
+        try {
+            const response = await addTagToContent(selectedContentId, tagId);
+
+            if (response.status === 200) {
+                showToast("Tag added successfully", "success");
+
+                // Update selected video
+                if (selectedVideo) {
+                    const updatedTagIds = [...(selectedVideo.tagIds || []), tagId];
+                    setVideos(prev => ({
+                        ...prev,
+                        [selectedContentId]: { ...selectedVideo, tagIds: updatedTagIds }
+                    }));
+                }
+            } else {
+                showToast("Failed to add tag", "error");
+            }
+        } catch (error) {
+            console.error("Error adding tag:", error);
+            showToast("Failed to add tag", "error");
+        } finally {
+            setAddingTag(false);
         }
     };
 
@@ -262,15 +286,18 @@ export default function FlaggedContentTab() {
                     video={selectedVideo}
                     onClose={() => setSelectedContentId(null)}
                     variant="split"
-                    showTagManagement={true}
-                    tagManagement={{
-                        onRemove: tagManagement.handleRemoveTag,
-                        onAdd: tagManagement.handleAddTag,
-                        removingTag: tagManagement.removingTag,
-                        adding: tagManagement.addingTag,
-                        showSelector: tagManagement.showTagSelector,
-                        setShowSelector: tagManagement.setShowTagSelector,
-                    }}
+                    tagManagementUI={
+                        <DraggableTagManagement
+                            assignedTagIds={selectedVideo.tagIds}
+                            allTags={allTags}
+                            onRemoveTag={handleRemoveTag}
+                            onAddTag={handleAddTag}
+                            removingTag={removingTag}
+                            isDragging={isDragging}
+                            onDragStart={() => setIsDragging(true)}
+                            onDragEnd={() => setIsDragging(false)}
+                        />
+                    }
                     actions={
                         <button
                             onClick={() => setShowDeleteConfirm(true)}

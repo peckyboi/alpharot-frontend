@@ -1,16 +1,14 @@
-import { Play, X, Plus, Loader2 } from "lucide-react";
-import EditableTagPill from "../tags/EditableTagPill";
-import TagSelector from "../tags/TagSelector";
+import { Play, X } from "lucide-react";
 import { getStatusBadge } from "../../utils/videoHelpers";
 
 /**
  * Flexible video detail modal component
- * Used by: AllVideosTab, FlaggedContentTab
+ * Used by: AllVideosTab, FlaggedContentTab, VideoReviewPage
  *
  * Supports:
- * - Video playback (16:9 aspect ratio - YouTube style)
+ * - Video playback (16:9 aspect ratio)
  * - Video info display
- * - Tag management (optional)
+ * - Custom tag management UI (drag-and-drop or any other)
  * - Custom action buttons
  * - Custom extra sections (e.g., flags)
  */
@@ -18,9 +16,8 @@ export default function VideoDetailModal({
                                              video,
                                              onClose,
                                              children,
-                                             // Tag management (optional)
-                                             showTagManagement = false,
-                                             tagManagement = null,
+                                             // Custom tag management UI (optional)
+                                             tagManagementUI = null,
                                              // Action buttons (optional)
                                              actions = null,
                                              // Layout variant
@@ -30,11 +27,11 @@ export default function VideoDetailModal({
 
     const statusBadge = getStatusBadge(video.status);
 
-    // Single column layout (AllVideosTab)
+    // Single column layout (AllVideosTab, VideoReviewPage)
     if (variant === "single") {
         return (
             <div
-                className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[100]"
+                className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50"
                 onClick={onClose}
             >
                 <div
@@ -91,42 +88,10 @@ export default function VideoDetailModal({
                             </p>
                         </div>
 
-                        {/* Tag Management (optional) */}
-                        {showTagManagement && tagManagement && (
+                        {/* Custom Tag Management UI */}
+                        {tagManagementUI && (
                             <div className="mb-6">
-                                <div className="flex items-center justify-between mb-3">
-                                    <h3 className="text-sm font-semibold text-white">Tags</h3>
-                                    <button
-                                        onClick={() => tagManagement.setShowSelector(!tagManagement.showSelector)}
-                                        className="flex items-center gap-1 px-3 py-1.5 bg-cyan-accent hover:bg-cyan-600 text-white rounded text-sm font-semibold transition"
-                                    >
-                                        <Plus className="w-4 h-4" />
-                                        Add Tag
-                                    </button>
-                                </div>
-
-                                <div className="flex flex-wrap gap-2 mb-2">
-                                    {video.tagIds && video.tagIds.length > 0 ? (
-                                        video.tagIds.map(tagId => (
-                                            <EditableTagPill
-                                                key={tagId}
-                                                tagId={tagId}
-                                                onRemove={tagManagement.onRemove}
-                                                removing={tagManagement.removingTag === tagId}
-                                            />
-                                        ))
-                                    ) : (
-                                        <p className="text-text-secondary text-sm">No tags yet</p>
-                                    )}
-                                </div>
-
-                                {tagManagement.showSelector && (
-                                    <TagSelector
-                                        excludedTagIds={video.tagIds || []}
-                                        onSelectTag={tagManagement.onAdd}
-                                        disabled={tagManagement.adding}
-                                    />
-                                )}
+                                {tagManagementUI}
                             </div>
                         )}
 
@@ -149,7 +114,7 @@ export default function VideoDetailModal({
     if (variant === "split") {
         return (
             <div
-                className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[100]"
+                className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50"
                 onClick={onClose}
             >
                 <div
@@ -200,42 +165,10 @@ export default function VideoDetailModal({
                                 </p>
                             </div>
 
-                            {/* Tag Management (optional) */}
-                            {showTagManagement && tagManagement && (
+                            {/* Custom Tag Management UI */}
+                            {tagManagementUI && (
                                 <div className="mb-4">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <h3 className="text-sm font-semibold text-white">Tags</h3>
-                                        <button
-                                            onClick={() => tagManagement.setShowSelector(!tagManagement.showSelector)}
-                                            className="flex items-center gap-1 px-3 py-1.5 bg-cyan-accent hover:bg-cyan-600 text-white rounded text-sm font-semibold transition"
-                                        >
-                                            <Plus className="w-4 h-4" />
-                                            Add Tag
-                                        </button>
-                                    </div>
-
-                                    <div className="flex flex-wrap gap-2 mb-2">
-                                        {video.tagIds && video.tagIds.length > 0 ? (
-                                            video.tagIds.map(tagId => (
-                                                <EditableTagPill
-                                                    key={tagId}
-                                                    tagId={tagId}
-                                                    onRemove={tagManagement.onRemove}
-                                                    removing={tagManagement.removingTag === tagId}
-                                                />
-                                            ))
-                                        ) : (
-                                            <p className="text-text-secondary text-sm">No tags yet</p>
-                                        )}
-                                    </div>
-
-                                    {tagManagement.showSelector && (
-                                        <TagSelector
-                                            excludedTagIds={video.tagIds || []}
-                                            onSelectTag={tagManagement.onAdd}
-                                            disabled={tagManagement.adding}
-                                        />
-                                    )}
+                                    {tagManagementUI}
                                 </div>
                             )}
 
