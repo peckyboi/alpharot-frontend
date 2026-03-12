@@ -35,7 +35,7 @@ const moderatorNavItems = [
     { label: "Contributor Applications", icon: FileCheck, path: "/contributor-applications" },
     { label: "Video Review", icon: Video, path: "/video-review" },
     { label: "Tag Management", icon: Tags, path: "/tag-management" },
-    { label: "Forum Moderation", icon: Flag, path: "/moderation" },
+    { label: "Content Moderation", icon: Flag, path: "/moderation" },
 ];
 
 export default function Sidebar({

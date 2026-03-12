@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { X, Send, Heart, Trash2, Flag, MoreVertical, Reply } from 'lucide-react';
 import { auth } from '../config/firebase.js';
+import { showToast } from './Toast';
 import {
     getVideoComments,
     addVideoComment,
@@ -10,6 +11,136 @@ import {
 } from '../services/videoCommentService.js';
 import { getUserProfile } from '../services/userService.js';
 
+function FlagCommentModal({ commentInfo, onClose, onSubmit }) {
+    const [reason, setReason] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setError('');
+        try {
+            await onSubmit(reason.trim());
+        } catch (err) {
+            setError(err.message || 'Failed to flag comment.');
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                        <Flag className="w-4 h-4 text-orange-400" />
+                        <h2 className="text-white font-semibold text-sm">Flag comment for moderation</h2>
+                    </div>
+                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {commentInfo?.content ? (
+                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-orange-400/40">
+                        <p className="text-xs text-text-muted font-medium mb-0.5">{commentInfo.authorName}</p>
+                        <p className="text-xs text-text-muted line-clamp-3">{commentInfo.content}</p>
+                    </div>
+                ) : null}
+
+                <form onSubmit={handleSubmit}>
+                    <label className="block text-xs text-text-muted mb-1.5">Reason <span className="text-text-muted/60">(optional)</span></label>
+                    <textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder="Describe why this comment should be reviewed..."
+                        rows={3}
+                        autoFocus
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white placeholder-text-muted text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
+                    />
+                    {error ? <p className="text-red-400 text-xs mt-2">{error}</p> : null}
+                    <div className="flex justify-end gap-2 mt-4">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                        >
+                            {submitting ? 'Submitting...' : 'Submit Flag'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function DeleteCommentModal({ commentInfo, onClose, onConfirm }) {
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleConfirm = async () => {
+        setSubmitting(true);
+        setError('');
+        try {
+            await onConfirm();
+        } catch (err) {
+            setError(err.message || 'Failed to delete comment.');
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-white font-semibold text-sm">Delete comment</h2>
+                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {commentInfo?.content ? (
+                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-red-400/40">
+                        <p className="text-xs text-text-muted font-medium mb-0.5">{commentInfo.authorName}</p>
+                        <p className="text-xs text-text-muted line-clamp-3">{commentInfo.content}</p>
+                    </div>
+                ) : null}
+
+                <p className="text-sm text-text-secondary mb-4">This action cannot be undone.</p>
+                {error ? <p className="text-red-400 text-xs mb-3">{error}</p> : null}
+
+                <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        disabled={submitting}
+                        className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer disabled:opacity-50"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirm}
+                        disabled={submitting}
+                        className="px-4 py-1.5 rounded-lg bg-red-500 hover:bg-red-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                    >
+                        {submitting ? 'Deleting...' : 'Delete'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     // Core panel state
     const [comments, setComments] = useState([]);
@@ -17,6 +148,8 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const [isLoading, setIsLoading] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState(null); // For flag/delete menu
     const [replyingToCommentId, setReplyingToCommentId] = useState(null);
+    const [flaggingComment, setFlaggingComment] = useState(null);
+    const [deletingComment, setDeletingComment] = useState(null);
     const [currentUserProfile, setCurrentUserProfile] = useState(null);
     const currentUserId = auth.currentUser?.uid;
 
@@ -53,7 +186,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
     //fetch user profile when panel opens
     useEffect(() =>{
-        const uid = auth.currentUser?.uid;
+        const uid = currentUserId;
         if(!uid) return;
 
         let cancelled = false;
@@ -67,7 +200,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         })();
 
         return () => { cancelled = true; };
-    }, [auth.currentUser?.uid]);
+    }, [currentUserId]);
 
     const handleAddComment = async (e) => {
         e.preventDefault();
@@ -135,27 +268,49 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         });
     };
 
-    const handleDelete = async (commentId) => {
-        if (!window.confirm("Delete this comment?")) return;
+    const handleDelete = (commentId) => {
+        const target = comments.find((c) => c.commentId === commentId);
+        if (!target) return;
+        setDeletingComment({
+            commentId: target.commentId,
+            authorName: target.authorName || 'Unknown',
+            content: target.content || '',
+        });
+        setActiveDropdown(null);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deletingComment?.commentId) return;
         try {
-            await deleteVideoComment(videoId, commentId);
-            setComments(prev => prev.filter(c => c.commentId !== commentId));
+            await deleteVideoComment(videoId, deletingComment.commentId);
+            setComments(prev => prev.filter(c => c.commentId !== deletingComment.commentId));
+            setDeletingComment(null);
             setActiveDropdown(null);
+            showToast("Comment deleted successfully.", "success");
         } catch (error) {
-            console.error("Failed to delete comment:", error);
+            throw new Error(error.message || "Failed to delete comment.");
         }
     };
 
-    const handleFlag = async (commentId) => {
-        const reason = window.prompt("Why are you reporting this comment?");
-        if (!reason) return;
+    const handleFlag = (commentId) => {
+        const target = comments.find((c) => c.commentId === commentId);
+        if (!target) return;
+        setFlaggingComment({
+            commentId: target.commentId,
+            authorName: target.authorName || 'Unknown',
+            content: target.content || '',
+        });
+        setActiveDropdown(null);
+    };
 
+    const handleSubmitFlag = async (reason) => {
+        if (!flaggingComment?.commentId) return;
         try {
-            await flagVideoComment(videoId, commentId, reason);
-            alert("Comment reported to moderators.");
-            setActiveDropdown(null);
+            await flagVideoComment(videoId, flaggingComment.commentId, reason);
+            setFlaggingComment(null);
+            showToast("Comment reported to moderators.", "success");
         } catch (error) {
-            alert(error.message || "Failed to flag comment.");
+            throw new Error(error.message || "Failed to flag comment.");
         }
     };
 
@@ -175,6 +330,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const replyTarget = comments.find((c) => c.commentId === replyingToCommentId);
 
     return (
+        <>
         <div className="flex flex-col h-full w-full max-w-100 shrink-0 z-10 bg-dark-sidebar border-l border-dark-border shadow-2xl animate-slide-in-right">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-dark-border">
@@ -379,7 +535,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 ) : null}
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
                     <img
-                        src={currentUserProfile?.profilePictureUrl || auth.currentUser?.photoURL || getDicebearAvatar(currentUserProfile.name || 'User')}
+                        src={currentUserProfile?.profilePictureUrl || auth.currentUser?.photoURL || getDicebearAvatar(currentUserProfile?.name || 'User')}
                         alt="You"
                         data-seed={currentUserProfile?.name || auth.currentUser?.displayName || 'User'}
                         onError={handleAvatarError}
@@ -411,5 +567,20 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 </form>
             </div>
         </div>
+        {flaggingComment ? (
+            <FlagCommentModal
+                commentInfo={flaggingComment}
+                onClose={() => setFlaggingComment(null)}
+                onSubmit={handleSubmitFlag}
+            />
+        ) : null}
+        {deletingComment ? (
+            <DeleteCommentModal
+                commentInfo={deletingComment}
+                onClose={() => setDeletingComment(null)}
+                onConfirm={handleConfirmDelete}
+            />
+        ) : null}
+        </>
     );
 }
