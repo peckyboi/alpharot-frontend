@@ -22,6 +22,7 @@ export default function VideoDetailModal({
                                              actions = null,
                                              // Layout variant
                                              variant = "single", // "single" or "split"
+                                             isDragging = false,
                                          }) {
     if (!video) return null;
 
@@ -35,7 +36,7 @@ export default function VideoDetailModal({
                 onClick={onClose}
             >
                 <div
-                    className="bg-dark-card rounded-xl border border-dark-border max-w-4xl w-full max-h-[90vh] overflow-y-auto"
+                    className={`bg-dark-card rounded-xl border border-dark-border max-w-4xl w-full max-h-[90vh] overflow-y-auto`}
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="p-6">
@@ -118,7 +119,7 @@ export default function VideoDetailModal({
                 onClick={onClose}
             >
                 <div
-                    className="bg-dark-card rounded-xl border border-dark-border max-w-6xl w-full max-h-[90vh] overflow-y-auto"
+                    className={`bg-dark-card rounded-xl border border-dark-border max-w-6xl w-full max-h-[90vh] overflow-y-auto`}
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="grid grid-cols-2 gap-6 p-6">

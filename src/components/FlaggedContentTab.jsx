@@ -286,6 +286,7 @@ export default function FlaggedContentTab() {
                     video={selectedVideo}
                     onClose={() => setSelectedContentId(null)}
                     variant="split"
+                    isDragging={isDragging}
                     tagManagementUI={
                         <DraggableTagManagement
                             assignedTagIds={selectedVideo.tagIds}
@@ -329,7 +330,7 @@ export default function FlaggedContentTab() {
                             <div key={flag.flagId} className="bg-dark-sidebar rounded-lg p-4 border border-dark-border">
                                 <div className="flex justify-between items-start mb-2">
                                     <span className="text-sm font-semibold text-white">
-                                        {flag.flaggerUsername || "Anonymous"}
+                                        {flag.userName || "Anonymous"}
                                     </span>
                                     <span className={`px-2 py-1 rounded text-xs font-semibold ${
                                         flag.status === "PENDING"
@@ -339,9 +340,14 @@ export default function FlaggedContentTab() {
                                         {flag.status}
                                     </span>
                                 </div>
-                                <p className="text-text-secondary text-sm mb-2">
-                                    {flag.reason || "No reason provided"}
+                                <p className="text-text-secondary text-sm mb-1">
+                                    <span className="font-semibold text-white">Reason: </span>{flag.reason || "No reason provided"}
                                 </p>
+                                {flag.comment && (
+                                    <p className="text-text-secondary text-sm mb-2">
+                                        <span className="font-semibold text-white">Comment: </span>{flag.comment}
+                                    </p>
+                                )}
                                 <p className="text-text-muted text-xs">
                                     {formatDate(flag.timestamp)}
                                 </p>

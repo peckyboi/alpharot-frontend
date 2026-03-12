@@ -351,6 +351,7 @@ export default function AllVideosTab() {
                     video={selectedVideo}
                     onClose={() => setSelectedVideo(null)}
                     variant="single"
+                    isDragging={isDragging}
                     tagManagementUI={
                         <DraggableTagManagement
                             assignedTagIds={selectedVideo.tagIds}
@@ -442,7 +443,7 @@ export default function AllVideosTab() {
             <ConfirmModal
                 isOpen={showHardDeleteConfirm}
                 title="Permanently Delete Video"
-                message="⚠️ WARNING: This will PERMANENTLY delete this video and cannot be undone. All data will be lost forever."
+                message="WARNING: This will PERMANENTLY delete this video and cannot be undone. All data will be lost forever."
                 onConfirm={handleHardDelete}
                 onCancel={() => setShowHardDeleteConfirm(false)}
                 confirmText="Permanently Delete"

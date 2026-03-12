@@ -80,6 +80,12 @@ export default function HomePage() {
     };
 
     const handleFlagClick = (contentId, videoIndex) => {
+        const auth = getAuth();
+        if (!auth.currentUser) {
+            showToast("You must be logged in to flag a video", "error");
+            return;
+        }
+
         // Check if user already flagged this content
         if (flaggedContentIds.includes(contentId)) {
             showToast("You've already reported this video", "info");
@@ -89,7 +95,6 @@ export default function HomePage() {
         setFlaggedContentId(contentId);
         setShowFlagModal(true);
     };
-
     const handleFlagSubmit = async (contentId, reason, comment) => {
         try {
             const auth = getAuth();
@@ -259,6 +264,7 @@ export default function HomePage() {
                                                 onShare={() => console.log('Share clicked')}
                                                 onQuiz={() => setShowQuiz(true)}
                                                 onFlag={() => handleFlagClick(item.contentId, index)}
+                                                isFlagged={flaggedContentIds.includes(item.contentId)}
                                                 onMuteToggle={handleMuteToggle}
                                                 onTogglePlayPause={handleTogglePlayPause}
                                                 onPlay={() => console.log(`Video ${index} started playing`)}
