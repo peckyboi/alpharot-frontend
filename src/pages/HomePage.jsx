@@ -1,15 +1,23 @@
 import { useState, useRef, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import QuizModal from "../components/QuizModal";
+import FlagModal from "../components/FlagModal";
+import { showToast } from "../components/Toast";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/TrendingTopics";
 import VideoCommentPanel from "../components/VideoCommentPanel";
 
 import { getApprovedContents, getContentByTag } from "../services/contentService";
 import { getTagsBytrending } from "../services/tagService";
+import { getAuth } from "firebase/auth";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
+    const [showFlagModal, setShowFlagModal] = useState(false);
+    const [flaggedContentId, setFlaggedContentId] = useState(null);
+    const [flaggedContentIds, setFlaggedContentIds] = useState([]);
     const [content, setContent] = useState([]);
     const [tags, setTags] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -47,8 +55,79 @@ export default function HomePage() {
         }
     };
 
+    const handleResetFilter = async () => {
+        try {
+            setSelectedTagId(null);
+            setCurrentVideoIndex(0);
+            setIsLoadingContent(true);
+            const response = await getApprovedContents();
+            if (response?.data) {
+                setContent(response.data);
+                console.log("Reset to all content");
+                if (containerRef.current) {
+                    containerRef.current.scrollTop = 0;
+                }
+            }
+        } catch (error) {
+            console.error("Error fetching all content:", error);
+        } finally {
+            setIsLoadingContent(false);
+        }
+    };
+
     const handleTogglePlayPause = (shouldPlay) => {
         setIsPaused(!shouldPlay);
+    };
+
+    const handleFlagClick = (contentId, videoIndex) => {
+        const auth = getAuth();
+        if (!auth.currentUser) {
+            showToast("You must be logged in to flag a video", "error");
+            return;
+        }
+
+        // Check if user already flagged this content
+        if (flaggedContentIds.includes(contentId)) {
+            showToast("You've already reported this video", "info");
+            return;
+        }
+
+        setFlaggedContentId(contentId);
+        setShowFlagModal(true);
+    };
+    const handleFlagSubmit = async (contentId, reason, comment) => {
+        try {
+            const auth = getAuth();
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(`${API_URL}/flags/submit`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ contentId, reason, comment }),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Failed to submit flag");
+            }
+
+            // Add to flagged content IDs
+            setFlaggedContentIds([...flaggedContentIds, contentId]);
+
+            const nextIndex = currentVideoIndex + 1;
+            if (nextIndex < content.length) {
+                setCurrentVideoIndex(nextIndex);
+                if (videoRefs.current[nextIndex]) {
+                    videoRefs.current[nextIndex].scrollIntoView({ behavior: "smooth" });
+                }
+            }
+        } catch (error) {
+            console.error("Error submitting flag:", error);
+            throw error;
+        }
     };
 
     useEffect(() => {
@@ -61,7 +140,7 @@ export default function HomePage() {
                     // Automatically select and load the first trending topic
                     const firstTag = response.data[0];
                     setSelectedTagId(firstTag.tagId);
-                    
+
                     // Fetch content for the first trending topic
                     const contentResponse = await getContentByTag(firstTag.tagId);
                     if (contentResponse?.data) {
@@ -85,6 +164,30 @@ export default function HomePage() {
             }
         };
         getTrendingTopics();
+    }, []);
+
+    useEffect(() => {
+        const fetchFlaggedContent = async () => {
+            try {
+                const auth = getAuth();
+                const token = await auth.currentUser.getIdToken();
+
+                const response = await fetch(`${API_URL}/flags/user-flags`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    setFlaggedContentIds(data.flaggedContentIds || []);
+                }
+            } catch (error) {
+                console.error("Error fetching flagged content:", error);
+            }
+        };
+        fetchFlaggedContent();
     }, []);
 
     useEffect(() => {
@@ -118,6 +221,7 @@ export default function HomePage() {
                     <TrendingTopics
                         topics={tags}
                         onTopicClick={handleTopicClick}
+                        onReset={handleResetFilter}
                         selectedTagId={selectedTagId}
                     />
                 </div>
@@ -159,6 +263,8 @@ export default function HomePage() {
                                                 onSave={() => console.log('Save clicked')}
                                                 onShare={() => console.log('Share clicked')}
                                                 onQuiz={() => setShowQuiz(true)}
+                                                onFlag={() => handleFlagClick(item.contentId, index)}
+                                                isFlagged={flaggedContentIds.includes(item.contentId)}
                                                 onMuteToggle={handleMuteToggle}
                                                 onTogglePlayPause={handleTogglePlayPause}
                                                 onPlay={() => console.log(`Video ${index} started playing`)}
@@ -214,6 +320,14 @@ export default function HomePage() {
                     </div>
                 </div>
             </div>
+
+            {showFlagModal && (
+                <FlagModal
+                    contentId={flaggedContentId}
+                    onClose={() => setShowFlagModal(false)}
+                    onSubmit={handleFlagSubmit}
+                />
+            )}
 
             {/* Hide scrollbar with CSS */}
             <style>{`
