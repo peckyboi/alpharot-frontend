@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { deleteContentHard, getUserContents, updateContent } from "../../services/contentService.js";
+import { deleteContent, getUserContents, updateContent } from "../../services/contentService.js";
 import { getTagById, getTags, getTagsByName } from "../../services/tagService";
 
 export default function ContributedGrid({ userId, onVideosCountChange }) {
@@ -142,7 +142,7 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         if (!deletingVideoId) return;
         try {
             // If successful, remove it from the React state instantly so the UI updates
-            await deleteContentHard(deletingVideoId);
+            await deleteContent(deletingVideoId);
             setVideos(videos.filter(v => v.contentId !== deletingVideoId));
             setDeletingVideoId(null); // Close the modal
         } catch (err) {

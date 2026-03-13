@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { X, Send, Heart, Trash2, Flag, MoreVertical, Reply } from 'lucide-react';
 import { auth } from '../config/firebase.js';
+import { showToast } from './Toast';
 import {
     getVideoComments,
     addVideoComment,
@@ -8,6 +9,137 @@ import {
     deleteVideoComment,
     flagVideoComment
 } from '../services/videoCommentService.js';
+import { getUserProfile } from '../services/userService.js';
+
+function FlagCommentModal({ commentInfo, onClose, onSubmit }) {
+    const [reason, setReason] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setError('');
+        try {
+            await onSubmit(reason.trim());
+        } catch (err) {
+            setError(err.message || 'Failed to flag comment.');
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                        <Flag className="w-4 h-4 text-orange-400" />
+                        <h2 className="text-white font-semibold text-sm">Flag comment for moderation</h2>
+                    </div>
+                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {commentInfo?.content ? (
+                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-orange-400/40">
+                        <p className="text-xs text-text-muted font-medium mb-0.5">{commentInfo.authorName}</p>
+                        <p className="text-xs text-text-muted line-clamp-3">{commentInfo.content}</p>
+                    </div>
+                ) : null}
+
+                <form onSubmit={handleSubmit}>
+                    <label className="block text-xs text-text-muted mb-1.5">Reason <span className="text-text-muted/60">(optional)</span></label>
+                    <textarea
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder="Describe why this comment should be reviewed..."
+                        rows={3}
+                        autoFocus
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white placeholder-text-muted text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
+                    />
+                    {error ? <p className="text-red-400 text-xs mt-2">{error}</p> : null}
+                    <div className="flex justify-end gap-2 mt-4">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                        >
+                            {submitting ? 'Submitting...' : 'Submit Flag'}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+function DeleteCommentModal({ commentInfo, onClose, onConfirm }) {
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
+
+    const handleConfirm = async () => {
+        setSubmitting(true);
+        setError('');
+        try {
+            await onConfirm();
+        } catch (err) {
+            setError(err.message || 'Failed to delete comment.');
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-white font-semibold text-sm">Delete comment</h2>
+                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                        <X className="w-4 h-4" />
+                    </button>
+                </div>
+
+                {commentInfo?.content ? (
+                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-red-400/40">
+                        <p className="text-xs text-text-muted font-medium mb-0.5">{commentInfo.authorName}</p>
+                        <p className="text-xs text-text-muted line-clamp-3">{commentInfo.content}</p>
+                    </div>
+                ) : null}
+
+                <p className="text-sm text-text-secondary mb-4">This action cannot be undone.</p>
+                {error ? <p className="text-red-400 text-xs mb-3">{error}</p> : null}
+
+                <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        disabled={submitting}
+                        className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer disabled:opacity-50"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleConfirm}
+                        disabled={submitting}
+                        className="px-4 py-1.5 rounded-lg bg-red-500 hover:bg-red-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                    >
+                        {submitting ? 'Deleting...' : 'Delete'}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     // Core panel state
@@ -16,7 +148,9 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const [isLoading, setIsLoading] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState(null); // For flag/delete menu
     const [replyingToCommentId, setReplyingToCommentId] = useState(null);
-
+    const [flaggingComment, setFlaggingComment] = useState(null);
+    const [deletingComment, setDeletingComment] = useState(null);
+    const [currentUserProfile, setCurrentUserProfile] = useState(null);
     const currentUserId = auth.currentUser?.uid;
 
     // Stable avatar fallback used for both author and current-user images
@@ -30,15 +164,8 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         img.src = getDicebearAvatar(img.dataset.seed || 'User');
     };
 
-    // Fetch comments when the panel opens
-    useEffect(() => {
-        if (isOpen && videoId) {
-            loadComments();
-        }
-    }, [isOpen, videoId]);
-
-
-    const loadComments = async () => {
+    //basically, it tells React to memorise this function and only change if videoId changes.
+    const loadComments = useCallback(async () => {
         setIsLoading(true);
         try {
             const data = await getVideoComments(videoId);
@@ -48,7 +175,32 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [videoId]);
+
+    // Fetch comments when the panel opens
+    useEffect(() => {
+        if (isOpen && videoId) {
+            loadComments();
+        }
+    }, [isOpen, videoId, loadComments]);
+
+    //fetch user profile when panel opens
+    useEffect(() =>{
+        const uid = currentUserId;
+        if(!uid) return;
+
+        let cancelled = false;
+        (async ()=> {
+            try{
+                const profile = await getUserProfile(uid);
+                if(!cancelled) setCurrentUserProfile(profile);
+            }catch {
+                if(!cancelled) setCurrentUserProfile(null);
+            }
+        })();
+
+        return () => { cancelled = true; };
+    }, [currentUserId]);
 
     const handleAddComment = async (e) => {
         e.preventDefault();
@@ -56,12 +208,13 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
         try {
             // When replying, include parent metadata so backend can keep thread linkage.
-            const parentComment = comments.find((c) => c.commentId === replyingToCommentId);
+            const targetComment = comments.find((c) => c.commentId === replyingToCommentId);
+            const threadParentId = targetComment?.replyToCommentId || targetComment?.commentId || null;
             const addedComment = await addVideoComment(videoId, {
                 content: newComment,
-                replyToCommentId: parentComment?.commentId || null,
-                replyToUsername: parentComment?.authorName || null,
-                replyToContent: parentComment?.content || null,
+                replyToCommentId: threadParentId, //we keep everything linked to top level parent
+                replyToUsername: targetComment?.authorName || null,
+                replyToContent: targetComment?.content || null,
             });
             setComments(prev => [...prev, addedComment]);
             setNewComment("");
@@ -92,31 +245,72 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         }
     };
 
-    const handleToggleReply = (commentId) => {
-        setReplyingToCommentId((prev) => (prev === commentId ? null : commentId));
+    const truncateText = (text, maxLength = 120) => {
+        if (!text) return "";
+        return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
     };
 
-    const handleDelete = async (commentId) => {
-        if (!window.confirm("Delete this comment?")) return;
-        try {
-            await deleteVideoComment(videoId, commentId);
-            setComments(prev => prev.filter(c => c.commentId !== commentId));
-            setActiveDropdown(null);
-        } catch (error) {
-            console.error("Failed to delete comment:", error);
+    const scrollCommentIntoView = (commentId) => {
+        if (!commentId) return;
+        const target = document.querySelector(`[data-comment-id="${commentId}"]`);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     };
 
-    const handleFlag = async (commentId) => {
-        const reason = window.prompt("Why are you reporting this comment?");
-        if (!reason) return;
+    const handleToggleReply = (commentId) => {
+        setReplyingToCommentId((prev) => {
+            const nextId = prev === commentId ? null : commentId;
+            if (nextId) {
+                requestAnimationFrame(() => scrollCommentIntoView(nextId));
+            }
+            return nextId;
+        });
+    };
 
+    const handleDelete = (commentId) => {
+        const target = comments.find((c) => c.commentId === commentId);
+        if (!target) return;
+        setDeletingComment({
+            commentId: target.commentId,
+            authorName: target.authorName || 'Unknown',
+            content: target.content || '',
+        });
+        setActiveDropdown(null);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deletingComment?.commentId) return;
         try {
-            await flagVideoComment(videoId, commentId, reason);
-            alert("Comment reported to moderators.");
+            await deleteVideoComment(videoId, deletingComment.commentId);
+            setComments(prev => prev.filter(c => c.commentId !== deletingComment.commentId));
+            setDeletingComment(null);
             setActiveDropdown(null);
+            showToast("Comment deleted successfully.", "success");
         } catch (error) {
-            alert(error.message || "Failed to flag comment.");
+            throw new Error(error.message || "Failed to delete comment.");
+        }
+    };
+
+    const handleFlag = (commentId) => {
+        const target = comments.find((c) => c.commentId === commentId);
+        if (!target) return;
+        setFlaggingComment({
+            commentId: target.commentId,
+            authorName: target.authorName || 'Unknown',
+            content: target.content || '',
+        });
+        setActiveDropdown(null);
+    };
+
+    const handleSubmitFlag = async (reason) => {
+        if (!flaggingComment?.commentId) return;
+        try {
+            await flagVideoComment(videoId, flaggingComment.commentId, reason);
+            setFlaggingComment(null);
+            showToast("Comment reported to moderators.", "success");
+        } catch (error) {
+            throw new Error(error.message || "Failed to flag comment.");
         }
     };
 
@@ -136,7 +330,8 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const replyTarget = comments.find((c) => c.commentId === replyingToCommentId);
 
     return (
-        <div className="flex flex-col h-full w-full max-w-[400px] shrink-0 z-10 bg-dark-sidebar border-l border-dark-border shadow-2xl animate-slide-in-right">
+        <>
+        <div className="flex flex-col h-full w-full max-w-100 shrink-0 z-10 bg-dark-sidebar border-l border-dark-border shadow-2xl animate-slide-in-right">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-dark-border">
                 <h2 className="text-lg font-bold text-white">Comments <span className="text-text-muted text-sm font-normal">({comments.length})</span></h2>
@@ -155,7 +350,12 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                     topLevelComments.map((comment) => (
                         <div key={comment.commentId} className="space-y-3">
                             <div
-                                className="flex gap-3 group"
+                                data-comment-id={comment.commentId}
+                                className={`flex gap-3 group rounded-lg px-2 py-1 transition-colors ${
+                                    replyingToCommentId === comment.commentId
+                                        ? 'bg-dark-hover/70 border border-cyan-accent/40'
+                                        : 'border border-transparent'
+                                }`}
                                 onMouseLeave={() => setActiveDropdown(null)}
                             >
                                 {/* Avatar */}
@@ -176,7 +376,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                             {new Date(comment.createdAt).toLocaleDateString()}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-text-secondary mt-1 break-words">{comment.content}</p>
+                                    <p className="text-sm text-text-secondary mt-1 wrap-break-word">{comment.content}</p>
 
                                     <div className="absolute right-0 top-0 flex items-center gap-2">
                                         <button
@@ -228,7 +428,12 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                             {(repliesMap[comment.commentId] || []).map((reply) => (
                                 <div
                                     key={reply.commentId}
-                                    className="ml-11 pl-3 border-l border-dark-border flex gap-3 group"
+                                    data-comment-id={reply.commentId}
+                                    className={`ml-11 pl-3 border-l border-dark-border flex gap-3 group rounded-lg px-2 py-1 transition-colors ${
+                                        replyingToCommentId === reply.commentId
+                                            ? 'bg-dark-hover/70 border border-cyan-accent/40'
+                                            : 'border border-transparent'
+                                    }`}
                                     onMouseLeave={() => setActiveDropdown(null)}
                                 >
                                     <img
@@ -250,7 +455,12 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                         {reply.replyToUsername ? (
                                             <p className="text-[11px] text-cyan-accent/80 mt-1">Replying to @{reply.replyToUsername}</p>
                                         ) : null}
-                                        <p className="text-xs text-text-secondary mt-1 break-words">{reply.content}</p>
+                                        {reply.replyToContent ? (
+                                            <p className="text-[11px] text-text-muted italic mt-0.5 wrap-break-word">
+                                                "{truncateText(reply.replyToContent, 80)}"
+                                            </p>
+                                        ) : null}
+                                        <p className="text-xs text-text-secondary mt-1 wrap-break-word">{reply.content}</p>
 
                                         <div className="absolute right-0 top-0 flex items-center gap-2">
                                             <button
@@ -284,15 +494,15 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
 
                                         <div className="mt-2 flex items-center gap-3">
                                             <button
-                                                onClick={() => handleToggleReply(comment.commentId)}
+                                                onClick={() => handleToggleReply(reply.commentId)}
                                                 className={`flex items-center gap-1 text-xs transition-colors ${
-                                                    replyingToCommentId === comment.commentId
+                                                    replyingToCommentId === reply.commentId
                                                         ? 'text-cyan-accent'
                                                         : 'text-text-muted hover:text-cyan-accent'
                                                 }`}
                                             >
                                                 <Reply className="w-3 h-3" />
-                                                <span>{replyingToCommentId === comment.commentId ? 'Cancel' : 'Reply'}</span>
+                                                <span>{replyingToCommentId === reply.commentId ? 'Cancel' : 'Reply'}</span>
                                             </button>
                                         </div>
                                         </div>
@@ -318,14 +528,16 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                                 Cancel
                             </button>
                         </div>
-                        <p className="text-xs text-text-muted mt-1 truncate">{replyTarget.content}</p>
+                        <p className="text-xs text-text-muted mt-1 wrap-break-word">
+                            "{truncateText(replyTarget.content, 180)}"
+                        </p>
                     </div>
                 ) : null}
                 <form onSubmit={handleAddComment} className="flex items-end gap-2">
                     <img
-                        src={auth.currentUser?.photoURL || getDicebearAvatar(auth.currentUser?.displayName || 'User')}
+                        src={currentUserProfile?.profilePictureUrl || auth.currentUser?.photoURL || getDicebearAvatar(currentUserProfile?.name || 'User')}
                         alt="You"
-                        data-seed={auth.currentUser?.displayName || 'User'}
+                        data-seed={currentUserProfile?.name || auth.currentUser?.displayName || 'User'}
                         onError={handleAvatarError}
                         referrerPolicy="no-referrer"
                         className="w-8 h-8 rounded-full object-cover shrink-0 mb-1"
@@ -355,5 +567,20 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
                 </form>
             </div>
         </div>
+        {flaggingComment ? (
+            <FlagCommentModal
+                commentInfo={flaggingComment}
+                onClose={() => setFlaggingComment(null)}
+                onSubmit={handleSubmitFlag}
+            />
+        ) : null}
+        {deletingComment ? (
+            <DeleteCommentModal
+                commentInfo={deletingComment}
+                onClose={() => setDeletingComment(null)}
+                onConfirm={handleConfirmDelete}
+            />
+        ) : null}
+        </>
     );
 }

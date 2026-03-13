@@ -236,10 +236,7 @@ export default function CompletedPage() {
                                                 contentName={item.contentName}
                                                 contentDesc={item.contentDesc}
                                                 tags={item.tags || []}
-                                                onLike={() => console.log('Like clicked')}
                                                 onComment={() => setIsCommentsOpen(!isCommentsOpen)}
-                                                onSave={() => console.log('Save clicked')}
-                                                onShare={() => console.log('Share clicked')}
                                                 onQuiz={() => setShowQuiz(true)}
                                                 onMuteToggle={handleMuteToggle}
                                                 onTogglePlayPause={handleTogglePlayPause}
@@ -293,11 +290,13 @@ export default function CompletedPage() {
                 </div>
             </div>
 
-            <QuizModal
-                isOpen={showQuiz}
-                onClose={() => setShowQuiz(false)}
-                category="Completed"
-            />
+            {showQuiz && (
+                <QuizModal
+                    isOpen={showQuiz}
+                    onClose={() => setShowQuiz(false)}
+                    category="Completed"
+                />
+            )}
         </>
     );
 }
