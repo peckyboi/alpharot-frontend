@@ -22,7 +22,7 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
     );
 
     return (
-        <div className="w-80 h-[90%] bg-card border-2 border-border rounded-base shadow-md p-6 overflow-y-auto">
+        <div className="trending-scroll w-80 h-[90%] bg-card border-2 border-border rounded-base shadow-md p-6 overflow-y-auto">
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
                 <TrendingUp className="w-6 h-6 text-primary" />
@@ -105,6 +105,23 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                     </div>
                 )}
             </div>
+
+            <style>{`
+                .trending-scroll::-webkit-scrollbar {
+                    width: 6px;
+                }
+                .trending-scroll::-webkit-scrollbar-track {
+                    background: var(--muted);
+                    border-left: 2px solid var(--border);
+                }
+                .trending-scroll::-webkit-scrollbar-thumb {
+                    background: var(--primary);
+                    border: 2px solid var(--border);
+                }
+                .trending-scroll::-webkit-scrollbar-thumb:hover {
+                    background: var(--primary-hover);
+                }
+            `}</style>
         </div>
     );
 }
