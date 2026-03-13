@@ -173,6 +173,10 @@ export default function HomePage() {
     }, []);
 
     useEffect(() => {
+        setShowQuiz(false);
+    }, [currentVideoIndex]);
+
+    useEffect(() => {
         const options = {
             root: containerRef.current,
             threshold: 0.7,
