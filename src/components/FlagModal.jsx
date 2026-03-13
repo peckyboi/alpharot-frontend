@@ -1,130 +1,142 @@
-import { X } from "lucide-react";
 import { useState } from "react";
+import { Flag } from "lucide-react";
+import { Popover } from "@/components/retroui/Popover";
+import { Button } from "@/components/retroui/Button";
+import { Text } from "@/components/retroui/Text";
 
-export default function FlagModal({ contentId, onClose, onSubmit }) {
+export default function FlagModal({ contentId, isFlagged = false, onBeforeOpen, onSubmit }) {
+    const [open, setOpen] = useState(false);
     const [reason, setReason] = useState("");
     const [comment, setComment] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
 
+    const handleOpenChange = (newOpen) => {
+        if (newOpen) {
+            if (onBeforeOpen && !onBeforeOpen()) return;
+        } else {
+            setReason("");
+            setComment("");
+            setError("");
+        }
+        setOpen(newOpen);
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         if (!reason) {
             setError("Please select a reason for flagging");
             return;
         }
-
         setSubmitting(true);
         setError("");
-
         try {
             await onSubmit(contentId, reason, comment);
-            onClose();
-        } catch (error) {
-            console.error("Error submitting flag:", error);
-            setError(error.message || "Failed to submit flag");
+            handleOpenChange(false);
+        } catch (err) {
+            setError(err.message || "Failed to submit flag");
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-[100]">
-            <div className="bg-dark-sidebar border border-dark-border rounded-lg p-6 w-full max-w-md">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-bold text-white">Flag Video</h2>
-                    <button
-                        onClick={onClose}
-                        className="text-text-secondary hover:text-white transition"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
+        <Popover open={open} onOpenChange={handleOpenChange}>
+            <Popover.Trigger asChild>
+                <button
+                    className={`flex flex-col items-center gap-1 hover:scale-110 transition-all ${
+                        isFlagged ? "text-destructive" : "text-white hover:text-destructive"
+                    }`}
+                >
+                    <Flag className={`w-8 h-8 ${isFlagged ? "fill-destructive" : ""}`} />
+                    <Text as="p" className="text-xs font-semibold text-inherit">
+                        {isFlagged ? "Flagged" : "Flag"}
+                    </Text>
+                </button>
+            </Popover.Trigger>
+
+            <Popover.Content side="left" align="center" className="w-80 p-0 overflow-hidden z-200">
+                {/* Header */}
+                <div className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-3 border-b-2 border-foreground">
+                    <Flag className="w-4 h-4 shrink-0" />
+                    <Text as="h6" className="text-primary-foreground">Flag Video</Text>
                 </div>
 
-                <form onSubmit={handleSubmit}>
-                    <div className="mb-6">
-                        <p className="text-sm text-text-secondary mb-3">
-                            Why are you flagging this video?
-                        </p>
+                <form onSubmit={handleSubmit} className="p-4">
+                    <Text as="p" className="text-sm text-muted-foreground mb-3">
+                        Why are you flagging this video?
+                    </Text>
 
-                        <label className="flex items-center gap-3 p-3 border border-dark-border rounded mb-2 cursor-pointer hover:bg-dark-hover transition">
+                    <div className="space-y-2 mb-4">
+                        <label className="flex items-center gap-3 p-3 border-2 border-border cursor-pointer hover:bg-muted transition">
                             <input
                                 type="radio"
-                                name="reason"
+                                name={`reason-${contentId}`}
                                 value="inappropriate"
                                 checked={reason === "inappropriate"}
                                 onChange={(e) => setReason(e.target.value)}
-                                className="w-4 h-4"
+                                className="w-4 h-4 shrink-0"
                             />
                             <div>
-                                <p className="text-white font-medium">Inappropriate Content</p>
-                                <p className="text-xs text-text-secondary">
-                                    Contains offensive or harmful material
-                                </p>
+                                <Text as="p" className="font-medium text-sm">Inappropriate Content</Text>
+                                <Text as="p" className="text-xs text-muted-foreground">Contains offensive or harmful material</Text>
                             </div>
                         </label>
 
-                        <label className="flex items-center gap-3 p-3 border border-dark-border rounded cursor-pointer hover:bg-dark-hover transition">
+                        <label className="flex items-center gap-3 p-3 border-2 border-border cursor-pointer hover:bg-muted transition">
                             <input
                                 type="radio"
-                                name="reason"
+                                name={`reason-${contentId}`}
                                 value="misclassified"
                                 checked={reason === "misclassified"}
                                 onChange={(e) => setReason(e.target.value)}
-                                className="w-4 h-4"
+                                className="w-4 h-4 shrink-0"
                             />
                             <div>
-                                <p className="text-white font-medium">Misclassified</p>
-                                <p className="text-xs text-text-secondary">
-                                    Content doesn't match its tags or description
-                                </p>
+                                <Text as="p" className="font-medium text-sm">Misclassified</Text>
+                                <Text as="p" className="text-xs text-muted-foreground">Content doesn't match its tags or description</Text>
                             </div>
                         </label>
                     </div>
 
-                    <div className="mb-6">
-                        <label className="block text-white font-medium mb-2">
-                            Additional comments (optional)
+                    <div className="mb-4">
+                        <label className="block text-sm font-medium mb-1.5">
+                            Additional comments <span className="text-muted-foreground text-xs">(optional)</span>
                         </label>
                         <textarea
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
                             placeholder="Provide more details..."
                             maxLength={500}
-                            className="w-full bg-dark-bg border border-dark-border rounded px-3 py-2 text-white placeholder-text-secondary resize-none focus:outline-none focus:border-cyan-accent"
-                            rows="3"
+                            rows={3}
+                            className="w-full bg-background border-2 border-border px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-none transition"
                         />
-                        <p className="text-xs text-text-secondary mt-1">
-                            {comment.length}/500 characters
-                        </p>
+                        <Text as="p" className="text-xs text-muted-foreground mt-1">{comment.length}/500</Text>
                     </div>
 
                     {error && (
-                        <div className="mb-4 p-3 bg-red-900/20 border border-red-500 rounded">
-                            <p className="text-red-400 text-sm">{error}</p>
+                        <div className="mb-4 px-3 py-2 bg-muted border-l-4 border-destructive">
+                            <Text as="p" className="text-destructive text-xs">{error}</Text>
                         </div>
                     )}
 
-                    <div className="flex gap-3">
-                        <button
+                    <div className="flex gap-2">
+                        <Button
                             type="button"
-                            onClick={onClose}
+                            variant="outline"
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => handleOpenChange(false)}
                             disabled={submitting}
-                            className="flex-1 px-4 py-2 bg-dark-bg border border-dark-border text-white rounded hover:bg-dark-hover transition disabled:opacity-50"
                         >
                             Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={submitting}
-                            className="flex-1 px-4 py-2 rounded font-semibold transition disabled:opacity-50 bg-red-600 hover:bg-red-700 text-white"
-                        >
+                        </Button>
+                        <Button type="submit" size="sm" className="flex-1" disabled={submitting}>
                             {submitting ? "Submitting..." : "Submit Flag"}
-                        </button>
+                        </Button>
                     </div>
                 </form>
-            </div>
-        </div>
+            </Popover.Content>
+        </Popover>
     );
 }

@@ -48,6 +48,7 @@ const HLSVideoPlayer = ({
     onMuteToggle,
     onFlag,
     isFlagged = false,
+    flagSlot,
 }) => {
     const [internalPlaying, setInternalPlaying] = useState(autoPlay);
     const playing = externalPlaying !== undefined ? externalPlaying : internalPlaying;
@@ -248,7 +249,7 @@ const HLSVideoPlayer = ({
                             <Text as="p" className="text-xs font-semibold text-inherit">Quiz</Text>
                         </button>
                     )}
-                    {onFlag && (
+                    {flagSlot || (onFlag && (
                         <button
                             onClick={onFlag}
                             className={`flex flex-col items-center gap-1 hover:scale-110 transition-all ${
@@ -260,7 +261,7 @@ const HLSVideoPlayer = ({
                                 {isFlagged ? "Flagged" : "Flag"}
                             </Text>
                         </button>
-                    )}
+                    ))}
                     <button
                         onClick={handleMuteToggle}
                         className="flex flex-col items-center gap-1 text-white hover:text-primary hover:scale-110 transition-all"
