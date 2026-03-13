@@ -60,7 +60,7 @@ export default function Sidebar({
     }
 
     return (
-        <Tooltip.Provider>
+        <Tooltip.Provider delayDuration={0}>
             <aside
                 className={`${
                     collapsed ? "w-16" : "w-60"
@@ -92,7 +92,9 @@ export default function Sidebar({
 
                         return (
                             <Tooltip key={item.label}>
-                                <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
+                                <Tooltip.Trigger asChild>
+                                    <span className="block">{link}</span>
+                                </Tooltip.Trigger>
                                 <Tooltip.Content side="right">{item.label}</Tooltip.Content>
                             </Tooltip>
                         );
@@ -147,7 +149,9 @@ export default function Sidebar({
 
                         return (
                             <Tooltip>
-                                <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
+                                <Tooltip.Trigger asChild>
+                                    <span className="block">{link}</span>
+                                </Tooltip.Trigger>
                                 <Tooltip.Content side="right">Settings</Tooltip.Content>
                             </Tooltip>
                         );
