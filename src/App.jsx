@@ -22,10 +22,13 @@ import ModerationQueue from "./pages/ModerationQueue.jsx";
 import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
 import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
+import TestPage from "./pages/test";
 
 function App() {
     return (
         <Routes>
+            <Route path="test" element={<TestPage/>}/>
+
             <Route path="/" element={<Layout />}>
                 <Route index element={<Navigate to="/home" replace />} />
                 <Route path="home" element={<HomePage />} />
