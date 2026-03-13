@@ -70,7 +70,7 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
                                             <Hash className={`w-4 h-4 shrink-0 ${isSelected ? "text-primary-foreground" : "text-primary"}`} />
-                                            <Text as="h6" className={`truncate ${isSelected ? "text-primary-foreground" : ""}`}>
+                                            <Text as="h6" className={`wrap-break-word ${isSelected ? "text-primary-foreground" : ""}`}>
                                                 {topic.tagName}
                                             </Text>
                                         </div>
