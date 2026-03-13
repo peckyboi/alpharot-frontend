@@ -22,6 +22,7 @@ import ModerationQueue from "./pages/ModerationQueue.jsx";
 import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
 import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
+import NeobrutalismTestPage from './pages/NeobrutalismTestPage';
 
 function App() {
     return (
@@ -47,6 +48,7 @@ function App() {
                 <Route path="moderation" element={<ProtectedRoute><ModeratorRoute><ModerationQueue /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/review/:threadId" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/threads/:threadId/posts/:postId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="test" element={<NeobrutalismTestPage />} />
             </Route>
         </Routes>
     );
