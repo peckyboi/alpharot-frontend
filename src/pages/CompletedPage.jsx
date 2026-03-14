@@ -1,10 +1,21 @@
 import { useEffect, useState, useRef } from "react";
 import { getCompletedCategories } from "../services/meService";
 import { getContentByTag } from "../services/contentService";
+import { submitFlag, getUserFlags } from "../services/flagService";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import VideoCommentPanel from "../components/VideoCommentPanel";
 import QuizModal from "../components/QuizModal";
-import { CheckCircle, X, Search, Loader2 } from "lucide-react";
+import FlagModal from "../components/FlagModal";
+import { showToast } from "../components/Toast";
+import { getAuth } from "firebase/auth";
+import { toast } from "sonner";
+import { CheckCircle, X, Search } from "lucide-react";
+import { Text } from "@/components/retroui/Text";
+import { Input } from "@/components/retroui/Input";
+import { Button } from "@/components/retroui/Button";
+import { Badge } from "@/components/retroui/Badge";
+import { Card } from "@/components/retroui/Card";
+import { Loader } from "@/components/retroui/Loader";
 
 export default function CompletedPage() {
     const [categories, setCategories] = useState([]);
@@ -17,8 +28,27 @@ export default function CompletedPage() {
     const [showQuiz, setShowQuiz] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [isLoadingContent, setIsLoadingContent] = useState(false);
+    const [flaggedContentIds, setFlaggedContentIds] = useState([]);
     const containerRef = useRef(null);
     const videoRefs = useRef([]);
+
+    const handleFlagSubmit = async (contentId, reason, comment) => {
+        try {
+            await submitFlag(contentId, reason, comment);
+            setFlaggedContentIds((prev) => [...prev, contentId]);
+            toast.success("Video reported successfully");
+            const nextIndex = currentVideoIndex + 1;
+            if (nextIndex < content.length) {
+                setCurrentVideoIndex(nextIndex);
+                if (videoRefs.current[nextIndex]) {
+                    videoRefs.current[nextIndex].scrollIntoView({ behavior: "smooth" });
+                }
+            }
+        } catch (error) {
+            toast.error("Failed to report video. Please try again.");
+            throw error;
+        }
+    };
 
     const handleMuteToggle = () => {
         setIsMuted(!isMuted);
@@ -48,7 +78,7 @@ export default function CompletedPage() {
         }
     };
 
-    const handleResetFilter = async () => {
+    const handleResetFilter = () => {
         setSelectedCategoryId(null);
         setCurrentVideoIndex(0);
         setContent([]);
@@ -67,7 +97,12 @@ export default function CompletedPage() {
         fetchCategories();
     }, []);
 
-    // Filter categories based on search query
+    useEffect(() => {
+        getUserFlags()
+            .then(setFlaggedContentIds)
+            .catch((error) => console.error("Error fetching flagged content:", error));
+    }, []);
+
     const filteredCategories = categories.filter(cat =>
         cat.category.toLowerCase().includes(searchQuery.toLowerCase())
     );
@@ -100,42 +135,45 @@ export default function CompletedPage() {
             <div className="flex h-full w-full">
                 {/* Category Sidebar */}
                 <div className="h-full flex items-center justify-center pl-8">
-                    <div className="w-80 h-[90%] bg-dark-sidebar backdrop-blur-sm rounded-xl p-6 overflow-y-auto">
+                    <div className="completed-scroll w-80 h-[90%] bg-card border-2 border-border rounded-base shadow-md p-6 overflow-y-auto">
                         {/* Header */}
                         <div className="flex items-center justify-between mb-6">
                             <div className="flex items-center gap-3">
-                                <CheckCircle className="w-6 h-6 text-gray-400" />
-                                <h2 className="text-xl font-bold text-white">Completed</h2>
+                                <CheckCircle className="w-6 h-6 text-primary" />
+                                <Text as="h4">Completed</Text>
                             </div>
                             {selectedCategoryId && (
-                                <button
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
                                     onClick={handleResetFilter}
-                                    className="flex items-center gap-1 px-2 py-1 bg-gray-700/50 hover:bg-gray-600/50 text-gray-300 text-xs rounded-lg transition-colors"
-                                    title="Clear selection"
+                                    className="flex items-center gap-1"
                                 >
                                     <X className="w-3 h-3" />
                                     Clear
-                                </button>
+                                </Button>
                             )}
                         </div>
 
                         {/* Search Bar */}
                         <div className="relative mb-4">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                            <input
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                            <Input
                                 type="text"
                                 placeholder="Search categories..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-gray-600 focus:bg-gray-700/50 transition-colors"
+                                className="pl-9 pr-9"
                             />
                             {searchQuery && (
-                                <button
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
                                     onClick={() => setSearchQuery("")}
-                                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7"
                                 >
                                     <X className="w-4 h-4" />
-                                </button>
+                                </Button>
                             )}
                         </div>
 
@@ -145,61 +183,48 @@ export default function CompletedPage() {
                                 filteredCategories.map((cat, index) => {
                                     const isSelected = selectedCategoryId === cat.tagId;
                                     return (
-                                        <div
+                                        <Card
                                             key={cat.tagId || index}
                                             onClick={() => handleCategoryClick(cat)}
-                                            className={`group rounded-lg p-4 cursor-pointer transition-all duration-200 hover:scale-105 border ${
-                                                isSelected 
-                                                    ? 'bg-gray-700/60 border-gray-600 shadow-lg shadow-gray-900/50' 
-                                                    : 'bg-gray-800/50 hover:bg-gray-700/70 border-gray-700/50 hover:border-gray-600/70'
+                                            className={`w-full cursor-pointer p-4 ${
+                                                isSelected
+                                                    ? "bg-primary text-primary-foreground shadow-none translate-x-0.75 translate-y-0.75"
+                                                    : "hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-sm"
                                             }`}
                                         >
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <CheckCircle className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-green-400' : 'text-gray-400'}`} />
-                                                        <span className={`font-semibold truncate ${isSelected ? 'text-white' : 'text-white'}`}>
+                                                    <div className="flex items-center gap-2">
+                                                        <CheckCircle className={`w-4 h-4 shrink-0 ${isSelected ? "text-primary-foreground" : "text-primary"}`} />
+                                                        <Text as="h6" className={`wrap-break-word ${isSelected ? "text-primary-foreground" : ""}`}>
                                                             {cat.category}
-                                                        </span>
+                                                        </Text>
                                                     </div>
                                                 </div>
-                                                <div className="flex flex-col items-end flex-shrink-0">
-                                                    <span className={`text-xs font-semibold ${isSelected ? 'text-gray-300' : 'text-gray-400'}`}>
-                                                        #{index + 1}
-                                                    </span>
-                                                </div>
+                                                <Badge variant={isSelected ? "solid" : "outline"} size="sm">
+                                                    #{index + 1}
+                                                </Badge>
                                             </div>
-                                        </div>
+                                        </Card>
                                     );
                                 })
                             ) : (
-                                <div className="flex flex-col items-center justify-center py-12 text-gray-500">
-                                    <CheckCircle className="w-12 h-12 mb-3 opacity-50" />
-                                    <p className="text-sm text-center">
+                                <div className="flex flex-col items-center justify-center py-12">
+                                    <CheckCircle className="w-12 h-12 mb-3 text-muted-foreground opacity-50" />
+                                    <Text as="p" className="text-sm text-center text-muted-foreground">
                                         {searchQuery
                                             ? `No categories found for "${searchQuery}"`
                                             : "No completed categories yet"}
-                                    </p>
+                                    </Text>
                                 </div>
                             )}
                         </div>
 
-                        {/* Scrollbar styling */}
                         <style>{`
-                            div::-webkit-scrollbar {
-                                width: 6px;
-                            }
-                            div::-webkit-scrollbar-track {
-                                background: rgba(31, 41, 55, 0.5);
-                                border-radius: 10px;
-                            }
-                            div::-webkit-scrollbar-thumb {
-                                background: rgba(107, 114, 128, 0.5);
-                                border-radius: 10px;
-                            }
-                            div::-webkit-scrollbar-thumb:hover {
-                                background: rgba(107, 114, 128, 0.7);
-                            }
+                            .completed-scroll::-webkit-scrollbar { width: 6px; }
+                            .completed-scroll::-webkit-scrollbar-track { background: var(--muted); border-left: 2px solid var(--border); }
+                            .completed-scroll::-webkit-scrollbar-thumb { background: var(--primary); border: 2px solid var(--border); }
+                            .completed-scroll::-webkit-scrollbar-thumb:hover { background: var(--primary-hover); }
                         `}</style>
                     </div>
                 </div>
@@ -221,10 +246,8 @@ export default function CompletedPage() {
                                     data-index={index}
                                     className="relative w-full h-full snap-start flex-shrink-0 flex items-center justify-center"
                                 >
-                                    {/* Content container */}
                                     <div className="h-full w-full px-8 flex items-center justify-center">
-                                        {/* Video box */}
-                                        <div className="w-[600px] max-w-full h-[90%] bg-black rounded-xl overflow-hidden transition-all duration-300">
+                                        <div className="relative w-150 max-w-full h-[90%] bg-black rounded-xl overflow-hidden transition-all duration-300">
                                             <HLSVideoPlayer
                                                 url={item.hlsUrl}
                                                 playing={index === currentVideoIndex && !isPaused}
@@ -238,43 +261,70 @@ export default function CompletedPage() {
                                                 tags={item.tags || []}
                                                 onComment={() => setIsCommentsOpen(!isCommentsOpen)}
                                                 onQuiz={() => setShowQuiz(true)}
+                                                flagSlot={
+                                                    <FlagModal
+                                                        contentId={item.contentId}
+                                                        isFlagged={flaggedContentIds.includes(item.contentId)}
+                                                        onBeforeOpen={() => {
+                                                            const auth = getAuth();
+                                                            if (!auth.currentUser) {
+                                                                showToast("You must be logged in to flag a video", "error");
+                                                                return false;
+                                                            }
+                                                            if (flaggedContentIds.includes(item.contentId)) {
+                                                                showToast("You've already reported this video", "info");
+                                                                return false;
+                                                            }
+                                                            return true;
+                                                        }}
+                                                        onSubmit={handleFlagSubmit}
+                                                    />
+                                                }
                                                 onMuteToggle={handleMuteToggle}
                                                 onTogglePlayPause={handleTogglePlayPause}
                                                 onPlay={() => console.log(`Video ${index} started playing`)}
                                                 onPause={() => console.log(`Video ${index} paused`)}
                                             />
+
+                                            {/* Quiz Overlay - within video box */}
+                                            {index === currentVideoIndex && showQuiz && (
+                                                <QuizModal
+                                                    onClose={() => setShowQuiz(false)}
+                                                    category={categories.find(cat => cat.tagId === selectedCategoryId)?.category}
+                                                />
+                                            )}
                                         </div>
                                     </div>
 
                                     {/* Scroll Indicator */}
                                     {index === 0 && content.length > 1 && (
-                                        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
-                                            <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
-                                                <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 animate-bounce z-50">
+                                            <div className="w-6 h-10 border-2 border-border bg-background/20 backdrop-blur-sm flex items-start justify-center pt-2">
+                                                <div className="w-1 h-2 bg-primary" />
                                             </div>
                                         </div>
                                     )}
                                 </div>
                             ))
                         ) : isLoadingContent ? (
-                            <div className="flex flex-col items-center justify-center h-full w-full text-white">
-                                <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" />
-                                <p className="text-lg">Loading videos...</p>
+                            <div className="flex flex-col items-center justify-center h-full w-full gap-4">
+                                <Loader size="lg" />
+                                <Text as="p" className="text-lg">Loading videos...</Text>
                             </div>
                         ) : (
-                            <div className="flex items-center justify-center h-full w-full text-white">
-                                <p className="text-lg">
+                            <div className="flex items-center justify-center h-full w-full">
+                                <Text as="p" className="text-lg">
                                     {selectedCategoryId
                                         ? "No completed videos in this category"
                                         : "Select a category to view completed videos"}
-                                </p>
+                                </Text>
                             </div>
                         )}
                     </div>
 
                     {/* Right Panel for comments */}
                     <div
-                        className={`absolute top-0 right-0 h-full bg-dark-sidebar border-l border-dark-border transition-transform duration-300 shadow-2xl z-40 ${
+                        className={`absolute top-0 right-0 h-full bg-card border-l border-border transition-transform duration-300 shadow-2xl z-40 ${
                             isCommentsOpen ? "translate-x-0" : "translate-x-full"
                         }`}
                         style={{ width: "400px" }}
@@ -290,13 +340,10 @@ export default function CompletedPage() {
                 </div>
             </div>
 
-            {showQuiz && (
-                <QuizModal
-                    isOpen={showQuiz}
-                    onClose={() => setShowQuiz(false)}
-                    category="Completed"
-                />
-            )}
+            <style>{`
+                .scrollbar-hide::-webkit-scrollbar { display: none; }
+                .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+            `}</style>
         </>
     );
 }
