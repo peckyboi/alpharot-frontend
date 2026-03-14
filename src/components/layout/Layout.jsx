@@ -115,14 +115,14 @@ export default function Layout() {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-screen bg-dark-bg text-white">
+            <div className="flex items-center justify-center h-screen bg-background text-foreground">
                 <p>Loading...</p>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col h-screen bg-dark-bg text-white overflow-hidden">
+        <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden">
             <ToastContainer />
             <Header
                 collapsed={collapsed}

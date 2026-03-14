@@ -15,8 +15,6 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
-    const [showFlagModal, setShowFlagModal] = useState(false);
-    const [flaggedContentId, setFlaggedContentId] = useState(null);
     const [flaggedContentIds, setFlaggedContentIds] = useState([]);
     const [content, setContent] = useState([]);
     const [tags, setTags] = useState([]);
@@ -79,22 +77,6 @@ export default function HomePage() {
         setIsPaused(!shouldPlay);
     };
 
-    const handleFlagClick = (contentId, videoIndex) => {
-        const auth = getAuth();
-        if (!auth.currentUser) {
-            showToast("You must be logged in to flag a video", "error");
-            return;
-        }
-
-        // Check if user already flagged this content
-        if (flaggedContentIds.includes(contentId)) {
-            showToast("You've already reported this video", "info");
-            return;
-        }
-
-        setFlaggedContentId(contentId);
-        setShowFlagModal(true);
-    };
     const handleFlagSubmit = async (contentId, reason, comment) => {
         try {
             const auth = getAuth();
@@ -191,6 +173,10 @@ export default function HomePage() {
     }, []);
 
     useEffect(() => {
+        setShowQuiz(false);
+    }, [currentVideoIndex]);
+
+    useEffect(() => {
         const options = {
             root: containerRef.current,
             threshold: 0.7,
@@ -263,8 +249,25 @@ export default function HomePage() {
                                                 onSave={() => console.log('Save clicked')}
                                                 onShare={() => console.log('Share clicked')}
                                                 onQuiz={() => setShowQuiz(true)}
-                                                onFlag={() => handleFlagClick(item.contentId, index)}
-                                                isFlagged={flaggedContentIds.includes(item.contentId)}
+                                                flagSlot={
+                                                    <FlagModal
+                                                        contentId={item.contentId}
+                                                        isFlagged={flaggedContentIds.includes(item.contentId)}
+                                                        onBeforeOpen={() => {
+                                                            const auth = getAuth();
+                                                            if (!auth.currentUser) {
+                                                                showToast("You must be logged in to flag a video", "error");
+                                                                return false;
+                                                            }
+                                                            if (flaggedContentIds.includes(item.contentId)) {
+                                                                showToast("You've already reported this video", "info");
+                                                                return false;
+                                                            }
+                                                            return true;
+                                                        }}
+                                                        onSubmit={handleFlagSubmit}
+                                                    />
+                                                }
                                                 onMuteToggle={handleMuteToggle}
                                                 onTogglePlayPause={handleTogglePlayPause}
                                                 onPlay={() => console.log(`Video ${index} started playing`)}
@@ -283,9 +286,9 @@ export default function HomePage() {
 
                                     {/* Scroll Indicator */}
                                     {index === 0 && content.length > 1 && (
-                                        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 animate-bounce z-50">
-                                            <div className="w-6 h-10 border-2 border-white/50 rounded-full flex items-end justify-center pb-2">
-                                                <div className="w-1 h-2 bg-white/50 rounded-full" />
+                                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 animate-bounce z-50">
+                                            <div className="w-6 h-10 border-2 border-border bg-background/20 backdrop-blur-sm flex items-start justify-center pt-2">
+                                                <div className="w-1 h-2 bg-primary" />
                                             </div>
                                         </div>
                                     )}
@@ -320,14 +323,6 @@ export default function HomePage() {
                     </div>
                 </div>
             </div>
-
-            {showFlagModal && (
-                <FlagModal
-                    contentId={flaggedContentId}
-                    onClose={() => setShowFlagModal(false)}
-                    onSubmit={handleFlagSubmit}
-                />
-            )}
 
             {/* Hide scrollbar with CSS */}
             <style>{`

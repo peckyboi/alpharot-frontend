@@ -61,21 +61,21 @@ export default function ToastContainer() {
             {toasts.map((toast) => {
                 const styles = {
                     success: {
-                        bg: "bg-green-900/80",
-                        border: "border-green-700",
-                        text: "text-green-200",
+                        bg: "bg-green-600",
+                        border: "border-green-900",
+                        text: "text-white",
                         icon: <CheckCircle className="w-4 h-4 shrink-0" />,
                     },
                     error: {
-                        bg: "bg-red-900/80",
-                        border: "border-red-700",
-                        text: "text-red-200",
+                        bg: "bg-red-600",
+                        border: "border-red-900",
+                        text: "text-white",
                         icon: <XCircle className="w-4 h-4 shrink-0" />,
                     },
                     info: {
-                        bg: "bg-cyan-900/80",
-                        border: "border-cyan-700",
-                        text: "text-cyan-200",
+                        bg: "bg-primary",
+                        border: "border-foreground",
+                        text: "text-primary-foreground",
                         icon: <Info className="w-4 h-4 shrink-0" />,
                     },
                 };
@@ -85,7 +85,7 @@ export default function ToastContainer() {
                 return (
                     <div
                         key={toast.id}
-                        className={`pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-lg shadow-xl border text-sm font-medium transition-all duration-500 ease-out will-change-transform min-w-[300px] max-w-md ${
+                        className={`pointer-events-auto flex items-center gap-3 px-5 py-3.5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] border-2 text-sm font-medium transition-all duration-500 ease-out will-change-transform min-w-75 max-w-md ${
                             style.bg
                         } ${style.border} ${style.text} ${
                             toast.exiting
