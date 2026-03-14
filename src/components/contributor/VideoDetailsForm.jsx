@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X } from "lucide-react";
 import { getTagsByName } from '../../services/tagService';
+import { Button } from "@/components/retroui/Button";
+import { Input } from "@/components/retroui/Input";
+import { Label } from "@/components/retroui/Label";
+import { Badge } from "@/components/retroui/Badge";
+import { Text } from "@/components/retroui/Text";
+import { Loader } from "@/components/retroui/Loader";
 
 export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) {
     const [title, setTitle] = useState("");
@@ -12,15 +18,12 @@ export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) 
     const [isLoadingTags, setIsLoadingTags] = useState(false);
     const searchTimeoutRef = useRef(null);
 
-    // Throttled search for tags - triggers 3 seconds after user stops typing
     useEffect(() => {
         if (tagInput.trim().length > 0) {
-            // Clear previous timeout
             if (searchTimeoutRef.current) {
                 clearTimeout(searchTimeoutRef.current);
             }
 
-            // Set new timeout for 3 seconds
             searchTimeoutRef.current = setTimeout(async () => {
                 setIsLoadingTags(true);
                 try {
@@ -35,13 +38,12 @@ export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) 
                 } finally {
                     setIsLoadingTags(false);
                 }
-            }, 1000); // 3 seconds throttle
+            }, 1000);
         } else {
             setTagSuggestions([]);
             setShowDropdown(false);
         }
 
-        // Cleanup function
         return () => {
             if (searchTimeoutRef.current) {
                 clearTimeout(searchTimeoutRef.current);
@@ -80,56 +82,55 @@ export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) 
 
     return (
         <div className="w-full max-w-md animate-fade-in mx-auto mt-8">
-            <h2 className="text-2xl font-bold text-center text-white mb-2">Video Details</h2>
-            <p className="text-center text-cyan-400 text-sm mb-8 font-medium">
+            <Text as="h3" className="text-center mb-2">Video Details</Text>
+            <Text as="p" className="text-center text-primary text-sm mb-8 font-medium">
                 Selected File: {file?.name}
-            </p>
+            </Text>
 
             <div className="space-y-6">
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-400">Video Title</label>
-                    <input
-                        type="text"
+                    <Label>Video Title</Label>
+                    <Input
                         placeholder="Title"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="w-full bg-transparent border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 transition-colors"
                     />
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-400">Brainrot Category</label>
+                    <Label>Brainrot Category</Label>
                     <div className="flex flex-wrap gap-2 mb-3">
                         {tags.map(tag => (
-                            <span key={tag} className="flex items-center gap-1.5 bg-gray-800 text-gray-300 text-sm px-3 py-1.5 rounded-md border border-gray-700">
+                            <Badge key={tag} variant="outline" size="sm" className="flex items-center gap-1.5">
                                 {tag}
-                                <button onClick={() => handleRemoveTag(tag)} className="text-gray-500 hover:text-white transition-colors cursor-pointer focus:outline-none">
-                                    <X className="w-3.5 h-3.5" />
+                                <button
+                                    onClick={() => handleRemoveTag(tag)}
+                                    className="hover:text-destructive transition-colors cursor-pointer focus:outline-none"
+                                >
+                                    <X className="w-3 h-3" />
                                 </button>
-                            </span>
+                            </Badge>
                         ))}
                     </div>
                     <div className="relative">
-                        <input
-                            type="text"
+                        <Input
                             placeholder="Add Custom Category + (Press Enter)"
                             value={tagInput}
                             onChange={(e) => setTagInput(e.target.value)}
                             onKeyDown={handleKeyDown}
-                            className="w-full bg-gray-900/50 border border-gray-700 text-gray-300 text-sm px-4 py-3 rounded-lg focus:outline-none focus:border-cyan-400 transition-colors"
                         />
                         {isLoadingTags && (
                             <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                                <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                                <Loader size="sm" />
                             </div>
                         )}
                         {showDropdown && tagSuggestions.length > 0 && (
-                            <div className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                            <div className="absolute z-10 w-full mt-1 bg-background border-2 border-black rounded shadow-shadow max-h-48 overflow-y-auto">
                                 {tagSuggestions.map((tag, index) => (
                                     <div
                                         key={tag.tagId || index}
                                         onClick={() => handleSelectTag(tag.tagName)}
-                                        className="px-4 py-2 hover:bg-gray-700 cursor-pointer text-gray-300 text-sm border-b border-gray-700 last:border-b-0 transition-colors"
+                                        className="px-4 py-2 hover:bg-muted cursor-pointer text-sm border-b border-border last:border-b-0 transition-colors"
                                     >
                                         {tag.tagName}
                                     </div>
@@ -140,30 +141,23 @@ export default function VideoDetailsForm({ file, onSubmit, isLoading = false }) 
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-400">Description</label>
+                    <Label>Description</Label>
                     <textarea
                         placeholder="Description"
                         rows={4}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className="w-full bg-transparent border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 resize-none transition-colors"
+                        className="w-full border-2 border-black rounded px-4 py-3 bg-background text-foreground placeholder:text-muted-foreground focus:outline-none resize-none shadow-md focus:shadow-xs transition-shadow"
                     />
                 </div>
 
-                <button
+                <Button
+                    className="w-full justify-center mt-4"
                     onClick={() => onSubmit({ title, tags, description, file })}
                     disabled={isLoading}
-                    className={`w-full font-bold py-3.5 rounded-lg transition shadow-[0_0_15px_rgba(0,229,255,0.2)] mt-4 flex items-center justify-center gap-2 ${
-                        isLoading 
-                            ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
-                            : 'bg-cyan-500 text-white hover:bg-cyan-400 cursor-pointer'
-                    }`}
                 >
-                    {isLoading && (
-                        <div className="w-5 h-5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                    )}
-                    {isLoading ? 'Uploading...' : 'Submit Request'}
-                </button>
+                    {isLoading ? <Loader size="sm" variant="secondary" /> : "Submit Request"}
+                </Button>
             </div>
         </div>
     );
