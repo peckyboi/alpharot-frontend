@@ -1,4 +1,5 @@
 import { signInWithGoogle } from "../../services/authService";
+import { Button } from "@/components/retroui/Button";
 
 export default function GoogleButton({ label, onSuccess, onError }) {
 
@@ -18,12 +19,13 @@ export default function GoogleButton({ label, onSuccess, onError }) {
     };
 
     return (
-        <button
+        <Button
             type="button"
+            variant="outline"
             onClick={handleGoogleSignIn}
-            className="flex items-center justify-center gap-3 w-full py-2.5 rounded-full border border-dark-border bg-dark-bg text-sm font-medium text-white hover:bg-dark-hover hover:border-text-muted active:scale-[0.98] transition-all duration-200 ease-out cursor-pointer"
+            className="w-full justify-center gap-3"
         >
-            <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
                 <path
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                     fill="#4285F4"
@@ -42,6 +44,6 @@ export default function GoogleButton({ label, onSuccess, onError }) {
                 />
             </svg>
             {label}
-        </button>
+        </Button>
     );
 }
