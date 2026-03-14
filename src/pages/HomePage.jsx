@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader } from "../components/retroui/Loader";
+import { Text } from "../components/retroui/Text";
 import QuizModal from "../components/QuizModal";
 import FlagModal from "../components/FlagModal";
 import { showToast } from "../components/Toast";
@@ -295,9 +296,9 @@ export default function HomePage() {
                                 </div>
                             ))
                         ) : isLoadingContent ? (
-                            <div className="flex flex-col items-center justify-center h-full w-full text-white">
-                                <Loader2 className="w-12 h-12 animate-spin text-cyan-accent mb-4" />
-                                <p className="text-lg">Loading videos...</p>
+                            <div className="flex flex-col items-center justify-center h-full w-full gap-4">
+                                <Loader size="lg" variant="default" />
+                                <Text as="p" className="text-lg text-foreground">Loading videos...</Text>
                             </div>
                         ) : (
                             <div className="flex items-center justify-center h-full w-full text-white">
