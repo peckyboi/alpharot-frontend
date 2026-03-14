@@ -1,17 +1,17 @@
 import { useState, useRef, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader } from "@/components/retroui/Loader";
+import { Text } from "@/components/retroui/Text";
 import QuizModal from "../components/QuizModal";
 import FlagModal from "../components/FlagModal";
 import { showToast } from "../components/Toast";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/TrendingTopics";
 import VideoCommentPanel from "../components/VideoCommentPanel";
-
 import { getApprovedContents, getContentByTag } from "../services/contentService";
 import { getTagsBytrending } from "../services/tagService";
+import { submitFlag, getUserFlags } from "../services/flagService";
 import { getAuth } from "firebase/auth";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { toast } from "sonner";
 
 export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
@@ -79,26 +79,9 @@ export default function HomePage() {
 
     const handleFlagSubmit = async (contentId, reason, comment) => {
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(`${API_URL}/flags/submit`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ contentId, reason, comment }),
-            });
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Failed to submit flag");
-            }
-
-            // Add to flagged content IDs
+            await submitFlag(contentId, reason, comment);
             setFlaggedContentIds([...flaggedContentIds, contentId]);
-
+            toast.success("Video reported successfully");
             const nextIndex = currentVideoIndex + 1;
             if (nextIndex < content.length) {
                 setCurrentVideoIndex(nextIndex);
@@ -107,7 +90,7 @@ export default function HomePage() {
                 }
             }
         } catch (error) {
-            console.error("Error submitting flag:", error);
+            toast.error("Failed to report video. Please try again.");
             throw error;
         }
     };
@@ -119,11 +102,8 @@ export default function HomePage() {
                 const response = await getTagsBytrending();
                 if (response?.data && response.data.length > 0) {
                     setTags(response.data);
-                    // Automatically select and load the first trending topic
                     const firstTag = response.data[0];
                     setSelectedTagId(firstTag.tagId);
-
-                    // Fetch content for the first trending topic
                     const contentResponse = await getContentByTag(firstTag.tagId);
                     if (contentResponse?.data) {
                         setContent(contentResponse.data);
@@ -132,7 +112,6 @@ export default function HomePage() {
                 }
             } catch (error) {
                 console.log(error);
-                // Fallback to all approved content if trending topics fail
                 try {
                     const response = await getApprovedContents();
                     if (response?.data) {
@@ -149,27 +128,9 @@ export default function HomePage() {
     }, []);
 
     useEffect(() => {
-        const fetchFlaggedContent = async () => {
-            try {
-                const auth = getAuth();
-                const token = await auth.currentUser.getIdToken();
-
-                const response = await fetch(`${API_URL}/flags/user-flags`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                });
-
-                if (response.ok) {
-                    const data = await response.json();
-                    setFlaggedContentIds(data.flaggedContentIds || []);
-                }
-            } catch (error) {
-                console.error("Error fetching flagged content:", error);
-            }
-        };
-        fetchFlaggedContent();
+        getUserFlags()
+            .then(setFlaggedContentIds)
+            .catch((error) => console.error("Error fetching flagged content:", error));
     }, []);
 
     useEffect(() => {
@@ -229,10 +190,8 @@ export default function HomePage() {
                                     data-index={index}
                                     className="relative w-full h-full snap-start flex-shrink-0 flex items-center justify-center"
                                 >
-                                    {/* Content container */}
                                     <div className="h-full w-full px-8 flex items-center justify-center">
-                                        {/* Video Card */}
-                                        <div className="relative w-[600px] max-w-full h-[90%] bg-black rounded-xl overflow-hidden transition-all duration-300">
+                                        <div className="relative w-150 max-w-full h-[90%] bg-black rounded-xl overflow-hidden transition-all duration-300">
                                             <HLSVideoPlayer
                                                 url={item.hlsUrl}
                                                 playing={index === currentVideoIndex && !isPaused}
@@ -295,20 +254,20 @@ export default function HomePage() {
                                 </div>
                             ))
                         ) : isLoadingContent ? (
-                            <div className="flex flex-col items-center justify-center h-full w-full text-white">
-                                <Loader2 className="w-12 h-12 animate-spin text-cyan-accent mb-4" />
-                                <p className="text-lg">Loading videos...</p>
+                            <div className="flex flex-col items-center justify-center h-full w-full gap-4">
+                                <Loader size="lg" />
+                                <Text as="p" className="text-lg">Loading videos...</Text>
                             </div>
                         ) : (
-                            <div className="flex items-center justify-center h-full w-full text-white">
-                                <p className="text-lg">No videos available</p>
+                            <div className="flex items-center justify-center h-full w-full">
+                                <Text as="p" className="text-lg">No videos available</Text>
                             </div>
                         )}
                     </div>
 
                     {/* Right Panel for comments */}
                     <div
-                        className={`absolute top-0 right-0 h-full bg-dark-sidebar border-l border-dark-border transition-transform duration-300 shadow-2xl z-40 ${
+                        className={`absolute top-0 right-0 h-full bg-card border-l border-border transition-transform duration-300 shadow-2xl z-40 ${
                             isCommentsOpen ? "translate-x-0" : "translate-x-full"
                         }`}
                         style={{ width: "400px" }}
@@ -324,15 +283,9 @@ export default function HomePage() {
                 </div>
             </div>
 
-            {/* Hide scrollbar with CSS */}
             <style>{`
-                .scrollbar-hide::-webkit-scrollbar {
-                    display: none;
-                }
-                .scrollbar-hide {
-                    -ms-overflow-style: none;
-                    scrollbar-width: none;
-                }
+                .scrollbar-hide::-webkit-scrollbar { display: none; }
+                .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
             `}</style>
         </>
     );
