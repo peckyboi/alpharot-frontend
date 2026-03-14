@@ -122,24 +122,26 @@ export default function VideoDetailModal({
                     className="bg-background border-2 border-black rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto shadow-shadow"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="grid grid-cols-2 gap-6 p-6">
+                    {/* Close button — top right of the whole card */}
+                    <div className="flex justify-end px-6 pt-4">
+                        <button
+                            onClick={onClose}
+                            className="text-muted-foreground hover:text-foreground transition"
+                        >
+                            <X className="w-6 h-6" />
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6 px-6 pb-6">
                         {/* Left Column - Video */}
                         <div>
-                            <div className="flex justify-between items-start mb-4">
-                                <div>
-                                    <h2 className="text-2xl font-bold text-foreground mb-2">
-                                        {video.contentName || "Untitled"}
-                                    </h2>
-                                    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${statusBadge.className}`}>
-                                        {statusBadge.text}
-                                    </span>
-                                </div>
-                                <button
-                                    onClick={onClose}
-                                    className="text-muted-foreground hover:text-foreground transition"
-                                >
-                                    <X className="w-6 h-6" />
-                                </button>
+                            <div className="mb-4">
+                                <h2 className="text-2xl font-bold text-foreground mb-2">
+                                    {video.contentName || "Untitled"}
+                                </h2>
+                                <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${statusBadge.className}`}>
+                                    {statusBadge.text}
+                                </span>
                             </div>
 
                             {/* Video Player - 16:9 aspect ratio */}

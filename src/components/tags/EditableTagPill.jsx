@@ -37,9 +37,11 @@ export default function EditableTagPill({ tagId, onRemove, removing }) {
         };
     }, [tagId]);
 
+    const editable = !!onRemove;
+
     if (loading) {
         return (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-background border-2 border-black text-muted-foreground">
+            <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium text-muted-foreground ${editable ? "bg-background border-2 border-black" : "bg-foreground/10 border border-foreground/20"}`}>
                 <Loader2 className="w-3 h-3 animate-spin" />
             </span>
         );
@@ -51,10 +53,12 @@ export default function EditableTagPill({ tagId, onRemove, removing }) {
 
     return (
         <span
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border-2 border-black ${
-                tag.isApproved
-                    ? "bg-background text-foreground"
-                    : "bg-yellow-100 text-yellow-800"
+            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
+                editable
+                    ? `border-2 border-black ${tag.isApproved ? "bg-background text-foreground" : "bg-yellow-100 text-yellow-800"}`
+                    : tag.isApproved
+                        ? "bg-foreground/10 border border-foreground/20 text-foreground"
+                        : "bg-yellow-400/20 border border-yellow-500/40 text-yellow-700"
             }`}
         >
             <Tag className="w-3 h-3" />
