@@ -1,20 +1,23 @@
-import React, {useState, useEffect, useRef} from 'react';
-import {getUserProfile, saveUserProfile, getUserBadges} from "../services/userService.js";
-import {getAuth, onAuthStateChanged} from "firebase/auth";
+import React, { useState, useEffect, useRef } from 'react';
+import { getUserProfile, saveUserProfile, getUserBadges } from "../services/userService.js";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 import ChangePasswordCard from "../components/auth/ChangePasswordCard.jsx";
+import { Avatar } from "@/components/retroui/Avatar";
+import { Button } from "@/components/retroui/Button";
+import { Text } from "@/components/retroui/Text";
+import { Input } from "@/components/retroui/Input";
+import { Label } from "@/components/retroui/Label";
+import { Loader } from "@/components/retroui/Loader";
 
-export default function UserProfilePage(){
-    //global states
+export default function UserProfilePage() {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [viewMode, setViewMode] = useState("view");
     const [currUser, setCurrentUser] = useState(null);
     const [badges, setBadges] = useState([]);
 
-    //fetching data on load
     useEffect(() => {
         const auth = getAuth();
-
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 setCurrentUser(user);
@@ -23,27 +26,15 @@ export default function UserProfilePage(){
                         getUserProfile(user.uid),
                         getUserBadges(user.uid)
                     ]);
-
                     if (data) {
                         setProfile(data);
                     } else {
-                        console.warn("Profile missing on backend, falling back to empty state")
                         setProfile({
-                            userId: "",
-                            email: "",
-                            role: "USER",
-                            createdAt: "",
-                            lastLoginAt: "",
-                            completedQuizzes: {},
-                            name: "User",
-                            username: "guest",
-                            bio: "No bio yet!",
-                            profilePictureUrl: "",
-                            achievements: [],
-                            completedCategories: []
+                            userId: "", email: "", role: "USER", createdAt: "", lastLoginAt: "",
+                            completedQuizzes: {}, name: "User", username: "guest", bio: "No bio yet!",
+                            profilePictureUrl: "", achievements: [], completedCategories: []
                         });
                     }
-
                     setBadges(badgeData || []);
                 } catch (err) {
                     console.error("Failed to load profile", err);
@@ -54,16 +45,14 @@ export default function UserProfilePage(){
                 setBadges([]);
             }
             setLoading(false);
-        })
+        });
         return () => unsubscribe();
     }, []);
 
-    //change handler, updates user profile once save is confirmed
-    const handleSave = async(updatedData) => {
-        if(!currUser) return;
-        const newProfile = {...profile, ...updatedData}
-
-        try{
+    const handleSave = async (updatedData) => {
+        if (!currUser) return;
+        const newProfile = { ...profile, ...updatedData };
+        try {
             await saveUserProfile(currUser.uid, newProfile);
             setProfile(newProfile);
             setViewMode("view");
@@ -72,16 +61,24 @@ export default function UserProfilePage(){
         }
     };
 
-    //loading check
-    if (loading) return <div className="text-white bg-black h-screen p-10">Loading...</div>;
-    if(!currUser) return <div className="text-white bg-black h-screen p-10">Please log in</div>;
-    if (!profile) return <div className="text-white bg-black h-screen p-10">User not found</div>;
+    if (loading) return (
+        <div className="h-screen flex items-center justify-center">
+            <Loader size="lg" />
+        </div>
+    );
+    if (!currUser) return (
+        <div className="h-screen flex items-center justify-center">
+            <Text as="p">Please log in</Text>
+        </div>
+    );
+    if (!profile) return (
+        <div className="h-screen flex items-center justify-center">
+            <Text as="p">User not found</Text>
+        </div>
+    );
 
-    //refactored to have other views as separate subcomponents
     return (
-        <main className="flex flex-1 flex-col items-center bg-black text-white overflow-y-auto h-screen">
-
-            {/* VIEW 1: Main Profile View */}
+        <main className="flex flex-1 flex-col items-center min-h-screen w-full overflow-x-hidden">
             {viewMode === 'view' && (
                 <ProfileView
                     profile={profile}
@@ -89,8 +86,6 @@ export default function UserProfilePage(){
                     onEdit={() => setViewMode('edit')}
                 />
             )}
-
-            {/* VIEW 2: Edit Details (Name, Bio, etc.) */}
             {viewMode === 'edit' && (
                 <ProfileEdit
                     initialData={profile}
@@ -99,8 +94,6 @@ export default function UserProfilePage(){
                     onChangePassword={() => setViewMode('password')}
                 />
             )}
-
-            {/* VIEW 3: Change Password Card */}
             {viewMode === 'password' && (
                 <ChangePasswordCard
                     onCancel={() => setViewMode('view')}
@@ -114,76 +107,70 @@ export default function UserProfilePage(){
     );
 }
 
-function ProfileView({profile, badges, onEdit}){
+function ProfileView({ profile, badges, onEdit }) {
     const [selectedBadge, setSelectedBadge] = useState(null);
 
-    //helps when the image has an error
     const handleImageError = (e) => {
-        e.target.onerror = null; // Prevents infinite loops if placeholder also fails
+        e.target.onerror = null;
         e.target.src = "https://placehold.co/150x150/1a1a1a/666666?text=Image+Missing";
     };
 
     return (
-        <div className="w-full max-w-3xl animate-fade-in pt-12">
-            {/* Header */}
+        <div className="w-full max-w-3xl animate-fade-in pt-12 px-4">
             <div className="flex gap-8">
-                {/* Avatar */}
-                <div className="rounded-full shrink-0">
-                    <img
+                <Avatar className="w-32 h-32 shrink-0">
+                    <Avatar.Image
                         src={profile.profilePictureUrl || "https://placehold.co/150x150?text=No+Photo"}
                         alt="Profile"
-                        className="rounded-full object-cover w-32 h-32"
+                        onError={handleImageError}
                     />
-                </div>
-                {/* Main Information */}
+                    <Avatar.Fallback>{profile.name?.[0] ?? "U"}</Avatar.Fallback>
+                </Avatar>
                 <div className="flex flex-col w-full justify-between">
                     <div>
-                        <h1 className="text-4xl font-bold mb-1">{profile.name}</h1>
-                        <p className="text-gray-400 text-lg mb-4">@{profile.username}</p>
+                        <Text as="h2" className="mb-1">{profile.name}</Text>
+                        <Text as="p" className="text-muted-foreground text-lg mb-4">@{profile.username}</Text>
                     </div>
-                    {/* Swap to editing profile */}
-                    <button onClick={onEdit} className="flex-1 bg-cyan-500 text-white font-bold px-6 py-2 rounded hover:bg-cyan-400 transition cursor-pointer">
+                    <Button variant="outline" onClick={onEdit} className="w-fit">
                         Edit Profile
-                    </button>
+                    </Button>
                 </div>
             </div>
 
-            {/* User Stats -- to be implemented later */}
-            <div className="flex w-full gap-5 text-sm mt-6 mb-6 text-gray-400">
-                <span><strong className="text-white">67</strong> Brainrot categories </span>
-                <span><strong className="text-white">68</strong> Brainrot Terms </span>
-                <span><strong className="text-white">69%</strong> Gen Alpha </span>
-            </div>
-
-            {/* User Bio */}
-            <div className="pl-0 text-gray-400 italic">
+            <Text as="p" className="text-muted-foreground italic mt-6 mb-8">
                 {profile.bio || "No bio yet!"}
-            </div>
+            </Text>
 
-            {/* Tabs */}
-            <div className="flex gap-8 mt-8 w-full border-b border-gray-800">
-                <button className="text-lg font-bold pb-2 transition border-b-2 text-white border-white cursor-pointer">
+            <div className="flex gap-8 w-full border-b-2 border-black">
+                <button className="text-lg font-bold pb-2 border-b-2 border-black text-foreground -mb-0.5 cursor-pointer">
                     Achievements
                 </button>
             </div>
 
-            {/* Achievements */}
             <div className="mt-6 pb-10">
                 <div className="grid grid-cols-4 gap-6">
                     {badges.length === 0 ? (
-                        <p className="col-span-4 text-gray-500 italic text-center mt-8">No achievements yet!</p>
+                        <Text as="p" className="col-span-4 text-muted-foreground italic text-center mt-8">
+                            No achievements yet!
+                        </Text>
                     ) : (
                         badges.map((badge) => (
-                            <div key={badge.tagId} className="flex flex-col items-center gap-2 group cursor-pointer" onClick={() => setSelectedBadge(badge)}>
-                                <div className="w-24 h-24 rounded-full border-2 border-gray-700 overflow-hidden group-hover:border-cyan-500 group-hover:shadow-[0_0_15px_rgba(0,229,255,0.5)] transition duration-300">
+                            <div
+                                key={badge.tagId}
+                                className="flex flex-col items-center gap-2 group cursor-pointer"
+                                onClick={() => setSelectedBadge(badge)}
+                            >
+                                <div className="w-24 h-24 rounded-full border-2 border-border overflow-hidden group-hover:border-primary group-hover:shadow-shadow transition duration-300">
                                     <img
-                                        src={badge.badgeImageUrl || "https://placehold.co/96x96/1a1a1a/666666?text=🏆"}
+                                        src={badge.badgeImageUrl || "https://placehold.co/96x96?text=🏆"}
                                         alt={badge.tagName}
                                         onError={handleImageError}
                                         className="w-full h-full rounded-full object-cover"
                                     />
                                 </div>
-                                <span className="text-gray-400 text-sm font-medium group-hover:text-white transition">{badge.tagName || "Unknown Badge"}</span>
+                                <Text as="p" className="text-muted-foreground text-sm font-medium group-hover:text-foreground transition">
+                                    {badge.tagName || "Unknown Badge"}
+                                </Text>
                             </div>
                         ))
                     )}
@@ -206,51 +193,43 @@ function BadgeModal({ badge, onClose }) {
 
     const handleImageError = (e) => {
         e.target.onerror = null;
-        e.target.src = "https://placehold.co/150x150/1a1a1a/666666?text=🏆";
+        e.target.src = "https://placehold.co/150x150?text=🏆";
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-            <div className="bg-dark-sidebar border border-dark-border rounded-2xl max-w-md w-full shadow-2xl p-6">
-
-                {/* Badge image + name */}
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
+            <div className="bg-card border-2 border-black rounded-2xl max-w-md w-full shadow-shadow p-6">
                 <div className="flex items-center gap-4 mb-4">
-                    <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border border-dark-border">
+                    <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-border">
                         <img
-                            src={badge.badgeImageUrl || "https://placehold.co/64x64/1a1a1a/666666?text=🏆"}
+                            src={badge.badgeImageUrl || "https://placehold.co/64x64?text=🏆"}
                             alt={badge.tagName}
                             onError={handleImageError}
                             className="w-full h-full object-cover"
                         />
                     </div>
-                    <h2 className="text-2xl font-bold text-white capitalize">{badge.tagName}</h2>
+                    <Text as="h3" className="capitalize">{badge.tagName}</Text>
                 </div>
 
-                {/* Description */}
-                <p className="text-gray-400 mb-4">{badge.badgeDescription}</p>
+                <Text as="p" className="text-muted-foreground mb-4">{badge.badgeDescription}</Text>
 
-                {/* Completed date */}
                 {completedDate && (
-                    <p className="text-gray-500 text-sm mb-6">Achieved on {completedDate}</p>
+                    <Text as="p" className="text-muted-foreground text-sm mb-6">
+                        Achieved on {completedDate}
+                    </Text>
                 )}
 
-                {/* Close button */}
-                <button
-                    onClick={onClose}
-                    className="w-full bg-dark-hover hover:bg-white/5 text-white font-medium py-3 rounded-xl transition-all cursor-pointer"
-                >
+                <Button variant="outline" onClick={onClose} className="w-full justify-center">
                     Close
-                </button>
+                </Button>
             </div>
         </div>
     );
 }
 
-function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
-    const fileInputRef = useRef(null)
-    const [uploading, setUploading] = useState(false)
-
-    //sets form data with current data immediately if it exists
+function ProfileEdit({ initialData, onSave, onCancel, onChangePassword }) {
+    const fileInputRef = useRef(null);
+    const [uploading, setUploading] = useState(false);
     const [formData, setFormData] = useState({
         name: initialData.name || "",
         username: initialData.username || "",
@@ -258,67 +237,56 @@ function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
         profilePictureUrl: initialData.profilePictureUrl || ""
     });
 
-    const handleFileChange = async(event) => {
+    const handleFileChange = async (event) => {
         const file = event.target.files[0];
-        if(!file) return;
-
+        if (!file) return;
         setUploading(true);
-        try{
+        try {
             const auth = getAuth();
             const user = auth.currentUser;
             if (!user) throw new Error("Not authenticated");
-
             const token = await user.getIdToken();
-
             const uploadData = new FormData();
-            uploadData.append("file",file);
-
-            const API_URL = `${import.meta.env.VITE_API_URL}/s3/upload-image`;
-
-            const response = await fetch(API_URL, {
+            uploadData.append("file", file);
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/s3/upload-image`, {
                 method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                },
+                headers: { "Authorization": `Bearer ${token}` },
                 body: uploadData
-            })
-
-            if(!response.ok) throw new Error("Upload failed");
-
+            });
+            if (!response.ok) throw new Error("Upload failed");
             const data = await response.json();
-
-            setFormData(prev => ({...prev, profilePictureUrl: data.url}))
-        } catch (err){
+            setFormData(prev => ({ ...prev, profilePictureUrl: data.url }));
+        } catch (err) {
             console.error("Upload failed", err);
             alert("Failed to upload image: " + err.message);
-        } finally{
+        } finally {
             setUploading(false);
         }
-    }
+    };
 
     return (
-        <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12 pb-24">
-            <h1 className="text-3xl font-bold mb-10 text-center">Edit Profile</h1>
+        <div className="w-full max-w-sm mx-auto space-y-8 animate-fade-in pt-12 pb-24 px-4">
+            <Text as="h2" className="mb-10 text-center">Edit Profile</Text>
 
             <div className="flex flex-col items-center mb-12">
-                {/* Profile Image Preview */}
-                <img
-                    src={formData.profilePictureUrl || "https://placehold.co/150x150/8B2D2D/FFFFFF?text=Avatar"}
-                    alt="Profile"
-                    className={`rounded-full object-cover mb-5 w-32 h-32 border-2 border-gray-800 ${uploading ? 'opacity-50' : ''}`}
-                />
+                <Avatar className={`w-32 h-32 mb-5 ${uploading ? 'opacity-50' : ''}`}>
+                    <Avatar.Image
+                        src={formData.profilePictureUrl || "https://placehold.co/150x150?text=Avatar"}
+                        alt="Profile"
+                    />
+                    <Avatar.Fallback>{formData.name?.[0] ?? "U"}</Avatar.Fallback>
+                </Avatar>
 
-                {/* Upload Button */}
-                <button
+                <Button
                     type="button"
-                    onClick={() => fileInputRef.current.click()} // Trigger hidden input
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current.click()}
                     disabled={uploading}
-                    className="bg-transparent border border-gray-600 text-gray-300 hover:border-gray-400 px-4 py-2 rounded-full text-sm cursor-pointer transition"
                 >
-                    {uploading ? "Uploading..." : "Change Photo"}
-                </button>
+                    {uploading ? <><Loader size="sm" className="mr-2" />Uploading...</> : "Change Photo"}
+                </Button>
 
-                {/* Hidden File Input */}
                 <input
                     type="file"
                     ref={fileInputRef}
@@ -329,30 +297,27 @@ function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
             </div>
 
             <div className="space-y-4">
-                <InputRow label="Name" value={formData.name} onChange={(val) => setFormData({...formData, name: val})} />
-                <InputRow label="Username" value={formData.username} onChange={(val) => setFormData({...formData, username: val})} />
-                <InputRow label="Bio" value={formData.bio} onChange={(val) => setFormData({...formData, bio: val})} />
+                <InputRow label="Name" value={formData.name} onChange={(val) => setFormData({ ...formData, name: val })} />
+                <InputRow label="Username" value={formData.username} onChange={(val) => setFormData({ ...formData, username: val })} />
+                <InputRow label="Bio" value={formData.bio} onChange={(val) => setFormData({ ...formData, bio: val })} />
             </div>
 
-            <div className="pt-6 border-t border-gray-800">
+            <div className="pt-6 border-t-2 border-border">
                 <div className="flex justify-between items-center">
-                    <span className="text-gray-400 font-medium">Password</span>
-                    <button
-                        onClick={onChangePassword}
-                        className="text-cyan-400 text-sm hover:text-cyan-300 hover:underline cursor-pointer"
-                    >
+                    <Text as="p" className="font-medium">Password</Text>
+                    <Button variant="outline" size="sm" onClick={onChangePassword}>
                         Change Password
-                    </button>
+                    </Button>
                 </div>
             </div>
 
             <div className="flex gap-4 pt-6">
-                <button onClick={onCancel} className="w-1/2 bg-gray-800 text-white font-bold py-3 rounded hover:bg-gray-700 transition cursor-pointer">
+                <Button variant="outline" onClick={onCancel} className="w-1/2 justify-center">
                     Cancel
-                </button>
-                <button onClick={() => onSave(formData)} className="w-1/2 bg-cyan-500 text-white font-bold py-3 rounded hover:bg-cyan-400 transition shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+                </Button>
+                <Button onClick={() => onSave(formData)} className="w-1/2 justify-center">
                     Save
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -360,13 +325,13 @@ function ProfileEdit({initialData, onSave, onCancel, onChangePassword}){
 
 function InputRow({ label, value, onChange }) {
     return (
-        <div className="flex w-full justify-between items-center py-2 border-b border-gray-900">
-            <span className="text-gray-400 font-medium w-1/3">{label}</span>
-            <input
+        <div className="flex w-full justify-between items-center gap-4 py-2 border-b-2 border-border">
+            <Label className="w-1/3 shrink-0">{label}</Label>
+            <Input
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="w-2/3 bg-transparent text-right text-white focus:outline-none focus:text-cyan-400 transition-colors"
+                className="w-2/3 border-0 shadow-none text-right focus-visible:ring-0 bg-transparent"
             />
         </div>
     );
