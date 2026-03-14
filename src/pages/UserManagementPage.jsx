@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
-import { getAuth } from "firebase/auth";
 import { useOutletContext } from "react-router-dom";
 import BanModal from "../components/BanModal";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import UserSearchBar from "../components/UserSearchBar";
+import { getUsers, toggleBanUser } from "../services/adminService";
 
 export default function UserManagementPage() {
     const [users, setUsers] = useState([]);
@@ -12,6 +11,7 @@ export default function UserManagementPage() {
     const [totalPages, setTotalPages] = useState(0);
     const [totalCount, setTotalCount] = useState(0);
     const [statusFilter, setStatusFilter] = useState("ALL");
+    const [searchQuery, setSearchQuery] = useState("");
     const [selectedUser, setSelectedUser] = useState(null);
     const [error, setError] = useState(null);
     const { userRole } = useOutletContext();
@@ -20,33 +20,26 @@ export default function UserManagementPage() {
 
     useEffect(() => {
         fetchUsers();
-    }, [currentPage, statusFilter]);
+    }, [currentPage, statusFilter, searchQuery]);
 
     const fetchUsers = async () => {
         setLoading(true);
         setError(null);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
+            const response = await getUsers({
+                page: currentPage,
+                size: pageSize,
+                status: statusFilter,
+                query: searchQuery,
+            });
 
-            const response = await fetch(
-                `${API_URL}/admin/users?page=${currentPage}&size=${pageSize}&status=${statusFilter}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) {
+            if (response.status === 200) {
+                setUsers(response.data.users);
+                setTotalCount(response.data.totalCount);
+                setTotalPages(response.data.totalPages);
+            } else {
                 throw new Error("Failed to fetch users");
             }
-
-            const data = await response.json();
-            setUsers(data.users);
-            setTotalCount(data.totalCount);
-            setTotalPages(data.totalPages);
         } catch (error) {
             console.error("Error fetching users:", error);
             setError("Failed to load users. Please try again.");
@@ -57,29 +50,10 @@ export default function UserManagementPage() {
 
     const handleToggleBan = async (userId, reason) => {
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const body = reason ? { reason } : {};
-
-            const response = await fetch(
-                `${API_URL}/admin/users/${userId}/toggle-ban`,
-                {
-                    method: "POST",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(body),
-                }
-            );
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Failed to update ban status");
+            const response = await toggleBanUser(userId, reason);
+            if (response.status !== 200) {
+                throw new Error(response?.response?.data?.error || "Failed to update ban status");
             }
-
-            // Refresh users list
             fetchUsers();
         } catch (error) {
             console.error("Error toggling ban:", error);
@@ -193,23 +167,29 @@ export default function UserManagementPage() {
                         All users ({totalCount})
                     </p>
 
-                    {/* Filter */}
-                    <div className="mb-6">
-                        <label className="text-sm text-text-secondary mr-3">
-                            Filter by status:
-                        </label>
-                        <select
-                            value={statusFilter}
-                            onChange={(e) => {
-                                setStatusFilter(e.target.value);
-                                setCurrentPage(0);
-                            }}
-                            className="bg-dark-sidebar border border-dark-border text-white px-4 py-2 rounded cursor-pointer focus:outline-none focus:border-cyan-accent"
-                        >
-                            <option value="ALL">All Users</option>
-                            <option value="ACTIVE">Active Only</option>
-                            <option value="BANNED">Banned Only</option>
-                        </select>
+                    {/* Filters */}
+                    <div className="flex flex-wrap items-center gap-4 mb-6">
+                        <UserSearchBar
+                            onSearch={(q) => { setSearchQuery(q); setCurrentPage(0); }}
+                            className="w-80"
+                        />
+                        <div className="flex items-center gap-3">
+                            <label className="text-sm text-text-secondary">
+                                Filter by status:
+                            </label>
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => {
+                                    setStatusFilter(e.target.value);
+                                    setCurrentPage(0);
+                                }}
+                                className="bg-dark-sidebar border border-dark-border text-white px-4 py-2 rounded cursor-pointer focus:outline-none focus:border-cyan-accent"
+                            >
+                                <option value="ALL">All Users</option>
+                                <option value="ACTIVE">Active Only</option>
+                                <option value="BANNED">Banned Only</option>
+                            </select>
+                        </div>
                     </div>
 
                     {/* Error Message */}
