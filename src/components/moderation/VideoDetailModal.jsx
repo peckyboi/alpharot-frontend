@@ -32,18 +32,18 @@ export default function VideoDetailModal({
     if (variant === "single") {
         return (
             <div
-                className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50"
+                className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
                 onClick={onClose}
             >
                 <div
-                    className={`bg-dark-card rounded-xl border border-dark-border max-w-4xl w-full max-h-[90vh] overflow-y-auto`}
+                    className="bg-background border-2 border-black rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-shadow"
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="p-6">
                         {/* Header */}
                         <div className="flex justify-between items-start mb-4">
                             <div>
-                                <h2 className="text-2xl font-bold text-white mb-2">
+                                <h2 className="text-2xl font-bold text-foreground mb-2">
                                     {video.contentName || "Untitled"}
                                 </h2>
                                 <div className="flex items-center gap-2">
@@ -51,7 +51,7 @@ export default function VideoDetailModal({
                                         {statusBadge.text}
                                     </span>
                                     {video.isDeleted && (
-                                        <span className="px-3 py-1 bg-red-900/30 border-red-600 text-red-300 rounded-full text-xs font-semibold border">
+                                        <span className="px-3 py-1 bg-red-100 border-2 border-red-600 text-red-800 rounded-full text-xs font-semibold">
                                             Deleted
                                         </span>
                                     )}
@@ -59,32 +59,32 @@ export default function VideoDetailModal({
                             </div>
                             <button
                                 onClick={onClose}
-                                className="text-text-muted hover:text-white transition"
+                                className="text-muted-foreground hover:text-foreground transition"
                             >
                                 <X className="w-6 h-6" />
                             </button>
                         </div>
 
                         {/* Video Player - 16:9 aspect ratio */}
-                        <div className="aspect-video bg-dark-bg rounded-lg mb-4">
+                        <div className="aspect-video bg-muted rounded-lg mb-4 border-2 border-black overflow-hidden">
                             {video.url ? (
                                 <video
                                     src={video.url}
                                     controls
-                                    className="w-full h-full rounded-lg"
+                                    className="w-full h-full"
                                     autoPlay
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center">
-                                    <Play className="w-16 h-16 text-text-muted" />
+                                    <Play className="w-16 h-16 text-muted-foreground" />
                                 </div>
                             )}
                         </div>
 
                         {/* Description */}
                         <div className="mb-4">
-                            <h3 className="text-sm font-semibold text-white mb-2">Description</h3>
-                            <p className="text-text-secondary text-sm">
+                            <h3 className="text-sm font-semibold text-foreground mb-2">Description</h3>
+                            <p className="text-muted-foreground text-sm">
                                 {video.contentDesc || "No description provided"}
                             </p>
                         </div>
@@ -101,7 +101,7 @@ export default function VideoDetailModal({
 
                         {/* Action Buttons (optional) */}
                         {actions && (
-                            <div className="pt-4 border-t border-dark-border">
+                            <div className="pt-4 border-t-2 border-black">
                                 {actions}
                             </div>
                         )}
@@ -115,11 +115,11 @@ export default function VideoDetailModal({
     if (variant === "split") {
         return (
             <div
-                className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50"
+                className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
                 onClick={onClose}
             >
                 <div
-                    className={`bg-dark-card rounded-xl border border-dark-border max-w-6xl w-full max-h-[90vh] overflow-y-auto`}
+                    className="bg-background border-2 border-black rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto shadow-shadow"
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div className="grid grid-cols-2 gap-6 p-6">
@@ -127,7 +127,7 @@ export default function VideoDetailModal({
                         <div>
                             <div className="flex justify-between items-start mb-4">
                                 <div>
-                                    <h2 className="text-2xl font-bold text-white mb-2">
+                                    <h2 className="text-2xl font-bold text-foreground mb-2">
                                         {video.contentName || "Untitled"}
                                     </h2>
                                     <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${statusBadge.className}`}>
@@ -136,32 +136,32 @@ export default function VideoDetailModal({
                                 </div>
                                 <button
                                     onClick={onClose}
-                                    className="text-text-muted hover:text-white transition"
+                                    className="text-muted-foreground hover:text-foreground transition"
                                 >
                                     <X className="w-6 h-6" />
                                 </button>
                             </div>
 
                             {/* Video Player - 16:9 aspect ratio */}
-                            <div className="aspect-video bg-dark-bg rounded-lg mb-4">
+                            <div className="aspect-video bg-muted rounded-lg mb-4 border-2 border-black overflow-hidden">
                                 {video.url ? (
                                     <video
                                         src={video.url}
                                         controls
-                                        className="w-full h-full rounded-lg"
+                                        className="w-full h-full"
                                         autoPlay
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">
-                                        <Play className="w-16 h-16 text-text-muted" />
+                                        <Play className="w-16 h-16 text-muted-foreground" />
                                     </div>
                                 )}
                             </div>
 
                             {/* Description */}
                             <div className="mb-4">
-                                <h3 className="text-sm font-semibold text-white mb-2">Description</h3>
-                                <p className="text-text-secondary text-sm">
+                                <h3 className="text-sm font-semibold text-foreground mb-2">Description</h3>
+                                <p className="text-muted-foreground text-sm">
                                     {video.contentDesc || "No description provided"}
                                 </p>
                             </div>
@@ -182,7 +182,7 @@ export default function VideoDetailModal({
                         </div>
 
                         {/* Right Column - Custom Content */}
-                        <div className="border-l border-dark-border pl-6">
+                        <div className="border-l-2 border-black pl-6">
                             {children}
                         </div>
                     </div>

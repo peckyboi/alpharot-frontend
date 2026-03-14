@@ -49,7 +49,7 @@ function DraggableTag({ tag, onStop, onDragStart, onDragEnd }) {
             <span
                 ref={tagRef}
                 onMouseDown={handleMouseDown}
-                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border select-none bg-cyan-900/30 border-cyan-700 text-cyan-300 hover:bg-cyan-900/50 ${
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border-2 border-black select-none bg-background text-foreground hover:bg-muted ${
                     dragging ? "opacity-30 cursor-grabbing" : "cursor-grab"
                 }`}
             >
@@ -68,7 +68,7 @@ function DraggableTag({ tag, onStop, onDragStart, onDragEnd }) {
                             zIndex: 99999,
                             pointerEvents: "none",
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border cursor-grabbing select-none bg-cyan-900/80 border-cyan-500 text-cyan-200 shadow-xl"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border-2 border-black cursor-grabbing select-none bg-muted text-foreground shadow-shadow"
                     >
                         <Tag className="w-3 h-3" />
                         {tag.tagName}
@@ -119,18 +119,18 @@ export default function DraggableTagManagement({
 
     return (
         <>
-            <h3 className="text-sm font-semibold text-white mb-3">Tags</h3>
+            <h3 className="text-sm font-semibold text-foreground mb-3">Tags</h3>
 
             {/* Assigned Tags - Drop Zone */}
             <div
                 id="modal-tag-drop-zone"
-                className={`min-h-[60px] p-3 border-2 border-dashed rounded-lg mb-4 ${
+                className={`min-h-15 p-3 border-2 border-dashed rounded-lg mb-4 ${
                     isDragging
-                        ? "border-cyan-accent bg-cyan-900/20"
-                        : "border-dark-border bg-dark-sidebar"
+                        ? "border-black bg-muted"
+                        : "border-black bg-background"
                 }`}
             >
-                <p className="text-xs text-text-secondary mb-2">
+                <p className="text-xs text-muted-foreground mb-2">
                     {isDragging ? "Drop tag here to assign" : "Assigned tags:"}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -144,15 +144,15 @@ export default function DraggableTagManagement({
                             />
                         ))
                     ) : (
-                        <p className="text-text-muted text-sm">No tags assigned yet</p>
+                        <p className="text-muted-foreground text-sm">No tags assigned yet</p>
                     )}
                 </div>
             </div>
 
             {/* Available Tags - Draggable Pool */}
-            <div className="bg-dark-bg border border-dark-border rounded-lg p-3">
+            <div className="bg-background border-2 border-black rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-xs font-semibold text-white">
+                    <h4 className="text-xs font-semibold text-foreground">
                         Available Tags (Drag to Assign)
                     </h4>
                     <input
@@ -160,7 +160,7 @@ export default function DraggableTagManagement({
                         value={tagSearchQuery}
                         onChange={(e) => setTagSearchQuery(e.target.value)}
                         placeholder="Search..."
-                        className="px-2 py-1 bg-dark-sidebar border border-dark-border rounded text-white text-xs placeholder-text-secondary focus:outline-none focus:border-cyan-accent transition w-32"
+                        className="px-2 py-1 bg-background border-2 border-black rounded text-foreground text-xs placeholder:text-muted-foreground focus:outline-none w-32"
                     />
                 </div>
                 <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
