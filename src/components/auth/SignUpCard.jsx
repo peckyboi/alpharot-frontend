@@ -1,6 +1,12 @@
 import { useState } from "react";
 import GoogleButton from "./GoogleButton";
 import { signUpWithEmail } from "../../services/authService";
+import { Card } from "@/components/retroui/Card";
+import { Text } from "@/components/retroui/Text";
+import { Label } from "@/components/retroui/Label";
+import { Input } from "@/components/retroui/Input";
+import { Button } from "@/components/retroui/Button";
+import { Alert } from "@/components/retroui/Alert";
 
 const passwordRules = [
     { label: "At least 8 characters", test: (pw) => pw.length >= 8 },
@@ -76,8 +82,8 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
     };
 
     return (
-        <div className="bg-dark-card border border-dark-border rounded-lg w-md h-auto p-10 flex flex-col justify-center">
-            <h2 className="text-2xl font-bold text-white mb-6 text-center">Sign Up for AlphaRot</h2>
+        <Card className="w-md p-10 flex flex-col justify-center">
+            <Text as="h3" className="mb-6 text-center">Sign Up for AlphaRot</Text>
 
             <GoogleButton
                 label="Continue with Google"
@@ -86,17 +92,15 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
             />
 
             <div className="flex items-center gap-3 my-3">
-                <div className="flex-1 h-px bg-dark-border" />
-                <span className="text-sm text-text-muted">or</span>
-                <div className="flex-1 h-px bg-dark-border" />
+                <div className="flex-1 h-px bg-border" />
+                <Text as="p" className="text-sm text-muted-foreground">or</Text>
+                <div className="flex-1 h-px bg-border" />
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="signup-email" className="text-sm text-text-secondary">
-                        Email
-                    </label>
-                    <input
+                    <Label htmlFor="signup-email">Email</Label>
+                    <Input
                         id="signup-email"
                         type="email"
                         value={email}
@@ -104,15 +108,12 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
                         placeholder="you@example.com"
                         required
                         disabled={loading}
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="signup-password" className="text-sm text-text-secondary">
-                        Password
-                    </label>
-                    <input
+                    <Label htmlFor="signup-password">Password</Label>
+                    <Input
                         id="signup-password"
                         type="password"
                         value={password}
@@ -120,7 +121,6 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
                         placeholder="••••••••"
                         required
                         disabled={loading}
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                     {password && (
                         <ul className="mt-1 flex flex-col gap-0.5">
@@ -129,11 +129,11 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
                                     key={rule.label}
                                     className={`text-xs flex items-center gap-1.5 ${
                                         rule.test(password)
-                                            ? "text-green-400"
-                                            : "text-text-muted"
+                                            ? "text-green-600 dark:text-green-400"
+                                            : "text-muted-foreground"
                                     }`}
                                 >
-                                    <span>{rule.test(password) ? "\u2713" : "\u2022"}</span>
+                                    <span>{rule.test(password) ? "✓" : "•"}</span>
                                     {rule.label}
                                 </li>
                             ))}
@@ -142,10 +142,8 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="signup-confirm" className="text-sm text-text-secondary">
-                        Confirm Password
-                    </label>
-                    <input
+                    <Label htmlFor="signup-confirm">Confirm Password</Label>
+                    <Input
                         id="signup-confirm"
                         type="password"
                         value={confirmPassword}
@@ -153,42 +151,44 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
                         placeholder="••••••••"
                         required
                         disabled={loading}
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                     {confirmPassword && (
-                        <p className={`text-xs mt-1 flex items-center gap-1.5 ${
+                        <Text as="p" className={`text-xs mt-1 flex items-center gap-1.5 ${
                             password === confirmPassword
-                                ? "text-green-400"
-                                : "text-red-400"
+                                ? "text-green-600 dark:text-green-400"
+                                : "text-destructive"
                         }`}>
-                            <span>{password === confirmPassword ? "\u2713" : "\u2717"}</span>
+                            <span>{password === confirmPassword ? "✓" : "✗"}</span>
                             {password === confirmPassword ? "Passwords match" : "Passwords do not match"}
-                        </p>
+                        </Text>
                     )}
                 </div>
 
                 {error && (
-                    <p className="text-xs text-red-400">{error}</p>
+                    <Alert status="error">
+                        <Text as="p" className="text-sm">{error}</Text>
+                    </Alert>
                 )}
 
-                <button
+                <Button
                     type="submit"
+                    variant="default"
                     disabled={loading}
-                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-light-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-2 w-full justify-center"
                 >
                     {loading ? "Creating Account..." : "Create Account"}
-                </button>
+                </Button>
             </form>
 
-            <p className="mt-4 text-sm text-text-muted text-center">
+            <Text as="p" className="mt-4 text-sm text-muted-foreground text-center">
                 Already have an account?{" "}
                 <button
                     onClick={onSwitchToLogin}
-                    className="text-cyan-accent hover:underline cursor-pointer"
+                    className="text-primary hover:underline cursor-pointer font-semibold"
                 >
                     Login
                 </button>
-            </p>
-        </div>
+            </Text>
+        </Card>
     );
 }

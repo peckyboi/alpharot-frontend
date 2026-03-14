@@ -4,6 +4,7 @@ import { Play, Pause, Volume2, VolumeX, MessageCircle, HelpCircle, Flag } from "
 import { Button } from "@/components/retroui/Button";
 import { Text } from "@/components/retroui/Text";
 import { Badge } from "@/components/retroui/Badge";
+import { Loader } from "@/components/retroui/Loader";
 
 /**
  * HLS Video Player Component
@@ -56,6 +57,7 @@ const HLSVideoPlayer = ({
     const isMuted = onMuteToggle ? muted : internalMuted;
     const [showPlayButton, setShowPlayButton] = useState(!autoPlay);
     const [error, setError] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
     const playerRef = useRef(null);
 
     useEffect(() => {
@@ -102,8 +104,12 @@ const HLSVideoPlayer = ({
 
     const handleReady = () => {
         console.log("Video player ready:", url);
+        setIsLoading(false);
         if (onReady) onReady();
     };
+
+    const handleBuffer = () => setIsLoading(true);
+    const handleBufferEnd = () => setIsLoading(false);
 
     if (!url) {
         return (
@@ -151,6 +157,8 @@ const HLSVideoPlayer = ({
                         onPause={handlePause}
                         onEnded={onEnded}
                         onError={handleError}
+                        onBuffer={handleBuffer}
+                        onBufferEnd={handleBufferEnd}
                         config={{
                             file: {
                                 attributes: {
@@ -169,6 +177,16 @@ const HLSVideoPlayer = ({
                         }}
                         style={{ position: "absolute", top: 0, left: 0 }}
                     />
+
+                    {/* Loading overlay */}
+                    {/* {isLoading && (
+                        <div
+                            className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none"
+                            style={{ zIndex: 70 }}
+                        >
+                            <Loader size="lg" variant="default" />
+                        </div>
+                    )} */}
 
                     {/* Click overlay for play/pause */}
                     <div
@@ -293,6 +311,8 @@ const HLSVideoPlayer = ({
                 onPause={handlePause}
                 onEnded={onEnded}
                 onError={handleError}
+                onBuffer={handleBuffer}
+                onBufferEnd={handleBufferEnd}
                 config={{
                     file: {
                         attributes: {
@@ -311,6 +331,16 @@ const HLSVideoPlayer = ({
                 }}
                 style={{ position: "absolute", top: 0, left: 0 }}
             />
+
+            {/* Loading overlay */}
+            {isLoading && (
+                <div
+                    className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none"
+                    style={{ zIndex: 70 }}
+                >
+                    <Loader size="lg" variant="default" />
+                </div>
+            )}
 
             {/* Custom Play/Pause Overlay */}
             {showCustomControls && showPlayButton && (
