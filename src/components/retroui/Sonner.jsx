@@ -1,11 +1,25 @@
 "use client";;
+import { useState, useEffect } from "react";
 import { Toaster as Sonner } from "sonner";
 
 const Toaster = ({
   ...props
 }) => {
+  const [theme, setTheme] = useState(
+    document.documentElement.classList.contains("dark") ? "dark" : "light"
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <Sonner
+      theme={theme}
       toastOptions={{
         classNames: {
           toast:

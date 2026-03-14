@@ -1,20 +1,15 @@
-import React, { useState, useEffect, useRef } from "react";
-import { getUserProfile, saveUserProfile } from "../services/userService.js";
+import React, { useState, useEffect } from "react";
+import { getUserProfile } from "../services/userService.js";
+import { getUserContents } from "../services/contentService.js";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import ChangePasswordCard from "../components/auth/ChangePasswordCard.jsx";
-import axios from "axios";
 import UploadFlow from "../components/contributor/UploadFlow.jsx";
 import ContributedGrid from "../components/contributor/ContributedGrid.jsx";
-import { Button } from "@/components/retroui/Button";
 import { Text } from "@/components/retroui/Text";
 import { Avatar } from "@/components/retroui/Avatar";
-import { Input } from "@/components/retroui/Input";
-import { Label } from "@/components/retroui/Label";
 import { Loader } from "@/components/retroui/Loader";
 
 export default function ContributorPage() {
     const [activeTab, setActiveTab] = useState('upload');
-    const [viewMode, setViewMode] = useState("view");
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [currUser, setCurrUser] = useState(null);
@@ -22,11 +17,7 @@ export default function ContributorPage() {
 
     const fetchUploadedCount = async (user) => {
         try {
-            const token = await user.getIdToken();
-            const API_URL = `${import.meta.env.VITE_API_URL}/contents/user/${user.uid}`;
-            const response = await axios.get(API_URL, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+            const response = await getUserContents(user.uid);
             setUploadedCount(Array.isArray(response.data) ? response.data.length : 0);
         } catch (err) {
             console.error("Failed to fetch uploaded video count", err.response?.data || err.message);
@@ -86,8 +77,7 @@ export default function ContributorPage() {
 
     return (
         <main className="flex flex-1 flex-col items-center min-h-screen w-full overflow-x-hidden">
-            {viewMode === 'view' && (
-                <div className="w-full max-w-3xl pt-12 animate-fade-in px-4">
+            <div className="w-full max-w-3xl pt-12 animate-fade-in px-4">
                     <div className="flex gap-8">
                         <Avatar className="w-32 h-32 shrink-0">
                             <Avatar.Image
@@ -128,7 +118,6 @@ export default function ContributorPage() {
                         )}
                     </div>
                 </div>
-            )}
         </main>
     );
 }

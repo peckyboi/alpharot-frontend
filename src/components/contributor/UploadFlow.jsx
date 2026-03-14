@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
 import VideoDetailsForm from "./VideoDetailsForm";
-import SuccessScreen from "./SuccessScreen";
-import FailureScreen from "./FailureScreen";
 import { Clock } from "lucide-react";
 import { uploadVideo, checkJobStatus, checkCircultBreakerStatus } from "../../services/videoService";
 import { uploadContent } from "../../services/contentService";
@@ -72,6 +70,14 @@ export default function UploadFlow() {
         }
     };
 
+    const resetFlow = () => {
+        setSelectedFile(null);
+        setStep(1);
+        setJobStatus('');
+        setJobProgress(0);
+        setPollingAttempt(0);
+    };
+
     const onSubmit = async (formData) => {
         if (isSuspended) {
             alert('Video upload is currently disabled. Please try again later.');
@@ -91,8 +97,8 @@ export default function UploadFlow() {
 
             if (!uploadResponse.data || !uploadResponse.data.job_id) {
                 console.error('Upload failed: No job_id received', uploadResponse);
-                toast.error("Upload failed", { description: "No job ID received from the server." });
-                setStep(4);
+                toast.error("Upload failed", { description: "No job ID received from the server.", action: { label: "Close", onClick: () => {} } });
+                resetFlow();
                 return;
             }
 
@@ -140,21 +146,23 @@ export default function UploadFlow() {
 
                                 if (contentResponse.data) {
                                     console.log('Content saved successfully:', contentResponse.data);
-                                    setStep(3);
+                                    toast.success("Video Submitted!", { description: "Your video has been submitted for review.", action: { label: "Close", onClick: () => {} } });
+                                    resetFlow();
                                 } else {
                                     console.error('Failed to save content:', contentResponse);
-                                    setStep(4);
+                                    toast.error("Upload failed", { description: "Video was processed but could not be saved.", action: { label: "Close", onClick: () => {} } });
+                                    resetFlow();
                                 }
                             } catch (contentError) {
                                 console.error('Error saving content:', contentError);
-                                toast.error("Upload failed", { description: "Video processed but could not be saved." });
-                                setStep(4);
+                                toast.error("Upload failed", { description: "Video processed but could not be saved.", action: { label: "Close", onClick: () => {} } });
+                                resetFlow();
                             }
                             return;
                         } else if (status === 'failed' || status === 'error') {
                             console.error('Video processing failed:', error || 'Unknown error');
-                            toast.error("Processing failed", { description: error || "Your video could not be processed." });
-                            setStep(4);
+                            toast.error("Processing failed", { description: error || "Your video could not be processed.", action: { label: "Close", onClick: () => {} } });
+                            resetFlow();
                             return;
                         }
                     } else {
@@ -165,16 +173,16 @@ export default function UploadFlow() {
                 }
 
                 console.error('Job status polling timeout');
-                toast.error("Upload timed out", { description: "Processing took too long. Please try again." });
-                setStep(4);
+                toast.error("Upload timed out", { description: "Processing took too long. Please try again.", action: { label: "Close", onClick: () => {} } });
+                resetFlow();
             };
 
             await pollJobStatus();
 
         } catch (error) {
             console.error('Upload error:', error);
-            toast.error("Upload failed", { description: error?.message || "An unexpected error occurred." });
-            setStep(4);
+            toast.error("Upload failed", { description: error?.message || "An unexpected error occurred.", action: { label: "Close", onClick: () => {} } });
+            resetFlow();
         } finally {
             setIsLoading(false);
         }
@@ -272,31 +280,6 @@ export default function UploadFlow() {
                 </div>
             )}
 
-            {/* STEP 3: SUCCESS */}
-            {step === 3 && (
-                <SuccessScreen
-                    onReset={() => {
-                        setSelectedFile(null);
-                        setStep(1);
-                        setJobStatus('');
-                        setJobProgress(0);
-                        setPollingAttempt(0);
-                    }}
-                />
-            )}
-
-            {/* STEP 4: FAILURE */}
-            {step === 4 && (
-                <FailureScreen
-                    onReset={() => {
-                        setSelectedFile(null);
-                        setStep(1);
-                        setJobStatus('');
-                        setJobProgress(0);
-                        setPollingAttempt(0);
-                    }}
-                />
-            )}
         </div>
     );
 }
