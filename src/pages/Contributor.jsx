@@ -63,18 +63,6 @@ export default function ContributorPage() {
         return () => unsubscribe();
     }, []);
 
-    const handleSave = async (updatedData) => {
-        if (!currUser) return;
-        const newProfile = { ...profile, ...updatedData };
-        try {
-            await saveUserProfile(currUser.uid, newProfile);
-            setProfile(newProfile);
-            setViewMode("view");
-        } catch {
-            alert("Failed to save changes!");
-        }
-    };
-
     const handleImageError = (e) => {
         e.target.onerror = null;
         e.target.src = "https://placehold.co/150x150/1a1a1a/666666?text=Image+Missing";

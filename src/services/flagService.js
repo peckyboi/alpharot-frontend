@@ -12,6 +12,7 @@ export const submitFlag = async (contentId, reason, comment) => {
         },
         body: JSON.stringify({ contentId, reason, comment }),
     });
+
     if (!response.ok) {
         const error = await response.json();
         throw new Error(error.error || "Failed to submit flag");
@@ -26,7 +27,11 @@ export const getUserFlags = async () => {
             "Content-Type": "application/json",
         },
     });
-    if (!response.ok) throw new Error("Failed to fetch flagged content");
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch flagged content");
+    }
+
     const data = await response.json();
     return data.flaggedContentIds || [];
 };
