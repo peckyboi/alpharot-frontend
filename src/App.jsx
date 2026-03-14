@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "@/components/retroui/Sonner";
 import Layout from "./components/layout/Layout";
 import ProtectedRoute from "./components/router/ProtectedRoute";
 import HomePage from "./pages/HomePage";
@@ -26,6 +27,8 @@ import TestPage from "./pages/test";
 
 function App() {
     return (
+        <>
+        <Toaster position="bottom-right" richColors />
         <Routes>
             <Route path="test" element={<TestPage/>}/>
 
@@ -52,6 +55,7 @@ function App() {
                 <Route path="moderation/threads/:threadId/posts/:postId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
             </Route>
         </Routes>
+        </>
     );
 }
 

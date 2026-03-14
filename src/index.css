@@ -287,4 +287,24 @@ html, body {
   body {
     @apply bg-background text-foreground;
   }
+
+  /* RetroUI scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--muted);
+    border-left: 2px solid var(--border);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--primary);
+    border: 2px solid var(--border);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-hover, var(--primary));
+  }
+  ::-webkit-scrollbar-corner {
+    background: var(--muted);
+  }
 }

@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
 import VideoDetailsForm from "./VideoDetailsForm";
-import SuccessScreen from "./SuccessScreen";
-import FailureScreen from "./FailureScreen"
 import { Clock } from "lucide-react";
 import { uploadVideo, checkJobStatus, checkCircultBreakerStatus } from "../../services/videoService";
 import { uploadContent } from "../../services/contentService";
+import { Text } from "@/components/retroui/Text";
+import { Loader } from "@/components/retroui/Loader";
+import { toast } from "sonner";
 
 export default function UploadFlow() {
     const [step, setStep] = useState(1);
@@ -13,16 +14,13 @@ export default function UploadFlow() {
     const [isLoading, setIsLoading] = useState(false);
     const fileInputRef = useRef(null);
 
-    // --- Circuit Breaker State ---
     const [isSuspended, setIsSuspended] = useState(false);
     const [isCheckingCircuitBreaker, setIsCheckingCircuitBreaker] = useState(true);
 
-    // --- Job Status State ---
     const [jobStatus, setJobStatus] = useState('');
     const [jobProgress, setJobProgress] = useState(0);
     const [pollingAttempt, setPollingAttempt] = useState(0);
 
-    // Check circuit breaker status on component mount
     useEffect(() => {
         const checkCircuitBreaker = async () => {
             try {
@@ -34,7 +32,6 @@ export default function UploadFlow() {
                 }
             } catch (error) {
                 console.error('Error checking circuit breaker status:', error);
-                // If there's an error, allow uploads (fail open)
                 setIsSuspended(false);
             } finally {
                 setIsCheckingCircuitBreaker(false);
@@ -52,7 +49,7 @@ export default function UploadFlow() {
         setIsDragging(false);
     };
     const handleDrop = (e) => {
-        if (isSuspended) return; // Prevent drops if suspended
+        if (isSuspended) return;
         e.preventDefault();
         setIsDragging(false);
         const file = e.dataTransfer.files[0];
@@ -73,8 +70,15 @@ export default function UploadFlow() {
         }
     };
 
-    const onSubmit = async(formData) => {
-        // Check circuit breaker status before upload
+    const resetFlow = () => {
+        setSelectedFile(null);
+        setStep(1);
+        setJobStatus('');
+        setJobProgress(0);
+        setPollingAttempt(0);
+    };
+
+    const onSubmit = async (formData) => {
         if (isSuspended) {
             alert('Video upload is currently disabled. Please try again later.');
             return;
@@ -85,38 +89,35 @@ export default function UploadFlow() {
             setJobStatus('uploading');
             setJobProgress(0);
             setPollingAttempt(0);
-            
-            // Upload the video file
+
             const uploadResponse = await uploadVideo(formData.file);
-            
-            // Set initial progress after upload completes
+
             setJobProgress(10);
             setJobStatus('queued');
-            
+
             if (!uploadResponse.data || !uploadResponse.data.job_id) {
                 console.error('Upload failed: No job_id received', uploadResponse);
-                setStep(4); // Failure screen
+                toast.error("Upload failed", { description: "No job ID received from the server.", action: { label: "Close", onClick: () => {} } });
+                resetFlow();
                 return;
             }
-            
+
             const jobId = uploadResponse.data.job_id;
-            
-            // Poll for job status until completion
-            const pollInterval = 3000; // Poll every 3 seconds
-            const maxAttempts = 10; // Maximum polling attempts
+
+            const pollInterval = 3000;
+            const maxAttempts = 10;
             let attempts = 0;
-            
+
             const pollJobStatus = async () => {
                 while (attempts < maxAttempts) {
                     attempts++;
                     setPollingAttempt(attempts);
-                    
+
                     const statusResponse = await checkJobStatus(jobId);
-                    
+
                     if (statusResponse.data) {
                         const { status, s3_url, error, hls_url, progress } = statusResponse.data;
-                        
-                        // Update UI with current status and progress
+
                         setJobStatus(status);
                         if (typeof progress === "number") {
                             setJobProgress(progress);
@@ -129,14 +130,11 @@ export default function UploadFlow() {
                         } else {
                             setJobProgress(0);
                         }
-                        
-                        // Update UI with current status and progress
+
                         setJobStatus(status);
                         setJobProgress(progress || 0);
-                        
+
                         if (status === 'completed' && s3_url) {
-                            
-                            // Save video URL and form data to content API
                             try {
                                 const contentResponse = await uploadContent(
                                     formData.title,
@@ -145,44 +143,46 @@ export default function UploadFlow() {
                                     formData.tags,
                                     hls_url
                                 );
-                                
+
                                 if (contentResponse.data) {
                                     console.log('Content saved successfully:', contentResponse.data);
-                                    setStep(3); // Success screen
+                                    toast.success("Video Submitted!", { description: "Your video has been submitted for review.", action: { label: "Close", onClick: () => {} } });
+                                    resetFlow();
                                 } else {
                                     console.error('Failed to save content:', contentResponse);
-                                    setStep(4); // Failure screen
+                                    toast.error("Upload failed", { description: "Video was processed but could not be saved.", action: { label: "Close", onClick: () => {} } });
+                                    resetFlow();
                                 }
                             } catch (contentError) {
                                 console.error('Error saving content:', contentError);
-                                setStep(4); // Failure screen
+                                toast.error("Upload failed", { description: "Video processed but could not be saved.", action: { label: "Close", onClick: () => {} } });
+                                resetFlow();
                             }
                             return;
                         } else if (status === 'failed' || status === 'error') {
                             console.error('Video processing failed:', error || 'Unknown error');
-                            setStep(4); // Failure screen
+                            toast.error("Processing failed", { description: error || "Your video could not be processed.", action: { label: "Close", onClick: () => {} } });
+                            resetFlow();
                             return;
                         }
-                        
-                        // Status is still 'queued' or 'processing', continue polling
                     } else {
                         console.error('Failed to get job status');
                     }
-                    
-                    // Wait before next poll
+
                     await new Promise(resolve => setTimeout(resolve, pollInterval));
                 }
-                
-                // Max attempts reached
+
                 console.error('Job status polling timeout');
-                setStep(4); // Failure screen
+                toast.error("Upload timed out", { description: "Processing took too long. Please try again.", action: { label: "Close", onClick: () => {} } });
+                resetFlow();
             };
-            
+
             await pollJobStatus();
-            
+
         } catch (error) {
             console.error('Upload error:', error);
-            setStep(4); // Failure screen
+            toast.error("Upload failed", { description: error?.message || "An unexpected error occurred.", action: { label: "Close", onClick: () => {} } });
+            resetFlow();
         } finally {
             setIsLoading(false);
         }
@@ -191,66 +191,39 @@ export default function UploadFlow() {
     return (
         <div className="w-full flex flex-col items-center transition-all duration-500 animate-fade-in pt-4 pb-20">
 
-            {/* STEP 1: UPLOAD BOX (OR SUSPENDED BOX) */}
+            {/* STEP 1: UPLOAD BOX */}
             {step === 1 && (
                 <div className="w-full max-w-2xl">
                     {isCheckingCircuitBreaker ? (
-                        // --- LOADING STATE ---
-                        <div className="border-2 border-dashed border-gray-700 bg-gray-900/20 rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300">
-                            <div className="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-6"></div>
-                            <p className="text-lg font-medium text-center text-white">
-                                Checking upload availability...
-                            </p>
+                        <div className="border-2 border-dashed border-black rounded-2xl p-20 flex flex-col items-center justify-center">
+                            <Loader size="lg" className="mb-6" />
+                            <Text as="p" className="text-center">Checking upload availability...</Text>
                         </div>
                     ) : isSuspended ? (
-                        // --- SUSPENDED UI ---
-                        <div className="border-2 border-dashed border-gray-700 bg-gray-900/20 rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 pointer-events-none">
-                            <Clock
-                                className="w-10 h-10 text-white mb-6"
-                                strokeWidth={1.5}
-                            />
-                            <p className="text-lg font-medium text-center text-white">
-                                Video upload has been disabled.
-                            </p>
-                            <p className="text-lg font-medium text-center text-white">
-                                Please try again later!
-                            </p>
+                        <div className="border-2 border-dashed border-black rounded-2xl p-20 flex flex-col items-center justify-center pointer-events-none">
+                            <Clock className="w-10 h-10 text-foreground mb-6" strokeWidth={1.5} />
+                            <Text as="p" className="text-center">Video upload has been disabled.</Text>
+                            <Text as="p" className="text-center">Please try again later!</Text>
                         </div>
                     ) : (
-                        // --- NORMAL UPLOAD UI ---
                         <div
                             onClick={() => fileInputRef.current.click()}
                             onDragOver={handleDragOver}
                             onDragLeave={handleDragLeave}
                             onDrop={handleDrop}
-                            className={`border-2 border-dashed rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer hover:bg-gray-800/30 ${
+                            className={`border-2 border-dashed rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer ${
                                 isDragging
-                                    ? "border-cyan-400 bg-cyan-500/10 scale-[1.02]"
-                                    : "border-gray-700 bg-gray-900/20"
+                                    ? "border-primary bg-primary/10 scale-[1.02]"
+                                    : "border-black hover:bg-muted/30"
                             }`}
                         >
-                            <div className="bg-gray-800 p-4 rounded-full mb-6 text-cyan-400">
-                                <svg
-                                    className="w-10 h-10"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
-                                    />
+                            <div className="bg-muted border-2 border-black p-4 rounded-full mb-6">
+                                <svg className="w-10 h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                                 </svg>
                             </div>
-                            <p className="text-xl font-medium mb-2 text-center text-white">
-                                Choose a file or drag & drop it here
-                            </p>
-                            <p className="text-gray-500 text-sm mb-8 italic">
-                                MP4, MOV, or WEBM (Max 50MB)
-                            </p>
-
+                            <Text as="p" className="font-medium mb-2 text-center">Choose a file or drag & drop it here</Text>
+                            <Text as="p" className="text-muted-foreground text-sm mb-8 italic">MP4, MOV, or WEBM (Max 50MB)</Text>
                             <input
                                 type="file"
                                 accept="video/*"
@@ -258,12 +231,9 @@ export default function UploadFlow() {
                                 ref={fileInputRef}
                                 onChange={handleFileChange}
                             />
-                            <button
-                                type="button"
-                                className="bg-gray-800 hover:bg-gray-700 text-white font-bold px-8 py-2.5 rounded-lg transition-colors pointer-events-none"
-                            >
+                            <div className="border-2 border-black rounded px-8 py-2.5 font-bold bg-background shadow-shadow pointer-events-none">
                                 Browse Files
-                            </button>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -274,73 +244,42 @@ export default function UploadFlow() {
                 <VideoDetailsForm file={selectedFile} onSubmit={onSubmit} isLoading={isLoading} />
             )}
 
-            {/* STEP 2.5: PROCESSING/UPLOADING SCREEN */}
+            {/* STEP 2.5: PROCESSING SCREEN */}
             {step === 2 && isLoading && (
                 <div className="w-full max-w-md">
-                    <div className="bg-gray-900/40 border border-gray-700 rounded-2xl p-8 flex flex-col items-center">
-                        {/* Spinner */}
-                        <div className="w-16 h-16 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-6"></div>
-                        
-                        {/* Status Text */}
-                        <h3 className="text-xl font-bold text-white mb-2">
-                            Processing Your Video
-                        </h3>
-                        <p className="text-gray-400 text-sm mb-6 text-center">
+                    <div className="border-2 border-black rounded-2xl p-8 flex flex-col items-center shadow-shadow">
+                        <Loader size="lg" className="mb-6" />
+
+                        <Text as="h4" className="mb-2">Processing Your Video</Text>
+                        <Text as="p" className="text-muted-foreground text-sm mb-6 text-center">
                             {jobStatus === 'uploading' && 'Uploading your video to the server...'}
                             {jobStatus === 'queued' && 'Your video is in the queue...'}
                             {jobStatus === 'processing' && 'Processing and transcoding your video...'}
                             {!jobStatus && 'Preparing to upload...'}
-                        </p>
+                        </Text>
 
-                        {/* Progress Bar */}
                         <div className="w-full mb-4">
-                            <div className="flex justify-between text-xs text-gray-400 mb-2">
+                            <div className="flex justify-between text-xs text-muted-foreground mb-2">
                                 <span className="capitalize">{jobStatus || 'Preparing'}</span>
                                 <span>{Math.round(jobProgress)}%</span>
                             </div>
-                            <div className="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
-                                <div 
-                                    className="h-full bg-gradient-to-r from-cyan-500 to-cyan-400 transition-all duration-500 ease-out"
+                            <div className="w-full h-3 bg-muted border-2 border-black rounded overflow-hidden">
+                                <div
+                                    className="h-full bg-primary transition-all duration-500 ease-out"
                                     style={{ width: `${jobProgress}%` }}
                                 />
                             </div>
                         </div>
 
-                        {/* Polling Attempt Counter */}
                         {pollingAttempt > 0 && (
-                            <p className="text-xs text-gray-500 mt-4">
+                            <Text as="p" className="text-xs text-muted-foreground mt-4">
                                 Checking status... (Attempt {pollingAttempt}/10)
-                            </p>
+                            </Text>
                         )}
                     </div>
                 </div>
             )}
 
-            {/* STEP 3: SUCCESS SCREEN */}
-            {step === 3 && (
-                <SuccessScreen
-                    onReset={() => {
-                        setSelectedFile(null);
-                        setStep(1);
-                        setJobStatus('');
-                        setJobProgress(0);
-                        setPollingAttempt(0);
-                    }}
-                />
-            )}
-
-            {/* STEP 4: FAILURE SCREEN */}
-            {step === 4 && (
-                <FailureScreen
-                    onReset={() => {
-                        setSelectedFile(null);
-                        setStep(1);
-                        setJobStatus('');
-                        setJobProgress(0);
-                        setPollingAttempt(0);
-                    }}
-                />
-            )}
         </div>
     );
 }

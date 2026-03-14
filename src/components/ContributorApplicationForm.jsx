@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
-import { getAuth } from "firebase/auth";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { Button } from "@/components/retroui/Button";
+import { Card } from "@/components/retroui/Card";
+import { Text } from "@/components/retroui/Text";
+import { Alert } from "@/components/retroui/Alert";
+import { Loader } from "@/components/retroui/Loader";
+import { Checkbox } from "@/components/retroui/Checkbox";
+import { Label } from "@/components/retroui/Label";
+import { getMyApplication, submitApplication } from "@/services/contributorApplicationService";
 
 export default function ContributorApplicationForm() {
     const [applicationReason, setApplicationReason] = useState("");
@@ -19,26 +24,9 @@ export default function ContributorApplicationForm() {
     const fetchMyApplication = async () => {
         setLoading(true);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(
-                `${API_URL}/contributor-applications/my-application`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                if (data.hasApplication) {
-                    setApplication(data.application);
-                }
-            } else {
-                console.error("Failed to fetch application:", response.status, response.statusText);
+            const data = await getMyApplication();
+            if (data.hasApplication) {
+                setApplication(data.application);
             }
         } catch (error) {
             console.error("Error fetching application:", error);
@@ -63,27 +51,7 @@ export default function ContributorApplicationForm() {
         setSubmitting(true);
         setError("");
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(
-                `${API_URL}/contributor-applications/submit`,
-                {
-                    method: "POST",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ reason: applicationReason.trim() }),
-                }
-            );
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Failed to submit application");
-            }
-
-            const data = await response.json();
+            const data = await submitApplication(applicationReason.trim());
             setApplication(data.application);
             setSuccess(true);
             setApplicationReason("");
@@ -105,34 +73,29 @@ export default function ContributorApplicationForm() {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-black text-white">
-                <p>Loading...</p>
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader size="lg" />
             </div>
         );
     }
 
     if (success) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-black text-white p-4">
-                <div className="max-w-2xl w-full bg-dark-sidebar border border-dark-border rounded-lg p-8">
-                    <div className="text-center">
-                        <div className="w-16 h-16 bg-green-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <svg className="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                        </div>
-                        <h2 className="text-2xl font-bold mb-2">Application Submitted!</h2>
-                        <p className="text-text-secondary mb-6">
-                            Thank you for applying to be a contributor. Our moderators will review your application soon.
-                            You will receive an email notification once a decision has been made.
-                        </p>
-                        <button
-                            onClick={() => window.location.reload()}
-                            className="px-6 py-2 bg-cyan-accent hover:brightness-110 text-white rounded font-semibold transition"
-                        >
-                            Refresh Page
-                        </button>
+            <div className="flex items-center justify-center min-h-screen p-4">
+                <div className="max-w-4xl w-full text-center">
+                    <div className="w-16 h-16 bg-green-300 border-2 border-green-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-8 h-8 text-green-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
                     </div>
+                    <Text as="h3" className="mb-2">Application Submitted!</Text>
+                    <Text as="p" className="text-muted-foreground mb-6">
+                        Thank you for applying to be a contributor. Our moderators will review your application soon.
+                        You will receive an email notification once a decision has been made.
+                    </Text>
+                    <Button onClick={() => window.location.reload()}>
+                        Refresh Page
+                    </Button>
                 </div>
             </div>
         );
@@ -143,152 +106,134 @@ export default function ContributorApplicationForm() {
         const daysLeft = application.canReapplyAt ? getDaysUntilReapply(application.canReapplyAt) : null;
 
         return (
-            <div className="flex items-center justify-center min-h-screen bg-black text-white p-4">
-                <div className="max-w-2xl w-full bg-dark-sidebar border border-dark-border rounded-lg p-8">
-                    <h2 className="text-2xl font-bold mb-6">Contributor Application Status</h2>
+            <div className="flex items-center justify-center min-h-screen p-4">
+                <div className="max-w-4xl w-full">
+                    <Text as="h3" className="mb-6">Contributor Application Status</Text>
 
                     {status === "PENDING" && (
-                        <div className="p-4 bg-yellow-900/20 border border-yellow-500 rounded-lg mb-6">
-                            <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 bg-yellow-900/40 rounded-full flex items-center justify-center">
-                                    <svg className="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3 className="text-yellow-400 font-semibold">Pending Review</h3>
-                                    <p className="text-sm text-text-secondary">
-                                        Your application is currently under review by our moderation team.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+                        <Alert status="warning" className="mb-6">
+                            <Alert.Title>Pending Review</Alert.Title>
+                            <Alert.Description className="text-yellow-800">
+                                Your application is currently under review by our moderation team.
+                            </Alert.Description>
+                        </Alert>
                     )}
 
                     {status === "REJECTED" && (
-                        <div className="p-4 bg-red-900/20 border border-red-500 rounded-lg mb-6">
-                            <div className="flex items-center gap-3 mb-3">
-                                <div className="w-12 h-12 bg-red-900/40 rounded-full flex items-center justify-center">
-                                    <svg className="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <h3 className="text-red-400 font-semibold">Application Rejected</h3>
-                                    <p className="text-sm text-text-secondary">
-                                        Rejected on {new Date(application.reviewedAt).toLocaleDateString()}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="pl-15 ml-3 border-l-2 border-red-500/30">
-                                <p className="text-sm text-text-secondary mb-1">Reason:</p>
-                                <p className="text-white mb-3">{application.rejectionReason}</p>
+                        <Alert status="error" className="mb-6">
+                            <Alert.Title>Application Rejected</Alert.Title>
+                            <Alert.Description className="text-red-800">
+                                <p className="mb-2">Rejected on {new Date(application.reviewedAt).toLocaleDateString()}</p>
+                                <p className="font-medium text-red-800 mb-1">Reason:</p>
+                                <p className="mb-3">{application.rejectionReason}</p>
                                 {daysLeft !== null && daysLeft > 0 && (
-                                    <p className="text-sm text-red-400">
-                                        You can reapply in {daysLeft} day{daysLeft !== 1 ? 's' : ''}.
-                                    </p>
+                                    <p>You can reapply in {daysLeft} day{daysLeft !== 1 ? "s" : ""}.</p>
                                 )}
                                 {daysLeft === 0 && (
-                                    <button
+                                    <Button
+                                        size="sm"
+                                        className="mt-2"
                                         onClick={() => {
                                             setApplication(null);
                                             setSuccess(false);
                                         }}
-                                        className="mt-2 px-4 py-2 bg-cyan-accent hover:brightness-110 text-white rounded font-semibold text-sm transition"
                                     >
                                         Apply Again
-                                    </button>
+                                    </Button>
                                 )}
-                            </div>
-                        </div>
+                            </Alert.Description>
+                        </Alert>
                     )}
 
-                    <div className="bg-dark-bg border border-dark-border rounded p-4">
-                        <p className="text-sm text-text-secondary mb-1">Your Application Reason:</p>
-                        <p className="text-white">{application.applicationReason}</p>
-                    </div>
+                    <Card className="w-full">
+                        <Card.Content>
+                            <Text as="p" className="text-sm text-muted-foreground mb-1">Your Application Reason:</Text>
+                            <Text as="p">{application.applicationReason}</Text>
+                        </Card.Content>
+                    </Card>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="flex items-center justify-center min-h-screen bg-black text-white p-4">
-            <div className="max-w-2xl w-full bg-dark-sidebar border border-dark-border rounded-lg p-8">
-                <h2 className="text-2xl font-bold mb-2">Apply to Become a Contributor</h2>
-                <p className="text-text-secondary mb-6">
+        <div className="flex items-center justify-center min-h-screen p-4">
+            <div className="max-w-4xl w-full">
+                <Text as="h3" className="mb-2">Apply to Become a Contributor</Text>
+                <Text as="p" className="text-muted-foreground mb-6">
                     As a contributor, you'll be able to upload brainrot content to help others learn through AlphaRot.
-                </p>
+                </Text>
 
-                <div className="bg-dark-bg border border-dark-border rounded-lg p-6 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Contributor Responsibilities</h3>
-                    <ul className="space-y-2 text-text-secondary text-sm">
-                        <li className="flex items-start gap-2">
-                            <span className="text-cyan-accent mt-1">•</span>
-                            <span>Upload high-quality, educational brainrot content</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <span className="text-cyan-accent mt-1">•</span>
-                            <span>Follow all platform guidelines and community standards</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <span className="text-cyan-accent mt-1">•</span>
-                            <span>Ensure content is appropriate and aligns with AlphaRot's educational mission</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <span className="text-cyan-accent mt-1">•</span>
-                            <span>Respect copyright and intellectual property rights</span>
-                        </li>
-                    </ul>
-                </div>
+                <Card className="w-full mb-6">
+                    <Card.Header>
+                        <Card.Title>Contributor Responsibilities</Card.Title>
+                    </Card.Header>
+                    <Card.Content>
+                        <ul className="space-y-2 text-muted-foreground text-sm">
+                            <li className="flex items-start gap-2">
+                                <span className="text-primary mt-0.5">•</span>
+                                <span>Upload high-quality, educational brainrot content</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <span className="text-primary mt-0.5">•</span>
+                                <span>Follow all platform guidelines and community standards</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <span className="text-primary mt-0.5">•</span>
+                                <span>Ensure content is appropriate and aligns with AlphaRot's educational mission</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <span className="text-primary mt-0.5">•</span>
+                                <span>Respect copyright and intellectual property rights</span>
+                            </li>
+                        </ul>
+                    </Card.Content>
+                </Card>
 
                 <form onSubmit={handleSubmit}>
                     <div className="mb-6">
-                        <label className="block text-white font-medium mb-2">
+                        <Label className="block font-medium mb-2">
                             Why do you want to be a contributor? <span className="text-red-500">*</span>
-                        </label>
+                        </Label>
                         <textarea
                             value={applicationReason}
                             onChange={(e) => setApplicationReason(e.target.value)}
                             placeholder="Explain why you want to contribute to AlphaRot and what kind of content you plan to create..."
                             maxLength={500}
-                            className="w-full bg-dark-bg border border-dark-border rounded px-3 py-2 text-white placeholder-text-secondary resize-none focus:outline-none focus:border-cyan-accent"
+                            className="w-full border-2 border-black rounded px-3 py-2 bg-background text-foreground placeholder:text-muted-foreground resize-none focus:outline-none"
                             rows="6"
                             required
                         />
-                        <p className="text-xs text-text-secondary mt-1">
+                        <Text as="p" className="text-xs text-muted-foreground mt-1">
                             {applicationReason.length}/500 characters
-                        </p>
+                        </Text>
                     </div>
 
-                    <div className="mb-6">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={agreedToGuidelines}
-                                onChange={(e) => setAgreedToGuidelines(e.target.checked)}
-                                className="mt-1"
-                                required
-                            />
-                            <span className="text-sm text-text-secondary">
-                                I agree to follow the platform guidelines and understand that violating them may result in my contributor status being revoked.
-                            </span>
-                        </label>
+                    <div className="mb-6 flex items-start gap-3">
+                        <Checkbox
+                            id="guidelines"
+                            checked={agreedToGuidelines}
+                            onCheckedChange={setAgreedToGuidelines}
+                            className="mt-0.5"
+                        />
+                        <Label htmlFor="guidelines" className="text-sm text-muted-foreground cursor-pointer">
+                            I agree to follow the platform guidelines and understand that violating them may result in my contributor status being revoked.
+                        </Label>
                     </div>
 
                     {error && (
-                        <div className="mb-4 p-3 bg-red-900/20 border border-red-500 rounded">
-                            <p className="text-red-400 text-sm">{error}</p>
-                        </div>
+                        <Alert status="error" className="mb-4">
+                            <Alert.Description className="text-red-800">{error}</Alert.Description>
+                        </Alert>
                     )}
 
-                    <button
+                    <Button
                         type="submit"
+                        className="w-full justify-center"
                         disabled={submitting || !agreedToGuidelines}
-                        className="w-full px-6 py-3 bg-cyan-accent hover:brightness-110 text-white rounded font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        {submitting ? "Submitting..." : "Submit Application"}
-                    </button>
+                        {submitting ? <Loader size="sm" variant="secondary" /> : "Submit Application"}
+                    </Button>
                 </form>
             </div>
         </div>

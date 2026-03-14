@@ -1,7 +1,7 @@
-import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import ContributorApplicationForm from '../ContributorApplicationForm';
 import { auth } from '../../config/firebase';
+import { Loader } from '@/components/retroui/Loader';
 
 export default function ContributorRoute({ children }) {
     const [loading, setLoading] = useState(true);
@@ -35,8 +35,8 @@ export default function ContributorRoute({ children }) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center w-screen h-screen bg-black text-white">
-                <p>Loading...</p>
+            <div className="flex items-center justify-center h-screen bg-background">
+                <Loader size="lg" />
             </div>
         );
     }

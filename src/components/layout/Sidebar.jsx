@@ -25,7 +25,14 @@ const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
     { label: "Forum", icon: MessageSquare, path: "/forum" },
-    { label: "Contributor", icon: Upload, path: "/contributor" },
+    { label: "Become a Contributor", icon: Upload, path: "/contributor" },
+];
+
+const contributorNavItems = [
+    { label: "Home", icon: House, path: "/home" },
+    { label: "Completed", icon: CircleCheckBig, path: "/completed" },
+    { label: "Forum", icon: MessageSquare, path: "/forum" },
+    { label: "My Contributions", icon: Upload, path: "/contributor" },
 ];
 
 const adminOnlyNavItems = [
@@ -49,14 +56,18 @@ export default function Sidebar({
     onLoginClick,
     onLogoutClick,
 }) {
-    const isAdmin = userRole === "admin";
-    const isModerator = userRole === "moderator" || userRole === "admin";
+    const role = userRole?.toLowerCase();
+    const isAdmin = role === "admin";
+    const isModerator = role === "moderator" || role === "admin";
+    const isContributor = role === "contributor";
 
     let navItems = regularNavItems;
     if (isAdmin) {
         navItems = [...adminOnlyNavItems, ...moderatorNavItems];
     } else if (isModerator) {
         navItems = moderatorNavItems;
+    } else if (isContributor) {
+        navItems = contributorNavItems;
     }
 
     return (
