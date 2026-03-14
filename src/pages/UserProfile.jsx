@@ -78,7 +78,7 @@ export default function UserProfilePage() {
     );
 
     return (
-        <main className="flex flex-1 flex-col items-center min-h-screen w-full overflow-x-hidden">
+        <main className="flex flex-col items-center h-full w-full overflow-x-hidden">
             {viewMode === 'view' && (
                 <ProfileView
                     profile={profile}
@@ -95,13 +95,15 @@ export default function UserProfilePage() {
                 />
             )}
             {viewMode === 'password' && (
-                <ChangePasswordCard
-                    onCancel={() => setViewMode('view')}
-                    onSuccess={() => {
-                        alert("Password changed successfully!");
-                        setViewMode('view');
-                    }}
-                />
+                <div className="flex flex-1 items-center justify-center w-full">
+                    <ChangePasswordCard
+                        onCancel={() => setViewMode('edit')}
+                        onSuccess={() => {
+                            alert("Password changed successfully!");
+                            setViewMode('view');
+                        }}
+                    />
+                </div>
             )}
         </main>
     );
