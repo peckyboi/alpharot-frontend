@@ -47,7 +47,7 @@ function LastThreadInfo({ thread }) {
                 </div>
             )}
             <div className="flex flex-col min-w-0 flex-1">
-                <span className="text-sm text-white truncate block w-full">
+                <span className="text-sm text-foreground truncate block w-full">
                     Title: {thread.title}
                 </span>
                 <span className="text-xs text-text-muted mt-1 truncate block w-full">
@@ -87,12 +87,12 @@ export default function ForumPage() {
     return (
         <main className="flex-1 overflow-y-auto p-8">
             <div className="max-w-4xl mx-auto">
-                <h1 className="text-3xl font-bold text-white mb-8">Our Amazing Forum</h1>
+                <h1 className="text-3xl font-bold text-foreground mb-8">Our Amazing Forum</h1>
 
                 <div className="rounded-xl overflow-hidden border border-dark-border">
                     <div className="grid grid-cols-[3fr_1fr] px-6 py-3 bg-dark-sidebar border-b border-dark-border">
-                        <span className="text-text-muted text-sm font-medium">Category</span>
-                        <span className="text-text-muted text-sm font-medium">Last Post</span>
+                        <span className="text-text-muted text-sm font-bold">Category</span>
+                        <span className="text-text-muted text-sm font-bold">Last Post</span>
                     </div>
 
                     <div className="flex flex-col gap-2 p-3 bg-dark-sidebar">
@@ -110,7 +110,7 @@ export default function ForumPage() {
                             >
                                 <div className="flex items-center gap-3">
                                     <CategoryInitial name={cat.name} />
-                                    <span className="text-white font-medium">{cat.name}</span>
+                                    <span className="text-foreground font-bold">{cat.name}</span>
                                 </div>
                                 <LastThreadInfo thread={latestByCategory[cat.id]} />
                             </button>

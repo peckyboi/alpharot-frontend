@@ -72,43 +72,43 @@ function FlagModal({ postInfo, type = 'post', onClose, onSubmit }) {
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                         <Flag className="w-4 h-4 text-orange-400" />
-                        <h2 className="text-white font-semibold text-sm">Flag {type} for moderation</h2>
+                        <h2 className="text-foreground font-semibold text-sm">Flag {type} for moderation</h2>
                     </div>
-                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                    <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition cursor-pointer">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 {postInfo?.content && (
                     <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-orange-400/40">
-                        <p className="text-xs text-text-muted font-medium mb-0.5">{postInfo.authorName}</p>
-                        <p className="text-xs text-text-muted line-clamp-3">{postInfo.content}</p>
+                        <p className="text-xs text-muted-foreground font-medium mb-0.5">{postInfo.authorName}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-3">{postInfo.content}</p>
                     </div>
                 )}
 
                 <form onSubmit={handleSubmit}>
-                    <label className="block text-xs text-text-muted mb-1.5">Reason <span className="text-text-muted/60">(optional)</span></label>
+                    <label className="block text-xs text-muted-foreground mb-1.5">Reason <span className="text-muted-foreground/60">(optional)</span></label>
                     <textarea
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         placeholder={`Describe why this ${type} should be reviewed...`}
                         rows={3}
                         autoFocus
-                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white placeholder-text-muted text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
                     />
                     {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
                     <div className="flex justify-end gap-2 mt-4">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-muted-foreground hover:text-foreground text-sm transition cursor-pointer"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-white text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-foreground text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
                         >
                             {submitting ? 'Submitting...' : 'Submit Flag'}
                         </button>
@@ -172,16 +172,16 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
             <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white text-xs">{username}</span>
-                        <span className="text-text-muted text-xs">{formatDate(reply.createdAt || reply.timestamp)}</span>
+                        <span className="font-semibold text-foreground text-xs">{username}</span>
+                        <span className="text-muted-foreground text-xs">{formatDate(reply.createdAt || reply.timestamp)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         {isOwner && !editing && (
                             <>
-                                <button onClick={() => setEditing(true)} className="text-text-muted hover:text-white transition cursor-pointer" title="Edit">
+                                <button onClick={() => setEditing(true)} className="text-muted-foreground hover:text-foreground transition cursor-pointer" title="Edit">
                                     <Pencil className="w-3.5 h-3.5" />
                                 </button>
-                                <button onClick={handleDelete} className="text-text-muted hover:text-red-400 transition cursor-pointer" title="Delete">
+                                <button onClick={handleDelete} className="text-muted-foreground hover:text-red-400 transition cursor-pointer" title="Delete">
                                     <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                             </>
@@ -191,7 +191,7 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
                                 <button onClick={handleSaveEdit} disabled={loading} className="text-cyan-accent hover:brightness-110 transition cursor-pointer" title="Save">
                                     <Check className="w-3.5 h-3.5" />
                                 </button>
-                                <button onClick={() => { setEditing(false); setEditContent(reply.content || ''); }} className="text-text-muted hover:text-white transition cursor-pointer" title="Cancel">
+                                <button onClick={() => { setEditing(false); setEditContent(reply.content || ''); }} className="text-muted-foreground hover:text-foreground transition cursor-pointer" title="Cancel">
                                     <X className="w-3.5 h-3.5" />
                                 </button>
                             </>
@@ -204,17 +204,17 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
                         rows={2}
-                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
                     />
                 ) : (
-                    <p className="text-text-secondary text-sm whitespace-pre-wrap break-words">{reply.content}</p>
+                    <p className="text-muted-foreground text-sm whitespace-pre-wrap break-words">{reply.content}</p>
                 )}
 
                 <div className="flex items-center gap-3 mt-2">
                     <button
                         onClick={handleLike}
                         disabled={!currentUserId}
-                        className={`flex items-center gap-1 text-xs transition cursor-pointer disabled:cursor-default ${liked ? 'text-red-400' : 'text-text-muted hover:text-red-400'}`}
+                        className={`flex items-center gap-1 text-xs transition cursor-pointer disabled:cursor-default ${liked ? 'text-red-400' : 'text-muted-foreground hover:text-red-400'}`}
                     >
                         <Heart className={`w-3 h-3 ${liked ? 'fill-red-400' : ''}`} />
                         <span>{likeCount}</span>
@@ -229,7 +229,7 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
                         ) : (
                             <button
                                 onClick={onFlag}
-                                className="text-text-muted hover:text-orange-400 transition cursor-pointer ml-auto"
+                                className="text-muted-foreground hover:text-orange-400 transition cursor-pointer ml-auto"
                                 title="Flag for moderation"
                             >
                                 <Flag className="w-3 h-3" />
@@ -318,16 +318,16 @@ function PostCard({
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                            <span className="font-semibold text-white text-sm">{username}</span>
-                            <span className="text-text-muted text-xs">{formatDate(post.createdAt || post.timestamp)}</span>
+                            <span className="font-semibold text-foreground text-sm">{username}</span>
+                            <span className="text-muted-foreground text-xs">{formatDate(post.createdAt || post.timestamp)}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             {isOwner && !editing && (
                                 <>
-                                    <button onClick={() => setEditing(true)} className="text-text-muted hover:text-white transition cursor-pointer" title="Edit">
+                                    <button onClick={() => setEditing(true)} className="text-muted-foreground hover:text-foreground transition cursor-pointer" title="Edit">
                                         <Pencil className="w-4 h-4" />
                                     </button>
-                                    <button onClick={handleDelete} className="text-text-muted hover:text-red-400 transition cursor-pointer" title="Delete">
+                                    <button onClick={handleDelete} className="text-muted-foreground hover:text-red-400 transition cursor-pointer" title="Delete">
                                         <Trash2 className="w-4 h-4" />
                                     </button>
                                 </>
@@ -337,7 +337,7 @@ function PostCard({
                                     <button onClick={handleSaveEdit} disabled={loading} className="text-cyan-accent hover:brightness-110 transition cursor-pointer" title="Save">
                                         <Check className="w-4 h-4" />
                                     </button>
-                                    <button onClick={() => { setEditing(false); setEditContent(post.content || ''); }} className="text-text-muted hover:text-white transition cursor-pointer" title="Cancel">
+                                    <button onClick={() => { setEditing(false); setEditContent(post.content || ''); }} className="text-muted-foreground hover:text-foreground transition cursor-pointer" title="Cancel">
                                         <X className="w-4 h-4" />
                                     </button>
                                 </>
@@ -350,17 +350,17 @@ function PostCard({
                             value={editContent}
                             onChange={(e) => setEditContent(e.target.value)}
                             rows={3}
-                            className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                            className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-foreground text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
                         />
                     ) : (
-                        <p className="text-text-secondary text-sm whitespace-pre-wrap break-words">{post.content}</p>
+                        <p className="text-muted-foreground text-sm whitespace-pre-wrap break-words">{post.content}</p>
                     )}
 
                     <div className="flex items-center gap-3 mt-3">
                         <button
                             onClick={handleLike}
                             disabled={!currentUserId}
-                            className={`flex items-center gap-1 text-xs transition cursor-pointer disabled:cursor-default ${liked ? 'text-red-400' : 'text-text-muted hover:text-red-400'}`}
+                            className={`flex items-center gap-1 text-xs transition cursor-pointer disabled:cursor-default ${liked ? 'text-red-400' : 'text-muted-foreground hover:text-red-400'}`}
                         >
                             <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-red-400' : ''}`} />
                             <span>{likeCount}</span>
@@ -369,7 +369,7 @@ function PostCard({
                         {user && !editing && (
                             <button
                                 onClick={onToggleReply}
-                                className={`flex items-center gap-1 text-xs transition cursor-pointer ${isReplyFormOpen ? 'text-cyan-accent' : 'text-text-muted hover:text-cyan-accent'}`}
+                                className={`flex items-center gap-1 text-xs transition cursor-pointer ${isReplyFormOpen ? 'text-cyan-accent' : 'text-muted-foreground hover:text-cyan-accent'}`}
                             >
                                 <Reply className="w-3.5 h-3.5" />
                                 <span>{isReplyFormOpen ? 'Cancel' : 'Reply'}</span>
@@ -385,7 +385,7 @@ function PostCard({
                             ) : (
                                 <button
                                     onClick={onFlag}
-                                    className="text-text-muted hover:text-orange-400 transition cursor-pointer ml-auto"
+                                    className="text-muted-foreground hover:text-orange-400 transition cursor-pointer ml-auto"
                                     title="Flag for moderation"
                                 >
                                     <Flag className="w-3.5 h-3.5" />
@@ -420,20 +420,20 @@ function PostCard({
                         placeholder={`Reply to ${username}...`}
                         rows={2}
                         autoFocus
-                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-white placeholder-text-muted text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
                     />
                     <div className="flex justify-end gap-2 mt-2">
                         <button
                             type="button"
                             onClick={onToggleReply}
-                            className="px-3 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white text-sm transition cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-dark-sidebar text-muted-foreground hover:text-foreground text-sm transition cursor-pointer"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={submittingReply || !inlineReply.trim()}
-                            className="px-4 py-1.5 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-cyan-accent text-foreground font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                         >
                             {submittingReply ? 'Posting...' : 'Reply'}
                         </button>
@@ -594,7 +594,7 @@ export default function ThreadPage() {
 
     const isThreadOwner = thread && currentUserId && (thread.authorId || thread.userId) === currentUserId;
 
-    if (loading) return <main className="flex-1 overflow-y-auto p-8 text-center text-text-muted">Loading...</main>;
+    if (loading) return <main className="flex-1 overflow-y-auto p-8 text-center text-muted-foreground">Loading...</main>;
     if (error) return <main className="flex-1 overflow-y-auto p-8 text-center text-red-400">{error}</main>;
     if (!thread) return null;
 
@@ -621,7 +621,7 @@ export default function ThreadPage() {
                 {/* Back button */}
                 <button
                     onClick={() => navigate(categoryId ? `/forum/${categoryId}` : '/forum')}
-                    className="flex items-center gap-2 text-text-muted hover:text-white transition mb-6 cursor-pointer text-sm"
+                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition mb-6 cursor-pointer text-sm"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     Back to threads
@@ -635,24 +635,24 @@ export default function ThreadPage() {
                                 type="text"
                                 value={editTitle}
                                 onChange={(e) => setEditTitle(e.target.value)}
-                                className="bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2 text-white text-xl font-bold focus:outline-none focus:border-cyan-accent transition"
+                                className="bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2 text-foreground text-xl font-bold focus:outline-none focus:border-cyan-accent transition"
                             />
                             <textarea
                                 value={editThreadContent}
                                 onChange={(e) => setEditThreadContent(e.target.value)}
                                 rows={3}
-                                className="bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2 text-white text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                                className="bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2 text-foreground text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
                             />
                             <div className="flex gap-2">
                                 <button
                                     onClick={handleSaveThreadEdit}
-                                    className="px-4 py-1.5 rounded-lg bg-cyan-accent text-white text-sm font-bold hover:brightness-110 transition cursor-pointer"
+                                    className="px-4 py-1.5 rounded-lg bg-cyan-accent text-foreground text-sm font-bold hover:brightness-110 transition cursor-pointer"
                                 >
                                     Save
                                 </button>
                                 <button
                                     onClick={() => setEditingThread(false)}
-                                    className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-text-muted hover:text-white transition text-sm cursor-pointer"
+                                    className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-muted-foreground hover:text-foreground transition text-sm cursor-pointer"
                                 >
                                     Cancel
                                 </button>
@@ -661,21 +661,21 @@ export default function ThreadPage() {
                     ) : (
                         <>
                             <div className="flex items-start justify-between gap-4 mb-3">
-                                <h1 className="text-2xl font-bold text-white">{thread.title}</h1>
+                                <h1 className="text-2xl font-bold text-foreground">{thread.title}</h1>
 
                                 <div className="flex items-center gap-2 shrink-0">
                                     {isThreadOwner && (
                                         <>
                                             <button
                                                 onClick={() => setEditingThread(true)}
-                                                className="text-text-muted hover:text-white transition cursor-pointer"
+                                                className="text-muted-foreground hover:text-foreground transition cursor-pointer"
                                                 title="Edit thread"
                                             >
                                                 <Pencil className="w-4 h-4" />
                                             </button>
                                             <button
                                                 onClick={handleDeleteThread}
-                                                className="text-text-muted hover:text-red-400 transition cursor-pointer"
+                                                className="text-muted-foreground hover:text-red-400 transition cursor-pointer"
                                                 title="Delete thread"
                                             >
                                                 <Trash2 className="w-4 h-4" />
@@ -685,26 +685,26 @@ export default function ThreadPage() {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-2 text-xs text-text-muted mb-3">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
                                 <span>by {thread.authorName || thread.authorUsername || thread.author || 'Unknown'}</span>
                                 <span>·</span>
                                 <span>{formatDate(thread.createdAt || thread.timestamp)}</span>
                             </div>
 
                             {thread.content && (
-                                <p className="text-text-secondary text-sm whitespace-pre-wrap mb-4">{thread.content}</p>
+                                <p className="text-muted-foreground text-sm whitespace-pre-wrap mb-4">{thread.content}</p>
                             )}
 
                             <div className="flex items-center gap-4">
                                 <button
                                     onClick={handleLikeThread}
                                     disabled={!user}
-                                    className={`flex items-center gap-1.5 text-sm transition cursor-pointer disabled:cursor-default ${threadLiked ? 'text-red-400' : 'text-text-muted hover:text-red-400'}`}
+                                    className={`flex items-center gap-1.5 text-sm transition cursor-pointer disabled:cursor-default ${threadLiked ? 'text-red-400' : 'text-muted-foreground hover:text-red-400'}`}
                                 >
                                     <Heart className={`w-4 h-4 ${threadLiked ? 'fill-red-400' : ''}`} />
                                     <span>{threadLikes}</span>
                                 </button>
-                                <div className="flex items-center gap-1.5 text-sm text-text-muted">
+                                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                                     <MessageCircle className="w-4 h-4" />
                                     <span>{posts.length} replies</span>
                                 </div>
@@ -717,7 +717,7 @@ export default function ThreadPage() {
                                     ) : (
                                         <button
                                             onClick={() => setFlaggingThread(true)}
-                                            className="text-text-muted hover:text-orange-400 transition cursor-pointer ml-auto"
+                                            className="text-muted-foreground hover:text-orange-400 transition cursor-pointer ml-auto"
                                             title="Flag thread for moderation"
                                         >
                                             <Flag className="w-4 h-4" />
@@ -732,7 +732,7 @@ export default function ThreadPage() {
                 {/* Posts */}
                 <div className="flex flex-col gap-3 mb-6">
                     {topLevel.length === 0 ? (
-                        <p className="text-center text-text-muted py-8">No replies yet. Be the first to reply!</p>
+                        <p className="text-center text-muted-foreground py-8">No replies yet. Be the first to reply!</p>
                     ) : (
                         topLevel.map((post) => {
                             const postId = post.id || post.postId;
@@ -763,26 +763,26 @@ export default function ThreadPage() {
 
                 {user ? (
                     <form onSubmit={handleReply} className="bg-dark-hover rounded-xl border border-dark-border p-5">
-                        <h3 className="text-sm font-semibold text-white mb-3">Leave a reply</h3>
+                        <h3 className="text-sm font-semibold text-foreground mb-3">Leave a reply</h3>
                         <textarea
                             value={replyContent}
                             onChange={(e) => setReplyContent(e.target.value)}
                             placeholder="Write your reply..."
                             rows={3}
-                            className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2.5 text-white placeholder-text-muted text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
+                            className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-4 py-2.5 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-cyan-accent transition resize-none"
                         />
                         <div className="flex justify-end mt-3">
                             <button
                                 type="submit"
                                 disabled={submitting || !replyContent.trim()}
-                                className="px-5 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                                className="px-5 py-2 rounded-lg bg-cyan-accent text-foreground font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                             >
                                 {submitting ? 'Posting...' : 'Post Reply'}
                             </button>
                         </div>
                     </form>
                 ) : (
-                    <div className="text-center py-6 text-text-muted text-sm">
+                    <div className="text-center py-6 text-muted-foreground text-sm">
                         <button
                             onClick={() => navigate('/auth')}
                             className="text-cyan-accent hover:underline cursor-pointer"

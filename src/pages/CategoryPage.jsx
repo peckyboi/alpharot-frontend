@@ -32,11 +32,11 @@ function ThreadStats({ thread }) {
 
     return (
         <div className="flex items-center gap-5">
-            <div className="flex items-center gap-1.5 text-text-muted">
+            <div className="flex items-center gap-1.5 text-purple-700">
                 <Heart className="w-4 h-4" />
                 <span className="text-sm">{likes}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-text-muted">
+            <div className="flex items-center gap-1.5 text-purple-700">
                 <MessageCircle className="w-4 h-4" />
                 <span className="text-sm">{replies}</span>
             </div>
@@ -70,32 +70,32 @@ function CreateThreadModal({ categoryId, onClose, onCreated }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
             <div className="bg-dark-sidebar border border-dark-border rounded-xl w-full max-w-lg mx-4 p-6">
                 <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-xl font-bold text-white">New Thread</h2>
-                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
+                    <h2 className="text-xl font-bold text-foreground">New Thread</h2>
+                    <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition cursor-pointer">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div>
-                        <label className="block text-sm text-text-muted mb-1">Title</label>
+                        <label className="block text-sm text-muted-foreground mb-1">Title</label>
                         <input
                             type="text"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder="Thread title..."
-                            className="w-full bg-dark-hover border border-dark-border rounded-lg px-4 py-2.5 text-white placeholder-text-muted focus:outline-none focus:border-cyan-accent transition"
+                            className="w-full bg-dark-hover border border-dark-border rounded-lg px-4 py-2.5 text-foreground placeholder-muted-foreground focus:outline-none focus:border-cyan-accent transition"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm text-text-muted mb-1">Content (optional)</label>
+                        <label className="block text-sm text-muted-foreground mb-1">Content (optional)</label>
                         <textarea
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                             placeholder="What's on your mind?"
                             rows={4}
-                            className="w-full bg-dark-hover border border-dark-border rounded-lg px-4 py-2.5 text-white placeholder-text-muted focus:outline-none focus:border-cyan-accent transition resize-none"
+                            className="w-full bg-dark-hover border border-dark-border rounded-lg px-4 py-2.5 text-foreground placeholder-muted-foreground focus:outline-none focus:border-cyan-accent transition resize-none"
                         />
                     </div>
 
@@ -105,14 +105,14 @@ function CreateThreadModal({ categoryId, onClose, onCreated }) {
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-5 py-2 rounded-lg bg-dark-hover text-text-secondary hover:text-white transition text-sm font-medium cursor-pointer"
+                            className="px-5 py-2 rounded-lg bg-dark-hover text-muted-foreground hover:text-foreground transition text-sm font-medium cursor-pointer"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className="px-5 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+                            className="px-5 py-2 rounded-lg bg-cyan-accent text-foreground font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
                         >
                             {loading ? 'Creating...' : 'Create Thread'}
                         </button>
@@ -158,7 +158,7 @@ export default function CategoryPage() {
             <div className="max-w-4xl mx-auto">
                 <button
                     onClick={() => navigate('/forum')}
-                    className="flex items-center gap-2 text-text-muted hover:text-white transition mb-6 cursor-pointer text-sm"
+                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition mb-6 cursor-pointer text-sm"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     Back to Forum
@@ -166,17 +166,17 @@ export default function CategoryPage() {
 
                 <div className="flex items-center justify-between mb-8">
                     <div>
-                        <h1 className="text-3xl font-bold text-white">
+                        <h1 className="text-3xl font-bold text-foreground">
                             {categoryLoading ? 'Loading category...' : (category?.name || 'Unknown Category')}
                         </h1>
                         {category?.description && (
-                            <p className="text-text-muted text-sm mt-1">{category.description}</p>
+                            <p className="text-muted-foreground text-sm mt-1">{category.description}</p>
                         )}
                     </div>
                     {user && (
                         <button
                             onClick={() => setShowModal(true)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition cursor-pointer"
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-accent text-foreground font-bold text-sm hover:brightness-110 transition cursor-pointer"
                         >
                             <MessageSquarePlus className="w-4 h-4" />
                             New Thread
@@ -185,7 +185,7 @@ export default function CategoryPage() {
                 </div>
 
                 {loading && (
-                    <div className="text-center py-20 text-text-muted">Loading...</div>
+                    <div className="text-center py-20 text-muted-foreground">Loading...</div>
                 )}
 
                 {!loading && error && threads.length === 0 && (
@@ -197,12 +197,12 @@ export default function CategoryPage() {
                 {!loading && (
                     <div className="rounded-xl overflow-hidden border border-dark-border">
                         <div className="grid grid-cols-[3fr_1fr] px-6 py-3 bg-dark-sidebar border-b border-dark-border">
-                            <span className="text-text-muted text-sm font-medium">Thread</span>
-                            <span className="text-text-muted text-sm font-medium">Activity</span>
+                            <span className="text-foreground text-sm font-bold">Thread</span>
+                            <span className="text-foreground text-sm font-bold">Activity</span>
                         </div>
 
                         {threads.length === 0 ? (
-                            <div className="py-16 text-center text-text-muted bg-dark-sidebar">
+                            <div className="py-16 text-center text-muted-foreground bg-dark-sidebar">
                                 No threads yet. Be the first to start one!
                             </div>
                         ) : (
@@ -218,12 +218,12 @@ export default function CategoryPage() {
                                             <div className="flex items-center gap-3 min-w-0 mr-6">
                                                 <ThreadInitial title={thread.title} />
                                                 <div className="flex flex-col min-w-0">
-                                                    <span className="text-white font-medium truncate">{thread.title}</span>
-                                                    <span className="text-xs text-text-muted">
+                                                    <span className="text-foreground font-bold truncate">{thread.title}</span>
+                                                    <span className="text-xs text-muted-foreground">
                                                         by {thread.authorName || thread.authorUsername || thread.author || 'Unknown'}
                                                     </span>
                                                     {thread.createdAt && (
-                                                        <span className="flex items-center gap-1 text-xs text-text-muted/70 mt-0.5">
+                                                        <span className="flex items-center gap-1 text-xs text-muted-foreground/70 mt-0.5">
                                                             {formatDate(thread.createdAt)}
                                                         </span>
                                                     )}
