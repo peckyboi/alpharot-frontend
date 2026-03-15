@@ -132,7 +132,9 @@ export default function Layout() {
             <div className="flex flex-1 overflow-hidden">
                 <Sidebar
                     collapsed={collapsed}
+                    onToggleCollapsed={() => setCollapsed(!collapsed)}
                     isLoggedIn={isLoggedIn}
+                    user={user}
                     userRole={userRole}
                     onLoginClick={handleLoginClick}
                     onLogoutClick={handleLogout}
