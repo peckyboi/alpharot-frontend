@@ -7,11 +7,11 @@ import { Loader } from "@/components/retroui/Loader";
 import { Checkbox } from "@/components/retroui/Checkbox";
 import { Label } from "@/components/retroui/Label";
 import { getMyApplication, submitApplication } from "@/services/contributorApplicationService";
+import { toast } from "sonner";
 
 export default function ContributorApplicationForm() {
     const [applicationReason, setApplicationReason] = useState("");
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState("");
     const [success, setSuccess] = useState(false);
     const [application, setApplication] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -38,13 +38,13 @@ export default function ContributorApplicationForm() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!agreedToGuidelines) {
-            setError("You must agree to the platform guidelines");
+        if (!applicationReason.trim()) {
+            toast.error("Missing reason", { description: "Please provide a reason for your application.", action: { label: "Close", onClick: () => {} } });
             return;
         }
 
-        if (!applicationReason.trim()) {
-            setError("Please provide a reason for your application");
+        if (!agreedToGuidelines) {
+            toast.error("Agreement required", { description: "You must agree to the platform guidelines before submitting.", action: { label: "Close", onClick: () => {} } });
             return;
         }
 
@@ -57,7 +57,7 @@ export default function ContributorApplicationForm() {
             setApplicationReason("");
         } catch (error) {
             console.error("Error submitting application:", error);
-            setError(error.message);
+            toast.error("Submission failed", { description: error.message || "An unexpected error occurred.", action: { label: "Close", onClick: () => {} } });
         } finally {
             setSubmitting(false);
         }
@@ -221,16 +221,10 @@ export default function ContributorApplicationForm() {
                         </Label>
                     </div>
 
-                    {error && (
-                        <Alert status="error" className="mb-4">
-                            <Alert.Description className="text-red-800">{error}</Alert.Description>
-                        </Alert>
-                    )}
-
                     <Button
                         type="submit"
                         className="w-full justify-center"
-                        disabled={submitting || !agreedToGuidelines}
+                        disabled={submitting}
                     >
                         {submitting ? <Loader size="sm" variant="secondary" /> : "Submit Application"}
                     </Button>
