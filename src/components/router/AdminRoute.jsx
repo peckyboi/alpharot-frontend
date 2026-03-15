@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { auth } from '../../config/firebase';
 import { showToast } from '@/components/Toast';
+import { Loader } from '@/components/retroui/Loader';
 
 export default function AdminRoute({ children }) {
     const [loading, setLoading] = useState(true);
@@ -39,8 +40,8 @@ export default function AdminRoute({ children }) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-screen bg-black text-white">
-                <p>Loading...</p>
+            <div className="flex items-center justify-center h-screen bg-background">
+                <Loader size="lg" />
             </div>
         );
     }
