@@ -10,7 +10,6 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
  */
 export const inviteModerator = async (email) => {
     try {
-        // Get current user's auth token
         const token = await auth.currentUser.getIdToken();
 
         const response = await fetch(`${API_BASE}/admin/invite-moderator`, {
@@ -33,6 +32,43 @@ export const inviteModerator = async (email) => {
     } catch (error) {
         console.error('Error sending moderator invitation:', error);
         throw error;
+    }
+};
+
+export const getUsers = async ({ page = 0, size = 20, status = 'ALL', query = '' } = {}) => {
+    try {
+        const token = await getAuthToken();
+        const response = await axios.get(
+            `${API_BASE}/admin/users?page=${page}&size=${size}&status=${status}&query=${encodeURIComponent(query)}`,
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.error('Error fetching users:', error);
+        return error;
+    }
+};
+
+export const toggleBanUser = async (userId, reason) => {
+    try {
+        const token = await getAuthToken();
+        const response = await axios.post(
+            `${API_BASE}/admin/users/${userId}/toggle-ban`,
+            reason ? { reason } : {},
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.error('Error toggling ban:', error);
+        return error;
     }
 };
 

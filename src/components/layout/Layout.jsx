@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../../config/firebase";
 import { logOut } from "../../services/authService";
@@ -14,6 +14,7 @@ export default function Layout() {
     const [userRole, setUserRole] = useState(null);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
+    const location = useLocation();
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -75,6 +76,12 @@ export default function Layout() {
                     const tokenResult = await currentUser.getIdTokenResult();
                     const role = tokenResult.claims.role || 'user';
                     setUserRole(role);
+
+                    // Redirect for admin/mod
+                    if (location.pathname === '/' || location.pathname === '/home') {
+                        if (role === 'admin') navigate('/admin', { replace: true });
+                        else if (role === 'moderator') navigate('/user-management', { replace: true });
+                    }
 
                 } catch (error) {
                     console.error("Error verifying user:", error);
