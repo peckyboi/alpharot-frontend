@@ -3,12 +3,16 @@ import { CheckCircle, XCircle, Info, X } from "lucide-react";
 
 let toastIdCounter = 0;
 const toastListeners = new Set();
+const activeToastKeys = new Set();
 const EXIT_DURATION_MS = 450;
 
-export function showToast(message, type = "info", duration = 3000) {
+export function showToast(message, type = "info", duration = 3000, key = null) {
     if (!message) return;
+    if (key && activeToastKeys.has(key)) return;
+    if (key) activeToastKeys.add(key);
     const toast = {
         id: ++toastIdCounter,
+        key,
         message,
         type,
         duration,
@@ -27,7 +31,11 @@ export default function ToastContainer() {
     const [toasts, setToasts] = useState([]);
 
     const removeToast = useCallback((id) => {
-        setToasts((prev) => prev.filter((toast) => toast.id !== id));
+        setToasts((prev) => {
+            const toast = prev.find((t) => t.id === id);
+            if (toast?.key) activeToastKeys.delete(toast.key);
+            return prev.filter((t) => t.id !== id);
+        });
     }, []);
 
     const startToastExit = useCallback((id) => {
