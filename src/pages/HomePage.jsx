@@ -95,6 +95,7 @@ export default function HomePage() {
         setFlaggedContentId(contentId);
         setShowFlagModal(true);
     };
+
     const handleFlagSubmit = async (contentId, reason, comment) => {
         try {
             const auth = getAuth();
@@ -145,9 +146,9 @@ export default function HomePage() {
                     const contentResponse = await getContentByTag(firstTag.tagId);
                     if (contentResponse?.data) {
                         setContent(contentResponse.data);
-                        console.log("Auto-loaded first trending topic:", firstTag.tagName);
                     }
                 }
+
             } catch (error) {
                 console.log(error);
                 // Fallback to all approved content if trending topics fail

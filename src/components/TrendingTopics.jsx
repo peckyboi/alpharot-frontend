@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TrendingUp, Hash, X, Search } from "lucide-react";
+import { TrendingUp, Hash, X, Search, Check } from "lucide-react";
 
 /**
  * TrendingTopics - Displays trending topics/tags
@@ -54,10 +54,10 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                             <div
                                 key={topic.tagId || index}
                                 onClick={() => onTopicClick && onTopicClick(topic.tagId)}
-                                className={`group rounded-lg p-4 cursor-pointer transition-all duration-200 hover:scale-105 border ${
-                                    isSelected 
-                                        ? 'bg-gray-700/60 border-gray-600 shadow-lg shadow-gray-900/50' 
-                                        : 'bg-gray-800/50 hover:bg-gray-700/70 border-gray-700/50 hover:border-gray-600/70'
+                                className={`group relative rounded-xl p-4 cursor-pointer transition-all duration-200 border-l-4 ${
+                                    isSelected
+                                        ? 'bg-cyan-accent/10 border-l-cyan-accent shadow-lg shadow-cyan-accent/10'
+                                        : 'bg-white/5 hover:bg-white/10 border-l-transparent hover:border-l-white/30'
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3">
@@ -69,17 +69,23 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                                             </span>
                                         </div>
                                         {topic.tagDesc && (
-                                            <p className={`text-sm line-clamp-2 ${isSelected ? 'text-gray-300' : 'text-gray-400'}`}>
+                                            <p className={`text-sm line-clamp-2 ml-6 ${isSelected ? 'text-white/70' : 'text-gray-500'}`}>
                                                 {topic.tagDesc}
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex flex-col items-end flex-shrink-0">
-                                        <span className={`text-xs font-semibold ${isSelected ? 'text-gray-300' : 'text-gray-400'}`}>
-                                            #{index + 1}
-                                        </span>
+                                    <div className="flex flex-col items-end flex-shrink-0 gap-1">
+                                        {isSelected ? (
+                                            <div className="w-5 h-5 rounded-full bg-cyan-accent flex items-center justify-center">
+                                                <Check className="w-3 h-3 text-dark-bg" />
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs font-bold text-gray-600">
+                                                #{index + 1}
+                                            </span>
+                                        )}
                                         {topic.contentCount !== undefined && (
-                                            <span className="text-xs text-gray-500 mt-1">
+                                            <span className={`text-xs ${isSelected ? 'text-white/50' : 'text-gray-600'}`}>
                                                 {topic.contentCount} {topic.contentCount === 1 ? 'video' : 'videos'}
                                             </span>
                                         )}
