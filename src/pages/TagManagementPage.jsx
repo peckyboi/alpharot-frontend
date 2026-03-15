@@ -29,6 +29,7 @@ export default function TagManagementPage() {
     const [newTagName, setNewTagName] = useState("");
     const [newTagDesc, setNewTagDesc] = useState("");
     const [creating, setCreating] = useState(false);
+    const [createError, setCreateError] = useState(null);
 
     const fetchTags = useCallback(async () => {
         setLoading(true);
@@ -74,7 +75,7 @@ export default function TagManagementPage() {
         if (!newTagName.trim()) return;
 
         setCreating(true);
-        setError(null);
+        setCreateError(null);
 
         try {
             const auth = getAuth();
@@ -89,21 +90,24 @@ export default function TagManagementPage() {
                 body: JSON.stringify({
                     tagName: newTagName.trim(),
                     tagDesc: newTagDesc.trim() || null,
+                    isApproved: true
                 }),
             });
 
             if (!response.ok) {
                 const text = await response.text();
-                throw new Error(text || "Failed to create tag");
+                setCreateError(text || "Failed to create tag");
+                return;
             }
 
             setNewTagName("");
             setNewTagDesc("");
+            setCreateError(null);
             setShowCreateModal(false);
             setRefreshKey((prev) => prev + 1);
-        } catch (createError) {
-            console.error("Error creating tag:", createError);
-            setError(createError.message || "Failed to create tag");
+        } catch (err) {
+            console.error("Error creating tag:", err);
+            setCreateError(err.message || "Failed to create tag");
         } finally {
             setCreating(false);
         }
@@ -153,7 +157,10 @@ export default function TagManagementPage() {
                             <Button
                                 variant="default"
                                 size="md"
-                                onClick={() => setShowCreateModal(true)}
+                                onClick={() => {
+                                    setCreateError(null);
+                                    setShowCreateModal(true);
+                                }}
                                 className="gap-2"
                             >
                                 <Plus className="w-4 h-4" />
@@ -304,7 +311,10 @@ export default function TagManagementPage() {
             </div>
 
             {/* Create Tag Dialog */}
-            <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+            <Dialog open={showCreateModal} onOpenChange={(open) => {
+                setShowCreateModal(open);
+                if (!open) setCreateError(null);
+            }}>
                 <Dialog.Content size="md">
                     <Dialog.Header>
                         <div className="flex items-center gap-2">
@@ -315,6 +325,13 @@ export default function TagManagementPage() {
 
                     <form onSubmit={handleCreateTag}>
                         <div className="p-4 space-y-4">
+                            {createError && (
+                                <Alert status="error">
+                                    <Alert.Title>Error</Alert.Title>
+                                    <Alert.Description>{createError}</Alert.Description>
+                                </Alert>
+                            )}
+
                             <div>
                                 <Label className="block text-sm font-medium mb-2">
                                     Tag Name *
@@ -322,10 +339,14 @@ export default function TagManagementPage() {
                                 <Input
                                     type="text"
                                     value={newTagName}
-                                    onChange={(e) => setNewTagName(e.target.value)}
+                                    onChange={(e) => {
+                                        setNewTagName(e.target.value);
+                                        setCreateError(null);
+                                    }}
                                     placeholder="Enter tag name..."
                                     required
                                     autoFocus
+                                    aria-invalid={!!createError}
                                 />
                             </div>
 
@@ -348,7 +369,10 @@ export default function TagManagementPage() {
                                 type="button"
                                 variant="outline"
                                 size="md"
-                                onClick={() => setShowCreateModal(false)}
+                                onClick={() => {
+                                    setShowCreateModal(false);
+                                    setCreateError(null);
+                                }}
                             >
                                 Cancel
                             </Button>
