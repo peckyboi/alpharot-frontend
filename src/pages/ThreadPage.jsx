@@ -68,7 +68,7 @@ function FlagModal({ postInfo, type = 'post', onClose, onSubmit }) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-            <div className="relative bg-dark-hover border border-dark-border rounded-xl p-6 w-full max-w-md shadow-xl">
+            <div className="relative bg-card border border-border rounded-xl p-6 w-full max-w-md shadow-xl">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
                         <Flag className="w-4 h-4 text-orange-400" />
@@ -80,7 +80,7 @@ function FlagModal({ postInfo, type = 'post', onClose, onSubmit }) {
                 </div>
 
                 {postInfo?.content && (
-                    <div className="mb-4 px-3 py-2 bg-dark-sidebar rounded-lg border-l-2 border-orange-400/40">
+                    <div className="mb-4 px-3 py-2 bg-muted rounded-lg border-l-2 border-orange-400/40">
                         <p className="text-xs text-muted-foreground font-medium mb-0.5">{postInfo.authorName}</p>
                         <p className="text-xs text-muted-foreground line-clamp-3">{postInfo.content}</p>
                     </div>
@@ -94,21 +94,21 @@ function FlagModal({ postInfo, type = 'post', onClose, onSubmit }) {
                         placeholder={`Describe why this ${type} should be reviewed...`}
                         rows={3}
                         autoFocus
-                        className="w-full bg-dark-sidebar border border-dark-border rounded-lg px-3 py-2 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-orange-400/60 transition resize-none"
+                        className="w-full bg-muted border border-primary/40 rounded-lg px-3 py-2 text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:border-primary transition resize-none"
                     />
                     {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
                     <div className="flex justify-end gap-2 mt-4">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-1.5 rounded-lg bg-dark-sidebar text-muted-foreground hover:text-foreground text-sm transition cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 text-sm transition cursor-pointer"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="px-4 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-foreground text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition disabled:opacity-50 cursor-pointer"
                         >
                             {submitting ? 'Submitting...' : 'Submit Flag'}
                         </button>
