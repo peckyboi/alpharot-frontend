@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, MessageSquarePlus, X, Heart, MessageCircle } from 'lucide-react';
-import { FORUM_CATEGORIES } from '../constants/forumCategories';
-import { getThreads, createThread } from '../services/forumService';
+import { createThread } from '../services/forumService';
+import { useCategoryById, useThreads } from '../queries/forumQueries';
 
 function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -128,32 +128,29 @@ export default function CategoryPage() {
     const { user } = useOutletContext();
     const navigate = useNavigate();
 
-    const category = FORUM_CATEGORIES.find((c) => c.id === categoryId);
-    const [threads, setThreads] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
+    const [createdThreads, setCreatedThreads] = useState([]);
 
-    useEffect(() => {
-        const fetchThreads = async () => {
-            setLoading(true);
-            setError('');
-            try {
-                const data = await getThreads();
-                const all = Array.isArray(data) ? data : (data?.threads || data?.content || data?.data || []);
-                const filtered = all.filter((t) => t.categoryId === categoryId);
-                setThreads(filtered);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchThreads();
-    }, [categoryId, user]);
+    const { data: category, isLoading: categoryLoading, error: categoryError } = useCategoryById(categoryId);
+    const { data: threadsData, isLoading: threadsLoading, error: threadsError } = useThreads();
+
+    const allThreads = Array.isArray(threadsData)
+        ? threadsData
+        : (threadsData?.threads || threadsData?.content || threadsData?.data || []);
+
+    const fetchedThreads = allThreads.filter((thread) => thread.categoryId === categoryId);
+    const fetchedThreadIds = new Set(fetchedThreads.map((thread) => thread.id || thread.threadId));
+
+    const optimisticThreads = createdThreads
+        .filter((thread) => thread.categoryId === categoryId)
+        .filter((thread) => !fetchedThreadIds.has(thread.id || thread.threadId));
+
+    const threads = [...optimisticThreads, ...fetchedThreads];
+    const loading = categoryLoading || threadsLoading;
+    const error = categoryError?.message || threadsError?.message || '';
 
     const handleThreadCreated = (newThread) => {
-        setThreads((prev) => [{ ...newThread, categoryId }, ...prev]);
+        setCreatedThreads((prev) => [{ ...newThread, categoryId }, ...prev]);
     };
 
     return (
@@ -170,7 +167,7 @@ export default function CategoryPage() {
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h1 className="text-3xl font-bold text-white">
-                            {category?.name ?? categoryId}
+                            {categoryLoading ? 'Loading category...' : (category?.name || 'Unknown Category')}
                         </h1>
                         {category?.description && (
                             <p className="text-text-muted text-sm mt-1">{category.description}</p>

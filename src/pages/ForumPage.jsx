@@ -1,7 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
-import { FORUM_CATEGORIES } from '../constants/forumCategories';
-import { getThreads } from '../services/forumService';
+import { useNavigate } from 'react-router-dom';
+import { useApprovedCategories, useThreads } from '../queries/forumQueries';
 
 function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -64,28 +62,27 @@ function LastThreadInfo({ thread }) {
 }
 
 export default function ForumPage() {
-    const { user } = useOutletContext();
     const navigate = useNavigate();
-    const [latestByCategory, setLatestByCategory] = useState({});
+    const { data: categories = [], error: categoriesError, isLoading: categoriesLoading } = useApprovedCategories();
+    const { data: threadsData, error: threadsError, isLoading: threadsLoading } = useThreads();
 
-    useEffect(() => {
-        getThreads()
-            .then((data) => {
-                const all = Array.isArray(data) ? data : (data?.threads || data?.content || data?.data || []);
-                const map = {};
-                all.forEach((thread) => {
-                    const cat = thread.categoryId;
-                    if (!cat) return;
-                    const existing = map[cat];
-                    if (!existing || new Date(thread.createdAt) > new Date(existing.createdAt)) {
-                        map[cat] = thread;
-                    }
-                });
-                setLatestByCategory(map);
-            })
-            .catch(() => {
-            });
-    }, [user]);
+    const allThreads = Array.isArray(threadsData)
+        ? threadsData
+        : (threadsData?.threads || threadsData?.content || threadsData?.data || []);
+
+    const validCategoryIds = new Set(categories.map((cat) => cat.id));
+    const latestByCategory = {};
+    allThreads.forEach((thread) => {
+        const cat = thread.categoryId;
+        if (!cat || !validCategoryIds.has(cat)) return;
+        const existing = latestByCategory[cat];
+        if (!existing || new Date(thread.createdAt) > new Date(existing.createdAt)) {
+            latestByCategory[cat] = thread;
+        }
+    });
+
+    const loading = categoriesLoading || threadsLoading;
+    const error = categoriesError?.message || threadsError?.message || '';
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
@@ -99,7 +96,13 @@ export default function ForumPage() {
                     </div>
 
                     <div className="flex flex-col gap-2 p-3 bg-dark-sidebar">
-                        {FORUM_CATEGORIES.map((cat) => (
+                        {loading ? (
+                            <div className="px-3 py-6 text-sm text-text-muted">Loading forum categories...</div>
+                        ) : error ? (
+                            <div className="px-3 py-6 text-sm text-red-400">{error}</div>
+                        ) : categories.length === 0 ? (
+                            <div className="px-3 py-6 text-sm text-text-muted">No approved categories available yet.</div>
+                        ) : categories.map((cat) => (
                             <button
                                 key={cat.id}
                                 onClick={() => navigate(`/forum/${cat.id}`)}
