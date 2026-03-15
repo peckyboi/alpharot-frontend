@@ -1,9 +1,5 @@
-<<<<<<< HEAD
-import { TrendingUp, Hash, X, Check } from "lucide-react";
-=======
 import { useState } from "react";
-import { TrendingUp, Hash, X, Search } from "lucide-react";
->>>>>>> main
+import { TrendingUp, Hash, X, Search, Check } from "lucide-react";
 
 /**
  * TrendingTopics - Displays trending topics/tags
@@ -24,18 +20,6 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
     return (
         <div className="w-80 h-[90%] bg-dark-sidebar backdrop-blur-sm rounded-xl p-6 overflow-y-auto">
             {/* Header */}
-<<<<<<< HEAD
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                    <TrendingUp className="w-6 h-6 text-cyan-accent" />
-                    <h2 className="text-xl font-bold text-white">Trending</h2>
-                </div>
-                {selectedTagId && onReset && (
-                    <button
-                        onClick={onReset}
-                        className="flex items-center gap-1 px-2 py-1 bg-white/10 hover:bg-white/20 text-gray-300 text-xs rounded-lg transition-colors"
-                        title="Show all content"
-=======
             <div className="flex items-center gap-3 mb-6">
                 <TrendingUp className="w-6 h-6 text-gray-400" />
                 <h2 className="text-xl font-bold text-white">Trending Topics</h2>
@@ -55,7 +39,6 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                     <button
                         onClick={() => setSearchQuery("")}
                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
->>>>>>> main
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -63,15 +46,9 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
             </div>
 
             {/* Trending Topics List */}
-<<<<<<< HEAD
-            <div className="space-y-2">
-                {topics.length > 0 ? (
-                    topics.map((topic, index) => {
-=======
             <div className="space-y-3">
                 {filteredTopics.length > 0 ? (
                     filteredTopics.map((topic, index) => {
->>>>>>> main
                         const isSelected = selectedTagId === topic.tagId;
                         return (
                             <div
@@ -86,13 +63,8 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
-<<<<<<< HEAD
-                                            <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-cyan-accent' : 'text-gray-500 group-hover:text-gray-400'}`} />
-                                            <span className={`font-semibold truncate ${isSelected ? 'text-cyan-accent' : 'text-white'}`}>
-=======
                                             <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-green-400' : 'text-gray-400'}`} />
                                             <span className={`font-semibold truncate ${isSelected ? 'text-white' : 'text-white'}`}>
->>>>>>> main
                                                 {topic.tagName}
                                             </span>
                                         </div>
