@@ -36,6 +36,31 @@ export const inviteModerator = async (email) => {
     }
 };
 
+export const getAdminUsers = async (page = 0, size = 20, status = "ALL") => {
+    const token = await getAuthToken();
+    const response = await fetch(
+        `${API_BASE}/admin/users?page=${page}&size=${size}&status=${status}`,
+        { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } }
+    );
+    if (!response.ok) throw new Error("Failed to fetch users");
+    return response.json();
+};
+
+export const toggleUserBan = async (userId, reason) => {
+    const token = await getAuthToken();
+    const body = reason ? { reason } : {};
+    const response = await fetch(`${API_BASE}/admin/users/${userId}/toggle-ban`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Failed to update ban status");
+    }
+    return response.json();
+};
+
 export const getFlagsByContent = async (status = "PENDING") => {
     try {
         const token = await getAuthToken();
