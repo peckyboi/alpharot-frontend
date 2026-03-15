@@ -8,6 +8,11 @@ import {
     dismissCommentFlags,
     deleteVideoComment,
 } from "../services/videoCommentService.js";
+import { Button } from '../components/retroui/Button';
+import { Text } from '../components/retroui/Text';
+import { Badge } from '../components/retroui/Badge';
+import { Dialog } from '../components/retroui/Dialog';
+import { Loader } from '../components/retroui/Loader';
 
 export default function ModerationQueue() {
     const [postsQueue, setPostsQueue] = useState([]);
@@ -19,9 +24,9 @@ export default function ModerationQueue() {
     const [flagsLoading, setFlagsLoading] = useState(null);
     const [selectedCommentForFlags, setSelectedCommentForFlags] = useState(null);
     const [loadedCommentFlags, setLoadedCommentFlags] = useState([]);
+    const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
     const navigate = useNavigate();
 
-    //state for currentTab
     const [contentMode, setContentMode] = useState("posts");
 
     const getPreview = (text) => {
@@ -76,10 +81,7 @@ export default function ModerationQueue() {
                         flagCount: c.flagCount || 0,
                     }));
 
-                    const combinedComments = normalizedComments.sort(
-                        (a, b) => b.flagCount - a.flagCount
-                    );
-                    setCommentsQueue(combinedComments);
+                    setCommentsQueue(normalizedComments.sort((a, b) => b.flagCount - a.flagCount));
                     setCommentsFetchError('');
                 } else {
                     setCommentsQueue([]);
@@ -96,10 +98,10 @@ export default function ModerationQueue() {
         fetchQueue();
     }, []);
 
-    const getBadgeColor = (count) => {
-        if (count >= 10) return 'bg-red-500';
-        if (count >= 5) return 'bg-orange-500';
-        return 'bg-green-500';
+    const getFlagBadgeClass = (count) => {
+        if (count >= 10) return 'bg-red-500 text-white';
+        if (count >= 5) return 'bg-orange-400 text-white';
+        return 'bg-green-500 text-white';
     };
 
     const formatFlagDate = (timestamp) => {
@@ -136,9 +138,7 @@ export default function ModerationQueue() {
         try {
             await dismissCommentFlags(item.videoId, item.id);
             setCommentsQueue((prev) => prev.filter((comment) => comment.id !== item.id));
-            if (selectedCommentForFlags?.id === item.id) {
-                closeFlagsModal();
-            }
+            if (selectedCommentForFlags?.id === item.id) closeFlagsModal();
             showToast('Comment flags dismissed successfully', 'success');
         } catch (err) {
             showToast(err.message || 'Failed to dismiss comment flags', 'error');
@@ -147,17 +147,20 @@ export default function ModerationQueue() {
         }
     };
 
-    const handleDeleteComment = async (item) => {
+    const handleDeleteComment = (item) => {
         if (!item?.videoId || !item?.id) return;
-        if (!window.confirm('Delete this comment? This action is permanent.')) return;
+        setDeleteConfirmItem(item);
+    };
 
+    const confirmDeleteComment = async () => {
+        const item = deleteConfirmItem;
+        if (!item) return;
+        setDeleteConfirmItem(null);
         setActionLoading(`delete-${item.id}`);
         try {
             await deleteVideoComment(item.videoId, item.id);
             setCommentsQueue((prev) => prev.filter((comment) => comment.id !== item.id));
-            if (selectedCommentForFlags?.id === item.id) {
-                closeFlagsModal();
-            }
+            if (selectedCommentForFlags?.id === item.id) closeFlagsModal();
             showToast('Comment deleted successfully', 'success');
         } catch (err) {
             showToast(err.message || 'Failed to delete comment', 'error');
@@ -171,86 +174,98 @@ export default function ModerationQueue() {
         setLoadedCommentFlags([]);
     };
 
-    if (loading) return <main className="flex-1 overflow-y-auto p-8 text-center text-text-muted">Loading queue...</main>;
-    if (error) return <main className="flex-1 overflow-y-auto p-8 text-center text-red-400">{error}</main>;
+    if (loading) return (
+        <main className="flex-1 overflow-y-auto p-8 flex items-center justify-center">
+            <Loader size="md" />
+        </main>
+    );
+
+    if (error) return (
+        <main className="flex-1 overflow-y-auto p-8 text-center">
+            <Text as="p" className="text-destructive">{error}</Text>
+        </main>
+    );
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
             <div className="max-w-5xl mx-auto">
-                <h1 className="text-3xl font-bold text-white mb-8">Flagged Content</h1>
+                <Text as="h1" className="mb-8">Flagged Content</Text>
 
-                <div className="flex gap-8 border-b border-dark-border mb-6">
+                {/* Tabs */}
+                <div className="flex gap-2 mb-6">
                     <button
                         onClick={() => setContentMode('posts')}
-                        className={`pb-3 text-xl font-bold transition ${
-                            contentMode === 'posts'
-                                ? 'text-white border-b-2 border-cyan-accent'
-                                : 'text-text-muted hover:text-white'
-                        }`}
+                        className={`px-5 py-2 font-head font-bold border-2 border-black rounded transition-all cursor-pointer
+                            ${contentMode === 'posts'
+                                ? 'bg-primary text-primary-foreground shadow-md translate-x-0 translate-y-0'
+                                : 'bg-background text-foreground shadow-md hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none'
+                            }`}
                     >
                         Flagged Posts
                     </button>
                     <button
                         onClick={() => setContentMode('comments')}
-                        className={`pb-3 text-xl font-bold transition ${
-                            contentMode === 'comments'
-                                ? 'text-white border-b-2 border-cyan-accent'
-                                : 'text-text-muted hover:text-white'
-                        }`}
+                        className={`px-5 py-2 font-head font-bold border-2 border-black rounded transition-all cursor-pointer
+                            ${contentMode === 'comments'
+                                ? 'bg-primary text-primary-foreground shadow-md translate-x-0 translate-y-0'
+                                : 'bg-background text-foreground shadow-md hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none'
+                            }`}
                     >
                         Flagged Comments
                     </button>
                 </div>
 
-
-                <div className="rounded-xl overflow-hidden border border-dark-border">
-                    {/*table headers*/}
-                    <div className="grid grid-cols-[1fr_3fr_1.5fr_1fr_1fr] px-6 py-3 bg-dark-sidebar border-b border-dark-border">
-                        <span className="text-text-muted text-sm font-medium">Content Type</span>
-                        <span className="text-text-muted text-sm font-medium">Preview Text</span>
-                        <span className="text-text-muted text-sm font-medium">Author</span>
-                        <span className="text-text-muted text-sm font-medium text-center">Flag Count</span>
-                        <span className="text-text-muted text-sm font-medium text-right">Action</span>
+                {/* Table */}
+                <div className="border-2 border-black rounded overflow-hidden shadow-md">
+                    {/* Table Header */}
+                    <div className="grid grid-cols-[1fr_3fr_1.5fr_1fr_1fr] px-6 py-3 bg-primary text-primary-foreground border-b-2 border-black">
+                        <span className="text-sm font-head font-bold">Type</span>
+                        <span className="text-sm font-head font-bold">Preview</span>
+                        <span className="text-sm font-head font-bold">Author</span>
+                        <span className="text-sm font-head font-bold text-center">Flags</span>
+                        <span className="text-sm font-head font-bold text-right">Action</span>
                     </div>
 
-                    <div className="flex flex-col bg-dark-sidebar">
+                    {/* Table Body */}
+                    <div className="flex flex-col bg-background">
                         {activeQueue.length === 0 ? (
-                            <div className="p-8 text-center text-text-muted text-sm">
+                            <div className="p-8 text-center text-muted-foreground text-sm font-sans">
                                 {contentMode === 'comments'
                                     ? (commentsFetchError || 'No flagged comments in the queue.')
                                     : 'No flagged posts in the queue.'}
                             </div>
                         ) : (
-                            activeQueue.map((item) => (
+                            activeQueue.map((item, idx) => (
                                 <div
                                     key={`${item.type}-${item.id}`}
-                                    className="grid grid-cols-[1fr_3fr_1.5fr_1fr_1fr] items-center px-6 py-4 bg-dark-hover border-b border-dark-border/50 hover:bg-white/5 transition"
+                                    className={`grid grid-cols-[1fr_3fr_1.5fr_1fr_1fr] items-center px-6 py-4 transition hover:bg-muted ${idx !== activeQueue.length - 1 ? 'border-b-2 border-black' : ''}`}
                                 >
-                                    <span className="text-white font-medium text-sm">{item.type}</span>
-                                    <span className="text-text-muted text-sm truncate pr-4">{item.previewText}</span>
-                                    <span className="text-text-muted text-sm truncate">{item.author}</span>
+                                    <span className="text-foreground font-head font-semibold text-sm">{item.type}</span>
+                                    <span className="text-muted-foreground text-sm truncate pr-4 font-sans">{item.previewText}</span>
+                                    <span className="text-muted-foreground text-sm truncate font-sans">{item.author}</span>
                                     <div className="flex justify-center">
-                                        <span className={`inline-flex items-center justify-center px-3 py-1 rounded text-white text-xs font-bold min-w-[3rem] ${getBadgeColor(item.flagCount)}`}>
+                                        <Badge
+                                            size="sm"
+                                            className={`min-w-10 text-center justify-center border-2 border-black ${getFlagBadgeClass(item.flagCount)}`}
+                                        >
                                             {item.flagCount}
-                                        </span>
+                                        </Badge>
                                     </div>
                                     <div className="flex justify-end">
                                         {contentMode === 'comments' ? (
-                                            <div className="flex items-center gap-3">
-                                                <button
-                                                    onClick={() => handleViewCommentFlags(item)}
-                                                    disabled={flagsLoading === item.id}
-                                                    className="text-text-muted hover:text-white text-sm transition cursor-pointer disabled:opacity-50"
-                                                >
-                                                    {flagsLoading === item.id ? 'loading...' : 'view flags'}
-                                                </button>
-                                            </div>
+                                            <button
+                                                onClick={() => handleViewCommentFlags(item)}
+                                                disabled={flagsLoading === item.id}
+                                                className="text-muted-foreground hover:text-foreground text-sm font-sans transition cursor-pointer disabled:opacity-50 underline underline-offset-2"
+                                            >
+                                                {flagsLoading === item.id ? 'loading...' : 'view flags'}
+                                            </button>
                                         ) : (
                                             <button
                                                 onClick={() => item.route && navigate(item.route)}
-                                                className="text-text-muted hover:text-white text-sm transition cursor-pointer"
+                                                className="text-muted-foreground hover:text-foreground text-sm font-sans transition cursor-pointer underline underline-offset-2"
                                             >
-                                                review flags &gt;
+                                                review &gt;
                                             </button>
                                         )}
                                     </div>
@@ -261,76 +276,91 @@ export default function ModerationQueue() {
                 </div>
             </div>
 
-            {selectedCommentForFlags ? (
-                <div
-                    className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4"
-                    onClick={closeFlagsModal}
-                >
-                    <div
-                        className="w-full max-w-2xl bg-dark-sidebar border border-dark-border rounded-xl shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-dark-border">
-                            <h2 className="text-lg font-bold text-white">Comment Flag Reports</h2>
-                            <button
-                                onClick={closeFlagsModal}
-                                className="text-text-muted hover:text-white transition text-sm cursor-pointer"
-                            >
-                                Close
-                            </button>
-                        </div>
+            {/* Flags Modal */}
+            <Dialog open={!!selectedCommentForFlags} onOpenChange={(open) => { if (!open) closeFlagsModal(); }}>
+                <Dialog.Content size="lg">
+                    <Dialog.Header>
+                        <span className="font-head font-bold text-base">Comment Flag Reports</span>
+                    </Dialog.Header>
 
-                        <div className="px-5 py-4 border-b border-dark-border">
-                            <p className="text-xs text-text-muted mb-1">Comment Preview</p>
-                            <p className="text-sm text-text-secondary break-words">{selectedCommentForFlags.previewText}</p>
-                            <div className="mt-2 text-xs text-text-muted">
-                                <span>Author: {selectedCommentForFlags.author}</span>
-                                <span className="mx-2">•</span>
-                                <span>Video ID: {selectedCommentForFlags.videoId}</span>
+                    {selectedCommentForFlags && (
+                        <>
+                            {/* Comment Preview */}
+                            <div className="px-5 py-4 border-b-2 border-black bg-muted">
+                                <p className="text-xs text-muted-foreground font-sans mb-1">Comment Preview</p>
+                                <p className="text-sm text-foreground wrap-break-word font-sans">{selectedCommentForFlags.previewText}</p>
+                                <div className="mt-2 text-xs text-muted-foreground font-sans flex gap-2">
+                                    <span>Author: {selectedCommentForFlags.author}</span>
+                                    <span>•</span>
+                                    <span>Video ID: {selectedCommentForFlags.videoId}</span>
+                                </div>
                             </div>
-                        </div>
 
-                        <div className="max-h-[50vh] overflow-y-auto px-5 py-4 space-y-4">
-                            {loadedCommentFlags.length === 0 ? (
-                                <p className="text-sm text-text-muted">No flag details found.</p>
-                            ) : (
-                                loadedCommentFlags.map((flag, index) => (
-                                    <div key={`${flag.flaggedByUserId || 'unknown'}-${index}`} className="border border-dark-border rounded-lg p-3 bg-dark-hover">
-                                        <div className="text-xs text-text-muted mb-1">{formatFlagDate(flag.timestamp)}</div>
-                                        <div className="text-sm text-white font-semibold">
-                                            {flag.flaggerUsername || flag.flaggedByUserId || 'Unknown user'}
+                            {/* Flag List */}
+                            <div className="max-h-[40vh] overflow-y-auto px-5 py-4 space-y-3">
+                                {loadedCommentFlags.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground font-sans">No flag details found.</p>
+                                ) : (
+                                    loadedCommentFlags.map((flag, index) => (
+                                        <div
+                                            key={`${flag.flaggedByUserId || 'unknown'}-${index}`}
+                                            className="border-2 border-black rounded p-3 bg-background shadow-sm"
+                                        >
+                                            <div className="text-xs text-muted-foreground font-sans mb-1">{formatFlagDate(flag.timestamp)}</div>
+                                            <div className="text-sm text-foreground font-head font-semibold">
+                                                {flag.flaggerUsername || flag.flaggedByUserId || 'Unknown user'}
+                                            </div>
+                                            <p className="text-sm text-muted-foreground mt-1 wrap-break-word font-sans">
+                                                {flag.reason || 'No reason provided.'}
+                                            </p>
                                         </div>
-                                        <p className="text-sm text-text-secondary mt-2 break-words">
-                                            {flag.reason || 'No reason provided.'}
-                                        </p>
-                                    </div>
-                                ))
-                            )}
-                        </div>
+                                    ))
+                                )}
+                            </div>
 
-                        <div className="px-5 py-4 border-t border-dark-border bg-dark-sidebar/60">
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
+                            {/* Actions */}
+                            <Dialog.Footer>
+                                <Button
+                                    variant="outline"
                                     onClick={() => handleDismissCommentFlags(selectedCommentForFlags)}
                                     disabled={actionLoading === `dismiss-${selectedCommentForFlags.id}`}
-                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-green-600 hover:bg-green-500 text-white font-semibold transition disabled:opacity-50 cursor-pointer"
+                                    className="border-2 border-black text-green-700 hover:bg-green-100"
                                 >
-                                    <span>✓</span>
-                                    <span>{actionLoading === `dismiss-${selectedCommentForFlags.id}` ? 'Dismissing...' : 'Dismiss Flags'}</span>
-                                </button>
-                                <button
+                                    {actionLoading === `dismiss-${selectedCommentForFlags.id}` ? 'Dismissing...' : '✓ Dismiss Flags'}
+                                </Button>
+                                <Button
                                     onClick={() => handleDeleteComment(selectedCommentForFlags)}
                                     disabled={actionLoading === `delete-${selectedCommentForFlags.id}`}
-                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold transition disabled:opacity-50 cursor-pointer"
+                                    className="bg-destructive text-white border-2 border-black hover:bg-red-600"
                                 >
-                                    <span>✕</span>
-                                    <span>{actionLoading === `delete-${selectedCommentForFlags.id}` ? 'Deleting...' : 'Delete Comment'}</span>
-                                </button>
-                            </div>
-                        </div>
+                                    {actionLoading === `delete-${selectedCommentForFlags.id}` ? 'Deleting...' : '✕ Delete Comment'}
+                                </Button>
+                            </Dialog.Footer>
+                        </>
+                    )}
+                </Dialog.Content>
+            </Dialog>
+
+            {/* Delete Confirmation Dialog */}
+            <Dialog open={!!deleteConfirmItem} onOpenChange={(open) => { if (!open) setDeleteConfirmItem(null); }}>
+                <Dialog.Content size="sm">
+                    <Dialog.Header>
+                        <span className="font-head font-bold text-base">Delete Comment</span>
+                    </Dialog.Header>
+                    <div className="px-5 py-5">
+                        <p className="text-sm text-foreground font-sans mb-1">Are you sure you want to delete this comment?</p>
+                        <p className="text-xs text-muted-foreground font-sans">This action is permanent and cannot be undone.</p>
                     </div>
-                </div>
-            ) : null}
+                    <Dialog.Footer>
+                        <Button variant="outline" onClick={() => setDeleteConfirmItem(null)} className="border-2 border-black">
+                            Cancel
+                        </Button>
+                        <Button onClick={confirmDeleteComment} className="bg-destructive text-white border-2 border-black hover:bg-red-600">
+                            Delete
+                        </Button>
+                    </Dialog.Footer>
+                </Dialog.Content>
+            </Dialog>
         </main>
     );
 }
