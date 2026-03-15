@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { getAuth } from "firebase/auth";
-import { Play, Eye, Filter, Loader2 } from "lucide-react";
-import { showToast } from "./Toast";
+import { Play, Eye, Filter } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/retroui/Button";
+import { Card } from "@/components/retroui/Card";
+import { Loader } from "@/components/retroui/Loader";
+import { Select } from "@/components/retroui/Select";
 import ConfirmModal from "./ConfirmModal";
 import VideoDetailModal from "./moderation/VideoDetailModal";
 import DraggableTagManagement from "./tags/DraggableTagManagement";
@@ -75,7 +79,7 @@ export default function AllVideosTab() {
             }
         } catch (error) {
             console.error("Error fetching videos:", error);
-            showToast("Failed to load videos", "error");
+            toast.error("Failed to load videos");
         } finally {
             setLoading(false);
         }
@@ -111,18 +115,17 @@ export default function AllVideosTab() {
         setDeleting(true);
         try {
             const response = await deleteContent(selectedVideo.contentId);
-
             if (response.status === 200) {
-                showToast("Video deleted successfully", "success");
+                toast.success("Video deleted successfully");
                 setSelectedVideo(null);
                 setShowDeleteConfirm(false);
                 fetchAllVideos();
             } else {
-                showToast("Failed to delete video", "error");
+                toast.error("Failed to delete video");
             }
         } catch (error) {
             console.error("Error deleting video:", error);
-            showToast("Failed to delete video", "error");
+            toast.error("Failed to delete video");
         } finally {
             setDeleting(false);
         }
@@ -134,18 +137,17 @@ export default function AllVideosTab() {
         setRestoring(true);
         try {
             const response = await restoreContent(selectedVideo.contentId);
-
             if (response.status === 200) {
-                showToast("Video restored successfully", "success");
+                toast.success("Video restored successfully");
                 setSelectedVideo(null);
                 setShowRestoreConfirm(false);
                 fetchAllVideos();
             } else {
-                showToast("Failed to restore video", "error");
+                toast.error("Failed to restore video");
             }
         } catch (error) {
             console.error("Error restoring video:", error);
-            showToast("Failed to restore video", "error");
+            toast.error("Failed to restore video");
         } finally {
             setRestoring(false);
         }
@@ -157,18 +159,17 @@ export default function AllVideosTab() {
         setHardDeleting(true);
         try {
             const response = await hardDeleteContent(selectedVideo.contentId);
-
             if (response.status === 200) {
-                showToast("Video permanently deleted", "success");
+                toast.success("Video permanently deleted");
                 setSelectedVideo(null);
                 setShowHardDeleteConfirm(false);
                 fetchAllVideos();
             } else {
-                showToast("Failed to permanently delete video", "error");
+                toast.error("Failed to permanently delete video");
             }
         } catch (error) {
             console.error("Error permanently deleting video:", error);
-            showToast("Failed to permanently delete video", "error");
+            toast.error("Failed to permanently delete video");
         } finally {
             setHardDeleting(false);
         }
@@ -180,20 +181,17 @@ export default function AllVideosTab() {
         setRemovingTag(tagId);
         try {
             const response = await removeTagFromContent(selectedVideo.contentId, tagId);
-
             if (response.status === 200) {
-                showToast("Tag removed successfully", "success");
+                toast.success("Tag removed successfully");
                 fetchAllVideos();
-
-                // Update selected video
                 const updatedTagIds = selectedVideo.tagIds?.filter(id => id !== tagId) || [];
                 setSelectedVideo({ ...selectedVideo, tagIds: updatedTagIds });
             } else {
-                showToast("Failed to remove tag", "error");
+                toast.error("Failed to remove tag");
             }
         } catch (error) {
             console.error("Error removing tag:", error);
-            showToast("Failed to remove tag", "error");
+            toast.error("Failed to remove tag");
         } finally {
             setRemovingTag(null);
         }
@@ -205,20 +203,17 @@ export default function AllVideosTab() {
         setAddingTag(true);
         try {
             const response = await addTagToContent(selectedVideo.contentId, tagId);
-
             if (response.status === 200) {
-                showToast("Tag added successfully", "success");
+                toast.success("Tag added successfully");
                 fetchAllVideos();
-
-                // Update selected video
                 const updatedTagIds = [...(selectedVideo.tagIds || []), tagId];
                 setSelectedVideo({ ...selectedVideo, tagIds: updatedTagIds });
             } else {
-                showToast("Failed to add tag", "error");
+                toast.error("Failed to add tag");
             }
         } catch (error) {
             console.error("Error adding tag:", error);
-            showToast("Failed to add tag", "error");
+            toast.error("Failed to add tag");
         } finally {
             setAddingTag(false);
         }
@@ -227,7 +222,7 @@ export default function AllVideosTab() {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-64">
-                <Loader2 className="w-8 h-8 animate-spin text-cyan-accent" />
+                <Loader size="lg" />
             </div>
         );
     }
@@ -235,62 +230,58 @@ export default function AllVideosTab() {
     return (
         <div className="space-y-6">
             {/* Filters */}
-            <div className="bg-dark-card rounded-lg border border-dark-border p-4">
+            <Card className="w-full rounded-lg border-2 border-black p-4">
                 <div className="flex items-center gap-2 mb-4">
-                    <Filter className="w-5 h-5 text-cyan-accent" />
-                    <h3 className="text-lg font-semibold text-white">Filters</h3>
+                    <Filter className="w-5 h-5 text-foreground" />
+                    <h3 className="text-lg font-semibold text-foreground">Filters</h3>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label className="block text-sm font-medium text-text-secondary mb-2">
-                            Status
-                        </label>
-                        <select
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            className="w-full px-3 py-2 bg-dark-sidebar border border-dark-border rounded text-white focus:outline-none focus:border-cyan-accent transition"
-                        >
-                            <option value="ALL">All</option>
-                            <option value="PENDING">Pending</option>
-                            <option value="APPROVED">Approved</option>
-                            <option value="DENIED">Denied</option>
-                        </select>
+                        <label className="block text-sm font-medium text-muted-foreground mb-2">Status</label>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <Select.Trigger className="w-full">
+                                <Select.Value />
+                            </Select.Trigger>
+                            <Select.Content>
+                                <Select.Item value="ALL">All</Select.Item>
+                                <Select.Item value="PENDING">Pending</Select.Item>
+                                <Select.Item value="APPROVED">Approved</Select.Item>
+                                <Select.Item value="DENIED">Denied</Select.Item>
+                            </Select.Content>
+                        </Select>
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-text-secondary mb-2">
-                            Deletion State
-                        </label>
-                        <select
-                            value={deletedFilter}
-                            onChange={(e) => setDeletedFilter(e.target.value)}
-                            className="w-full px-3 py-2 bg-dark-sidebar border border-dark-border rounded text-white focus:outline-none focus:border-cyan-accent transition"
-                        >
-                            <option value="all">All</option>
-                            <option value="active">Active Only</option>
-                            <option value="deleted">Deleted Only</option>
-                        </select>
+                        <label className="block text-sm font-medium text-muted-foreground mb-2">Deletion State</label>
+                        <Select value={deletedFilter} onValueChange={setDeletedFilter}>
+                            <Select.Trigger className="w-full">
+                                <Select.Value />
+                            </Select.Trigger>
+                            <Select.Content>
+                                <Select.Item value="all">All</Select.Item>
+                                <Select.Item value="active">Active Only</Select.Item>
+                                <Select.Item value="deleted">Deleted Only</Select.Item>
+                            </Select.Content>
+                        </Select>
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-text-secondary mb-2">
-                            Search
-                        </label>
+                        <label className="block text-sm font-medium text-muted-foreground mb-2">Search</label>
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search videos..."
-                            className="w-full px-3 py-2 bg-dark-sidebar border border-dark-border rounded text-white placeholder-text-secondary focus:outline-none focus:border-cyan-accent transition"
+                            className="w-full px-3 py-2 bg-background border-2 border-black rounded text-foreground placeholder:text-muted-foreground focus:outline-none h-10"
                         />
                     </div>
                 </div>
 
-                <div className="mt-4 text-sm text-text-secondary">
+                <div className="mt-4 text-sm text-muted-foreground">
                     Showing {filteredVideos.length} of {videos.length} videos
                 </div>
-            </div>
+            </Card>
 
             {/* Video Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -298,20 +289,22 @@ export default function AllVideosTab() {
                     const statusBadge = getStatusBadge(video.status);
 
                     return (
-                        <div
+                        <Card
                             key={video.contentId}
                             onClick={() => setSelectedVideo(video)}
-                            className="bg-dark-card rounded-lg border border-dark-border overflow-hidden cursor-pointer hover:border-cyan-accent transition group"
+                            className="w-full rounded-lg border-2 border-black overflow-hidden cursor-pointer shadow-shadow hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all"
                         >
-                            <div className="relative aspect-video bg-dark-bg">
+                            <div className="relative aspect-video bg-muted">
                                 {video.url ? (
                                     <video
                                         src={video.url}
                                         className="w-full h-full object-cover"
+                                        preload="metadata"
+                                        onLoadedMetadata={(e) => { e.target.currentTime = 1; }}
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">
-                                        <Play className="w-12 h-12 text-text-muted" />
+                                        <Play className="w-12 h-12 text-muted-foreground" />
                                     </div>
                                 )}
                                 <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
@@ -319,29 +312,29 @@ export default function AllVideosTab() {
                                         {statusBadge.text}
                                     </span>
                                     {video.isDeleted && (
-                                        <span className="px-2 py-1 bg-red-900/30 border-red-600 text-red-300 rounded text-xs font-semibold border">
+                                        <span className="px-2 py-1 bg-red-100 border border-red-600 text-red-800 rounded text-xs font-semibold">
                                             Deleted
                                         </span>
                                     )}
                                 </div>
                             </div>
                             <div className="p-3">
-                                <h4 className="text-sm font-semibold text-white truncate">
+                                <h4 className="text-sm font-semibold text-foreground truncate">
                                     {video.contentName || "Untitled"}
                                 </h4>
-                                <p className="text-xs text-text-secondary mt-1 line-clamp-2">
+                                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                                     {video.contentDesc || "No description"}
                                 </p>
                             </div>
-                        </div>
+                        </Card>
                     );
                 })}
             </div>
 
             {filteredVideos.length === 0 && (
                 <div className="text-center py-12">
-                    <Eye className="w-12 h-12 text-text-muted mx-auto mb-4" />
-                    <p className="text-text-secondary">No videos found</p>
+                    <Eye className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">No videos found</p>
                 </div>
             )}
 
@@ -366,52 +359,43 @@ export default function AllVideosTab() {
                     }
                     actions={
                         !selectedVideo.isDeleted ? (
-                            <button
+                            <Button
                                 onClick={() => setShowDeleteConfirm(true)}
                                 disabled={deleting}
-                                className="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold transition disabled:opacity-50"
+                                className="w-full bg-red-600 hover:bg-red-700 border-red-800 text-white justify-center"
                             >
                                 {deleting ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                                        Deleting...
-                                    </>
+                                    <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Deleting...</>
                                 ) : (
                                     "Delete Video"
                                 )}
-                            </button>
+                            </Button>
                         ) : (
                             <div className="flex flex-col gap-2">
-                                <button
+                                <Button
                                     onClick={() => setShowRestoreConfirm(true)}
                                     disabled={restoring}
-                                    className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded font-semibold transition disabled:opacity-50"
+                                    className="w-full bg-green-600 hover:bg-green-700 border-green-800 text-white justify-center"
                                 >
                                     {restoring ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                                            Restoring...
-                                        </>
+                                        <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Restoring...</>
                                     ) : (
                                         "Restore Video"
                                     )}
-                                </button>
+                                </Button>
 
                                 {userRole === "ADMIN" && (
-                                    <button
+                                    <Button
                                         onClick={() => setShowHardDeleteConfirm(true)}
                                         disabled={hardDeleting}
-                                        className="w-full px-4 py-2 bg-red-900 hover:bg-red-950 text-white rounded font-semibold transition disabled:opacity-50 border border-red-700"
+                                        className="w-full bg-red-900 hover:bg-red-950 border-red-950 text-white justify-center"
                                     >
                                         {hardDeleting ? (
-                                            <>
-                                                <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                                                Permanently Deleting...
-                                            </>
+                                            <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Permanently Deleting...</>
                                         ) : (
                                             "Permanently Delete"
                                         )}
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                         )
