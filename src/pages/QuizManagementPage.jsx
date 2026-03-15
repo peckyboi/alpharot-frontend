@@ -1,46 +1,46 @@
 import { useState } from 'react';
 import AllQuizzesTab from '../components/quiz-management/AllQuizzesTab';
 import GenerateQuizTab from '../components/quiz-management/GenerateQuizTab';
+import { Text } from '@/components/retroui/Text';
 
 export default function QuizManagementPage() {
-    const [activeTab, setActiveTab] = useState('all'); // 'all' or 'generate'
+    const [activeTab, setActiveTab] = useState('all');
     const [totalQuizzes, setTotalQuizzes] = useState(null);
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
             <div className="max-w-6xl mx-auto">
-                <h1 className="text-3xl font-bold text-white mb-2">Quiz Management</h1>
+                <Text as="h2" className="mb-1">Quiz Management</Text>
                 {totalQuizzes !== null ? (
-                    <p className="text-text-secondary mb-6">All quizzes ({totalQuizzes})</p>
+                    <Text as="p" className="text-muted-foreground mb-6">All quizzes ({totalQuizzes})</Text>
                 ) : (
-                    <div className="mb-6"></div>
+                    <div className="mb-6" />
                 )}
 
                 {/* Tabs */}
-                <div className="flex gap-2 mb-6 border-b border-dark-border">
+                <div className="flex gap-8 mb-6 border-b-2 border-black">
                     <button
                         onClick={() => setActiveTab('all')}
-                        className={`px-6 py-3 font-medium transition-colors ${
+                        className={`pb-2 font-bold text-sm transition border-b-2 cursor-pointer ${
                             activeTab === 'all'
-                                ? 'text-cyan-accent border-b-2 border-cyan-accent'
-                                : 'text-text-muted hover:text-white'
+                                ? 'text-foreground border-foreground'
+                                : 'text-muted-foreground border-transparent hover:text-foreground'
                         }`}
                     >
                         All Quizzes
                     </button>
                     <button
                         onClick={() => setActiveTab('generate')}
-                        className={`px-6 py-3 font-medium transition-colors ${
+                        className={`pb-2 font-bold text-sm transition border-b-2 cursor-pointer ${
                             activeTab === 'generate'
-                                ? 'text-cyan-accent border-b-2 border-cyan-accent'
-                                : 'text-text-muted hover:text-white'
+                                ? 'text-foreground border-foreground'
+                                : 'text-muted-foreground border-transparent hover:text-foreground'
                         }`}
                     >
                         Generate Quiz
                     </button>
                 </div>
 
-                {/* Tab Content */}
                 {activeTab === 'all' ? <AllQuizzesTab onTotalChange={setTotalQuizzes} /> : <GenerateQuizTab />}
             </div>
         </main>
