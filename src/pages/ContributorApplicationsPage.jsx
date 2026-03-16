@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
-import { getAuth } from "firebase/auth";
 import ContributorApplicationModal from "../components/ContributorApplicationModal";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { Button } from "@/components/retroui/Button";
+import { Badge } from "@/components/retroui/Badge";
+import { Card } from "@/components/retroui/Card";
+import { Select } from "@/components/retroui/Select";
+import { Loader } from "@/components/retroui/Loader";
+import { Text } from "@/components/retroui/Text";
+import { getApplications, approveApplication, rejectApplication } from "@/services/contributorApplicationService";
 
 export default function ContributorApplicationsPage() {
     const [applications, setApplications] = useState([]);
@@ -24,24 +28,7 @@ export default function ContributorApplicationsPage() {
         setLoading(true);
         setError(null);
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(
-                `${API_URL}/admin/contributor-applications?page=${currentPage}&size=${pageSize}&status=${statusFilter}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch applications");
-            }
-
-            const data = await response.json();
+            const data = await getApplications({ page: currentPage, size: pageSize, status: statusFilter });
             setApplications(data.applications);
             setTotalCount(data.totalCount);
             setTotalPages(data.totalPages);
@@ -55,25 +42,7 @@ export default function ContributorApplicationsPage() {
 
     const handleApprove = async (applicationId) => {
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(
-                `${API_URL}/admin/contributor-applications/${applicationId}/approve`,
-                {
-                    method: "POST",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Failed to approve application");
-            }
-
+            await approveApplication(applicationId);
             fetchApplications();
         } catch (error) {
             console.error("Error approving application:", error);
@@ -83,26 +52,7 @@ export default function ContributorApplicationsPage() {
 
     const handleReject = async (applicationId, reason) => {
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(
-                `${API_URL}/admin/contributor-applications/${applicationId}/reject`,
-                {
-                    method: "POST",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({ reason }),
-                }
-            );
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.error || "Failed to reject application");
-            }
-
+            await rejectApplication(applicationId, reason);
             fetchApplications();
         } catch (error) {
             console.error("Error rejecting application:", error);
@@ -111,23 +61,23 @@ export default function ContributorApplicationsPage() {
     };
 
     const getStatusBadge = (status) => {
-        const styles = {
-            PENDING: "bg-yellow-900/20 text-yellow-400 border-yellow-500",
-            APPROVED: "bg-green-900/20 text-green-400 border-green-500",
-            REJECTED: "bg-red-900/20 text-red-400 border-red-500",
+        const classMap = {
+            PENDING: "bg-yellow-400 text-yellow-900 border-yellow-600",
+            APPROVED: "bg-green-400 text-green-900 border-green-600",
+            REJECTED: "bg-red-400 text-red-900 border-red-600",
         };
 
         return (
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${styles[status] || ""}`}>
+            <Badge size="sm" className={classMap[status] || ""}>
                 {status}
-            </span>
+            </Badge>
         );
     };
 
     if (loading && applications.length === 0) {
         return (
-            <div className="p-8 text-center">
-                <p className="text-text-secondary">Loading applications...</p>
+            <div className="p-8 flex justify-center items-center">
+                <Loader size="lg" />
             </div>
         );
     }
@@ -135,53 +85,57 @@ export default function ContributorApplicationsPage() {
     return (
         <div className="p-8">
             <div className="mb-6">
-                <h1 className="text-3xl font-bold text-white mb-2">Contributor Applications</h1>
-                <p className="text-text-secondary">
+                <Text as="h2" className="mb-1">Contributor Applications</Text>
+                <Text as="p" className="text-muted-foreground">
                     Review applications to become contributors ({totalCount} total)
-                </p>
+                </Text>
 
-                <div className="mt-6 mb-6">
-                    <label className="text-sm text-text-secondary mr-3">
-                        Filter by status:
-                    </label>
-                    <select
+                <div className="mt-6 mb-6 flex items-center gap-3">
+                    <Text as="p" className="text-sm text-muted-foreground">Filter by status:</Text>
+                    <Select
                         value={statusFilter}
-                        onChange={(e) => {
-                            setStatusFilter(e.target.value);
+                        onValueChange={(value) => {
+                            setStatusFilter(value);
                             setCurrentPage(0);
                         }}
-                        className="bg-dark-sidebar border border-dark-border text-white px-4 py-2 rounded cursor-pointer focus:outline-none focus:border-cyan-accent"
                     >
-                        <option value="ALL">All Applications</option>
-                        <option value="PENDING">Pending Only</option>
-                        <option value="APPROVED">Approved</option>
-                        <option value="REJECTED">Rejected</option>
-                    </select>
+                        <Select.Trigger>
+                            <Select.Value />
+                        </Select.Trigger>
+                        <Select.Content>
+                            <Select.Item value="ALL">All Applications</Select.Item>
+                            <Select.Item value="PENDING">Pending Only</Select.Item>
+                            <Select.Item value="APPROVED">Approved</Select.Item>
+                            <Select.Item value="REJECTED">Rejected</Select.Item>
+                        </Select.Content>
+                    </Select>
                 </div>
 
                 {error && (
-                    <div className="mb-6 p-4 bg-red-900/20 border border-red-500 rounded-lg">
-                        <p className="text-red-400">{error}</p>
-                    </div>
+                    <Card className="mb-6 w-full border-red-500 bg-red-900/20">
+                        <Card.Content>
+                            <Text as="p" className="text-red-400">{error}</Text>
+                        </Card.Content>
+                    </Card>
                 )}
 
-                <div className="bg-dark-sidebar border border-dark-border rounded-lg overflow-x-auto">
+                <Card className="w-full overflow-x-auto">
                     <table className="w-full">
-                        <thead className="bg-dark-bg border-b border-dark-border">
+                        <thead className="border-b-2 border-black">
                             <tr>
-                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[200px]">
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-muted-foreground min-w-50">
                                     Applicant
                                 </th>
-                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[150px]">
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-muted-foreground min-w-37.5">
                                     Submitted
                                 </th>
-                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[300px]">
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-muted-foreground min-w-75">
                                     Reason
                                 </th>
-                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[100px]">
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-muted-foreground min-w-25">
                                     Status
                                 </th>
-                                <th className="text-left px-6 py-4 text-sm font-semibold text-text-secondary min-w-[120px]">
+                                <th className="text-left px-6 py-4 text-sm font-semibold text-muted-foreground min-w-30">
                                     Actions
                                 </th>
                             </tr>
@@ -189,7 +143,7 @@ export default function ContributorApplicationsPage() {
                         <tbody>
                             {applications.length === 0 ? (
                                 <tr>
-                                    <td colSpan="5" className="px-6 py-8 text-center text-text-secondary">
+                                    <td colSpan="5" className="px-6 py-8 text-center text-muted-foreground">
                                         No applications found
                                     </td>
                                 </tr>
@@ -197,22 +151,22 @@ export default function ContributorApplicationsPage() {
                                 applications.map((application) => (
                                     <tr
                                         key={application.applicationId}
-                                        className="border-b border-dark-border hover:bg-dark-hover transition"
+                                        className="border-b border-border hover:bg-muted/30 transition"
                                     >
                                         <td className="px-6 py-4">
                                             <div className="flex flex-col">
-                                                <span className="font-medium text-white">
+                                                <span className="font-medium text-foreground">
                                                     {application.userName}
                                                 </span>
-                                                <span className="text-sm text-text-secondary">
+                                                <span className="text-sm text-muted-foreground">
                                                     {application.userEmail}
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-text-secondary">
+                                        <td className="px-6 py-4 text-sm text-muted-foreground">
                                             {new Date(application.submittedAt).toLocaleDateString()}
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-text-secondary">
+                                        <td className="px-6 py-4 text-sm text-muted-foreground">
                                             <div className="max-w-xs truncate">
                                                 {application.applicationReason}
                                             </div>
@@ -222,12 +176,12 @@ export default function ContributorApplicationsPage() {
                                         </td>
                                         <td className="px-6 py-4">
                                             {application.status === "PENDING" && (
-                                                <button
+                                                <Button
+                                                    size="sm"
                                                     onClick={() => setSelectedApplication(application)}
-                                                    className="px-4 py-1.5 bg-cyan-accent hover:brightness-110 text-dark-bg rounded font-semibold text-sm transition"
                                                 >
                                                     Review
-                                                </button>
+                                                </Button>
                                             )}
                                         </td>
                                     </tr>
@@ -235,27 +189,29 @@ export default function ContributorApplicationsPage() {
                             )}
                         </tbody>
                     </table>
-                </div>
+                </Card>
 
                 {totalPages > 1 && (
-                    <div className="flex justify-center items-center gap-2 mt-6">
-                        <button
+                    <div className="flex justify-center items-center gap-3 mt-6">
+                        <Button
+                            variant="outline"
+                            size="sm"
                             onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
                             disabled={currentPage === 0}
-                            className="px-4 py-2 bg-dark-sidebar border border-dark-border text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-dark-hover transition"
                         >
                             Previous
-                        </button>
-                        <span className="text-text-secondary">
+                        </Button>
+                        <Text as="p" className="text-sm text-muted-foreground">
                             Page {currentPage + 1} of {totalPages}
-                        </span>
-                        <button
+                        </Text>
+                        <Button
+                            variant="outline"
+                            size="sm"
                             onClick={() => setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))}
                             disabled={currentPage >= totalPages - 1}
-                            className="px-4 py-2 bg-dark-sidebar border border-dark-border text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-dark-hover transition"
                         >
                             Next
-                        </button>
+                        </Button>
                     </div>
                 )}
             </div>

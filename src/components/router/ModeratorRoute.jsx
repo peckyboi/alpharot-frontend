@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { auth } from '../../config/firebase';
+import { showToast } from '@/components/Toast';
 
 export default function ModeratorRoute({ children }) {
     const [loading, setLoading] = useState(true);
@@ -21,7 +22,11 @@ export default function ModeratorRoute({ children }) {
                 const role = tokenResult.claims.role || 'user';
 
                 // Allow both moderators and admins
-                setIsModerator(role === 'moderator' || role === 'admin');
+                const isModeratorRole = role === 'moderator' || role === 'admin';
+                if (!isModeratorRole) {
+                    showToast("You do not have permission to access this page.", "error", 3000, "access-denied");
+                }
+                setIsModerator(isModeratorRole);
                 setLoading(false);
             } catch (error) {
                 console.error('Error checking moderator role:', error);

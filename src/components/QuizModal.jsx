@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { X, RefreshCw, Check, XCircle, Loader2, CheckCircle2, Trophy, AlertCircle, HelpCircle } from "lucide-react";
 import { getRandomQuizByCategory, submitQuizAttempt, getCategoryProgress } from "../services/quizService";
+import { Button } from "@/components/retroui/Button";
+import { Text } from "@/components/retroui/Text";
 
 /**
  * QuizModal - Displays a quiz panel inline next to the video
@@ -16,13 +18,6 @@ export default function QuizModal({ onClose, category }) {
     const [submitted, setSubmitted] = useState(false);
     const [result, setResult] = useState(null);
     const [progress, setProgress] = useState(null);
-
-    useEffect(() => {
-        if (category) {
-            fetchQuiz();
-            fetchProgress();
-        }
-    }, [category]);
 
     const fetchProgress = async () => {
         const { progress: fetchedProgress } = await getCategoryProgress(category);
@@ -49,6 +44,15 @@ export default function QuizModal({ onClose, category }) {
             setQuiz(fetchedQuiz);
         }
     };
+
+    /* eslint-disable react-hooks/set-state-in-effect */
+    useEffect(() => {
+        if (category) {
+            fetchQuiz();
+            fetchProgress();
+        }
+    }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     const handleOptionToggle = (optionId) => {
         if (submitted) return;
@@ -99,59 +103,51 @@ export default function QuizModal({ onClose, category }) {
         onClose();
     };
 
+    const headerBg = submitted
+        ? result?.correct
+            ? "bg-green-600 border-b-2 border-green-900"
+            : "bg-red-600 border-b-2 border-red-900"
+        : "bg-primary border-b-2 border-foreground";
+
     return (
-        <div className="absolute inset-4 bottom-28 z-[70] bg-black/80 backdrop-blur-md rounded-xl flex flex-col overflow-hidden">
+        <div className="absolute inset-4 bottom-28 z-[70] bg-card border-2 border-border shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col overflow-hidden">
             {/* Header */}
-            <div className={`p-4 border-b ${
-                submitted
-                    ? result?.correct
-                        ? "border-green-500/30 bg-green-500/5"
-                        : "border-red-500/30 bg-red-500/5"
-                    : "border-white/10"
-            }`}>
+            <div className={`p-4 ${headerBg}`}>
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center ${
-                            submitted
-                                ? result?.correct
-                                    ? "bg-green-500/20"
-                                    : "bg-red-500/20"
-                                : "bg-cyan-accent/20"
-                        }`}>
+                        <div className="w-8 h-8 border-2 border-white/40 flex items-center justify-center shrink-0">
                             {submitted ? (
                                 result?.correct
-                                    ? <CheckCircle2 className="w-4 h-4 text-green-400" />
-                                    : <XCircle className="w-4 h-4 text-red-400" />
+                                    ? <CheckCircle2 className="w-4 h-4 text-white" />
+                                    : <XCircle className="w-4 h-4 text-white" />
                             ) : (
-                                <HelpCircle className="w-4 h-4 text-cyan-accent" />
+                                <HelpCircle className="w-4 h-4 text-white" />
                             )}
                         </div>
                         <div>
-                            <h2 className="text-base font-bold text-white">
-                                {category || "Quiz"}
-                            </h2>
+                            <Text as="h6" className="text-white">{category || "Quiz"}</Text>
                             {progress !== null && (
-                                <p className="text-xs text-white/50">
+                                <Text as="p" className="text-xs text-white/70">
                                     {Math.round(progress)}% complete
-                                </p>
+                                </Text>
                             )}
                         </div>
                     </div>
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={handleClose}
-                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-8 h-8 text-white hover:bg-white/20 border-0 shadow-none hover:translate-x-0 hover:translate-y-0"
                     >
-                        <X className="w-4 h-4 text-white" />
-                    </button>
+                        <X className="w-4 h-4" />
+                    </Button>
                 </div>
 
                 {/* Progress Bar */}
                 {progress !== null && (
-                    <div className="h-1 bg-white/10 rounded-full overflow-hidden mt-3">
+                    <div className="h-1.5 bg-white/20 border border-white/30 overflow-hidden mt-3">
                         <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                                progress >= 100 ? "bg-green-500" : "bg-cyan-accent"
-                            }`}
+                            className="h-full bg-white transition-all duration-500"
                             style={{ width: `${Math.min(progress, 100)}%` }}
                         />
                     </div>
@@ -159,7 +155,7 @@ export default function QuizModal({ onClose, category }) {
             </div>
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+            <div className="quiz-scroll flex-1 overflow-y-auto p-4">
                 {loading && <LoadingState />}
                 {error && !loading && <ErrorState error={error} onRetry={fetchQuiz} />}
                 {!loading && !error && !quiz && <EmptyState category={category} />}
@@ -176,48 +172,49 @@ export default function QuizModal({ onClose, category }) {
 
             {/* Footer Actions */}
             {quiz && !loading && (
-                <div className="p-4 border-t border-white/10">
+                <div className="p-4 border-t-2 border-border bg-card">
                     {!submitted ? (
-                        <button
+                        <Button
                             onClick={handleSubmit}
                             disabled={selectedOptions.size === 0 || submitting}
-                            className="w-full py-3 rounded-xl text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            className="w-full"
                         >
                             {submitting ? (
-                                <>
+                                <span className="flex items-center justify-center gap-2">
                                     <Loader2 className="w-4 h-4 animate-spin" />
                                     Checking...
-                                </>
+                                </span>
                             ) : (
                                 "Submit Answer"
                             )}
-                        </button>
+                        </Button>
                     ) : (
-                        <button
+                        <Button
+                            variant="outline"
                             onClick={fetchQuiz}
-                            className="w-full py-3 rounded-xl text-sm font-bold bg-white/10 text-white hover:bg-white/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                            className="w-full"
                         >
-                            <RefreshCw className="w-4 h-4" />
+                            <RefreshCw className="w-4 h-4 mr-2" />
                             Next Question
-                        </button>
+                        </Button>
                     )}
                 </div>
             )}
 
-            {/* Custom scrollbar styles */}
             <style>{`
-                .custom-scrollbar::-webkit-scrollbar {
-                    width: 4px;
+                .quiz-scroll::-webkit-scrollbar {
+                    width: 6px;
                 }
-                .custom-scrollbar::-webkit-scrollbar-track {
-                    background: transparent;
+                .quiz-scroll::-webkit-scrollbar-track {
+                    background: var(--muted);
+                    border-left: 2px solid var(--border);
                 }
-                .custom-scrollbar::-webkit-scrollbar-thumb {
-                    background: rgba(255, 255, 255, 0.2);
-                    border-radius: 4px;
+                .quiz-scroll::-webkit-scrollbar-thumb {
+                    background: var(--primary);
+                    border: 2px solid var(--border);
                 }
-                .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-                    background: rgba(255, 255, 255, 0.3);
+                .quiz-scroll::-webkit-scrollbar-thumb:hover {
+                    background: var(--primary-hover);
                 }
             `}</style>
         </div>
@@ -227,8 +224,8 @@ export default function QuizModal({ onClose, category }) {
 function LoadingState() {
     return (
         <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-10 h-10 border-2 border-cyan-accent border-t-transparent rounded-full animate-spin" />
-            <p className="mt-4 text-white/50 text-sm">Loading quiz...</p>
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <Text as="p" className="mt-4 text-muted-foreground text-sm">Loading quiz...</Text>
         </div>
     );
 }
@@ -236,17 +233,14 @@ function LoadingState() {
 function ErrorState({ error, onRetry }) {
     return (
         <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center mb-3">
-                <XCircle className="w-6 h-6 text-red-400" />
+            <div className="w-12 h-12 border-2 border-destructive flex items-center justify-center mb-3">
+                <XCircle className="w-6 h-6 text-destructive" />
             </div>
-            <p className="text-red-400 text-sm mb-4">{error}</p>
-            <button
-                onClick={onRetry}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer flex items-center gap-2"
-            >
-                <RefreshCw className="w-4 h-4" />
+            <Text as="p" className="text-destructive text-sm mb-4 text-center">{error}</Text>
+            <Button variant="outline" size="sm" onClick={onRetry}>
+                <RefreshCw className="w-4 h-4 mr-2" />
                 Try Again
-            </button>
+            </Button>
         </div>
     );
 }
@@ -254,15 +248,13 @@ function ErrorState({ error, onRetry }) {
 function EmptyState({ category }) {
     return (
         <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3">
-                <HelpCircle className="w-6 h-6 text-white/40" />
+            <div className="w-12 h-12 border-2 border-border flex items-center justify-center mb-3">
+                <HelpCircle className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="text-white/70 text-sm text-center">
+            <Text as="p" className="text-foreground text-sm text-center">
                 No quizzes available for "{category}"
-            </p>
-            <p className="text-white/40 text-xs mt-1">
-                Check back later!
-            </p>
+            </Text>
+            <Text as="p" className="text-muted-foreground text-xs mt-1">Check back later!</Text>
         </div>
     );
 }
@@ -273,17 +265,15 @@ function QuizContent({ quiz, selectedOptions, onOptionToggle, submitted, result 
     return (
         <div className="space-y-3">
             {/* Question */}
-            <div>
-                <p className="text-white text-sm font-medium leading-relaxed">
-                    {quiz.question}
-                </p>
-                <p className="text-white/40 text-[10px] mt-1">
+            <div className="pb-2 border-b-2 border-border">
+                <Text as="p" className="text-sm font-medium leading-relaxed">{quiz.question}</Text>
+                <Text as="p" className="text-muted-foreground text-xs mt-1">
                     {quiz.type === "MULTIPLE_SELECT"
                         ? "Select all that apply"
                         : quiz.type === "TRUE_FALSE"
                         ? "True or False"
                         : "Select one answer"}
-                </p>
+                </Text>
             </div>
 
             {/* Options */}
@@ -312,58 +302,54 @@ function OptionItem({ option, isSelected, onToggle, submitted, isRadio }) {
     const getOptionStyle = () => {
         if (!submitted) {
             return isSelected
-                ? "border-cyan-accent bg-cyan-accent/10"
-                : "border-white/20 hover:border-white/40 bg-white/5";
+                ? "border-primary bg-primary/10"
+                : "border-border hover:border-primary bg-background";
         }
+        if (option.correct) return "border-green-600 bg-green-600/10";
+        if (isSelected && !option.correct) return "border-destructive bg-destructive/10";
+        return "border-border bg-muted opacity-50";
+    };
 
-        if (option.correct) {
-            return "border-green-500 bg-green-500/10";
+    const getIndicatorStyle = () => {
+        if (isSelected) {
+            if (submitted) {
+                return option.correct
+                    ? "border-green-600 bg-green-600"
+                    : "border-destructive bg-destructive";
+            }
+            return "border-primary bg-primary";
         }
-        if (isSelected && !option.correct) {
-            return "border-red-500 bg-red-500/10";
-        }
-        return "border-white/10 bg-white/5 opacity-50";
+        if (submitted && option.correct) return "border-green-600";
+        return "border-border";
     };
 
     return (
         <button
             onClick={onToggle}
             disabled={submitted}
-            className={`w-full p-2 rounded-lg border text-left transition-all cursor-pointer disabled:cursor-default ${getOptionStyle()}`}
+            className={`w-full p-2 border-2 text-left transition-all cursor-pointer disabled:cursor-default ${getOptionStyle()}`}
         >
             <div className="flex items-start gap-2">
-                {/* Checkbox or Radio */}
-                <div
-                    className={`w-3.5 h-3.5 ${isRadio ? "rounded-full" : "rounded"} border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
-                        isSelected
-                            ? submitted
-                                ? option.correct
-                                    ? "border-green-500 bg-green-500"
-                                    : "border-red-500 bg-red-500"
-                                : "border-cyan-accent bg-cyan-accent"
-                            : "border-white/40"
-                    }`}
-                >
+                <div className={`w-3.5 h-3.5 border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${isRadio ? "rounded-full" : ""} ${getIndicatorStyle()}`}>
                     {isSelected && (isRadio
                         ? <div className="w-1 h-1 rounded-full bg-white" />
                         : <Check className="w-2 h-2 text-white" />
                     )}
                     {submitted && option.correct && !isSelected && (
-                        <div className="w-1 h-1 rounded-full bg-green-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-600" />
                     )}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                    <span className={`text-xs leading-relaxed ${
-                        submitted && option.correct ? "text-green-400 font-medium" : "text-white"
+                    <Text as="p" className={`text-xs leading-relaxed ${
+                        submitted && option.correct ? "text-green-600 font-semibold" : ""
                     }`}>
                         {option.text}
-                    </span>
-
+                    </Text>
                     {submitted && option.justification && (
-                        <p className="text-[10px] text-white/50 mt-0.5 leading-relaxed">
+                        <Text as="p" className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                             {option.justification}
-                        </p>
+                        </Text>
                     )}
                 </div>
             </div>
@@ -379,35 +365,30 @@ function ResultSummary({ result }) {
     const wrongSelected = feedback?.filter(opt => !opt.correct && opt.wasSelected).length || 0;
 
     return (
-        <div
-            className={`p-4 rounded-lg border ${
-                isCorrect
-                    ? "border-green-500/50 bg-green-500/10"
-                    : "border-red-500/50 bg-red-500/10"
-            }`}
-        >
+        <div className={`p-4 border-2 ${
+            isCorrect ? "border-green-600 bg-green-600/10" : "border-destructive bg-destructive/10"
+        }`}>
             <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                    isCorrect ? "bg-green-500/20" : "bg-red-500/20"
+                <div className={`w-10 h-10 border-2 flex items-center justify-center shrink-0 ${
+                    isCorrect ? "border-green-600" : "border-destructive"
                 }`}>
-                    {isCorrect ? (
-                        <Trophy className="w-5 h-5 text-green-400" />
-                    ) : (
-                        <AlertCircle className="w-5 h-5 text-red-400" />
-                    )}
+                    {isCorrect
+                        ? <Trophy className="w-5 h-5 text-green-600" />
+                        : <AlertCircle className="w-5 h-5 text-destructive" />
+                    }
                 </div>
                 <div>
-                    <p className={`font-bold text-lg ${isCorrect ? "text-green-400" : "text-red-400"}`}>
+                    <Text as="p" className={`font-bold text-lg ${isCorrect ? "text-green-600" : "text-destructive"}`}>
                         {isCorrect ? "Correct!" : "Incorrect"}
-                    </p>
-                    <p className="text-xs text-white/60">
+                    </Text>
+                    <Text as="p" className="text-xs text-muted-foreground">
                         {message || (
                             <>
                                 {correctSelected}/{correctOptions.length} correct
                                 {wrongSelected > 0 && ` · ${wrongSelected} wrong`}
                             </>
                         )}
-                    </p>
+                    </Text>
                 </div>
             </div>
         </div>

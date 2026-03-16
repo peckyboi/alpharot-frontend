@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { TrendingUp, Hash, X, Search, Check } from "lucide-react";
+import { TrendingUp, Hash, X, Search } from "lucide-react";
+import { Text } from "@/components/retroui/Text";
+import { Input } from "@/components/retroui/Input";
+import { Button } from "@/components/retroui/Button";
+import { Badge } from "@/components/retroui/Badge";
+import { Card } from "@/components/retroui/Card";
 
 /**
  * TrendingTopics - Displays trending topics/tags
@@ -11,37 +16,38 @@ import { TrendingUp, Hash, X, Search, Check } from "lucide-react";
 export default function TrendingTopics({ topics = [], onTopicClick, onReset, selectedTagId }) {
     const [searchQuery, setSearchQuery] = useState("");
 
-    // Filter topics based on search query
     const filteredTopics = topics.filter(topic =>
         topic.tagName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (topic.tagDesc && topic.tagDesc.toLowerCase().includes(searchQuery.toLowerCase()))
     );
 
     return (
-        <div className="w-80 h-[90%] bg-dark-sidebar backdrop-blur-sm rounded-xl p-6 overflow-y-auto">
+        <div className="trending-scroll w-80 h-[90%] bg-card border-2 border-border rounded-base shadow-md p-6 overflow-y-auto">
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
-                <TrendingUp className="w-6 h-6 text-gray-400" />
-                <h2 className="text-xl font-bold text-white">Trending Topics</h2>
+                <TrendingUp className="w-6 h-6 text-primary" />
+                <Text as="h4">Trending Topics</Text>
             </div>
 
             {/* Search Bar */}
             <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                <Input
                     type="text"
                     placeholder="Search topics..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-gray-600 focus:bg-gray-700/50 transition-colors"
+                    className="pl-9 pr-9"
                 />
                 {searchQuery && (
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => setSearchQuery("")}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7"
                     >
                         <X className="w-4 h-4" />
-                    </button>
+                    </Button>
                 )}
             </div>
 
@@ -51,76 +57,69 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
                     filteredTopics.map((topic, index) => {
                         const isSelected = selectedTagId === topic.tagId;
                         return (
-                            <div
+                            <Card
                                 key={topic.tagId || index}
                                 onClick={() => onTopicClick && onTopicClick(topic.tagId)}
-                                className={`group relative rounded-xl p-4 cursor-pointer transition-all duration-200 border-l-4 ${
+                                className={`w-full cursor-pointer p-4 ${
                                     isSelected
-                                        ? 'bg-cyan-accent/10 border-l-cyan-accent shadow-lg shadow-cyan-accent/10'
-                                        : 'bg-white/5 hover:bg-white/10 border-l-transparent hover:border-l-white/30'
+                                        ? "bg-primary text-primary-foreground shadow-none translate-x-0.75 translate-y-0.75"
+                                        : "hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-sm"
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <Hash className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-green-400' : 'text-gray-400'}`} />
-                                            <span className={`font-semibold truncate ${isSelected ? 'text-white' : 'text-white'}`}>
+                                            <Hash className={`w-4 h-4 shrink-0 ${isSelected ? "text-primary-foreground" : "text-primary"}`} />
+                                            <Text as="h6" className={`wrap-break-word ${isSelected ? "text-primary-foreground" : ""}`}>
                                                 {topic.tagName}
-                                            </span>
+                                            </Text>
                                         </div>
                                         {topic.tagDesc && (
-                                            <p className={`text-sm line-clamp-2 ml-6 ${isSelected ? 'text-white/70' : 'text-gray-500'}`}>
+                                            <Text as="p" className={`text-sm line-clamp-2 ${isSelected ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                                                 {topic.tagDesc}
-                                            </p>
+                                            </Text>
                                         )}
                                     </div>
-                                    <div className="flex flex-col items-end flex-shrink-0 gap-1">
-                                        {isSelected ? (
-                                            <div className="w-5 h-5 rounded-full bg-cyan-accent flex items-center justify-center">
-                                                <Check className="w-3 h-3 text-dark-bg" />
-                                            </div>
-                                        ) : (
-                                            <span className="text-xs font-bold text-gray-600">
-                                                #{index + 1}
-                                            </span>
-                                        )}
+                                    <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                                        <Badge variant={isSelected ? "solid" : "outline"} size="sm">
+                                            #{index + 1}
+                                        </Badge>
                                         {topic.contentCount !== undefined && (
-                                            <span className={`text-xs ${isSelected ? 'text-white/50' : 'text-gray-600'}`}>
-                                                {topic.contentCount} {topic.contentCount === 1 ? 'video' : 'videos'}
-                                            </span>
+                                            <Text as="p" className={`text-xs ${isSelected ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
+                                                {topic.contentCount} {topic.contentCount === 1 ? "video" : "videos"}
+                                            </Text>
                                         )}
                                     </div>
                                 </div>
-                            </div>
+                            </Card>
                         );
                     })
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-12 text-gray-500">
-                        <TrendingUp className="w-12 h-12 mb-3 opacity-50" />
-                        <p className="text-sm text-center">
+                    <div className="flex flex-col items-center justify-center py-12">
+                        <TrendingUp className="w-12 h-12 mb-3 text-muted-foreground opacity-50" />
+                        <Text as="p" className="text-sm text-center text-muted-foreground">
                             {searchQuery
                                 ? `No topics found for "${searchQuery}"`
                                 : "No trending topics available"}
-                        </p>
+                        </Text>
                     </div>
                 )}
             </div>
 
-            {/* Scrollbar styling */}
             <style>{`
-                div::-webkit-scrollbar {
+                .trending-scroll::-webkit-scrollbar {
                     width: 6px;
                 }
-                div::-webkit-scrollbar-track {
-                    background: rgba(31, 41, 55, 0.5);
-                    border-radius: 10px;
+                .trending-scroll::-webkit-scrollbar-track {
+                    background: var(--muted);
+                    border-left: 2px solid var(--border);
                 }
-                div::-webkit-scrollbar-thumb {
-                    background: rgba(107, 114, 128, 0.5);
-                    border-radius: 10px;
+                .trending-scroll::-webkit-scrollbar-thumb {
+                    background: var(--primary);
+                    border: 2px solid var(--border);
                 }
-                div::-webkit-scrollbar-thumb:hover {
-                    background: rgba(107, 114, 128, 0.7);
+                .trending-scroll::-webkit-scrollbar-thumb:hover {
+                    background: var(--primary-hover);
                 }
             `}</style>
         </div>

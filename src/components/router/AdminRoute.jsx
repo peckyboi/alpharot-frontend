@@ -1,6 +1,8 @@
 import { Navigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { auth } from '../../config/firebase';
+import { showToast } from '@/components/Toast';
+import { Loader } from '@/components/retroui/Loader';
 
 export default function AdminRoute({ children }) {
     const [loading, setLoading] = useState(true);
@@ -20,7 +22,11 @@ export default function AdminRoute({ children }) {
                 const tokenResult = await user.getIdTokenResult(true); // Force refresh to get updated claims
                 const role = tokenResult.claims.role || 'user';
 
-                setIsAdmin(role === 'admin');
+                const isAdminRole = role === 'admin';
+                if (!isAdminRole) {
+                    showToast("You do not have permission to access this page.", "error", 3000, "access-denied");
+                }
+                setIsAdmin(isAdminRole);
                 setLoading(false);
             } catch (error) {
                 console.error('Error checking admin role:', error);
@@ -34,8 +40,8 @@ export default function AdminRoute({ children }) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-screen bg-black text-white">
-                <p>Loading...</p>
+            <div className="flex items-center justify-center h-screen bg-background">
+                <Loader size="lg" />
             </div>
         );
     }

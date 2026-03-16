@@ -1,8 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowLeft, MessageSquarePlus, X, Heart, MessageCircle } from 'lucide-react';
-import { FORUM_CATEGORIES } from '../constants/forumCategories';
-import { getThreads, createThread } from '../services/forumService';
+import { ArrowLeft, MessageSquarePlus, Heart, MessageCircle } from 'lucide-react';
+import { createThread } from '../services/forumService';
+import { useCategoryById, useThreads } from '../queries/forumQueries';
+import { Avatar } from '@/components/retroui/Avatar';
+import { Button } from '@/components/retroui/Button';
+import { Card } from '@/components/retroui/Card';
+import { Dialog } from '@/components/retroui/Dialog';
+import { Input } from '@/components/retroui/Input';
+import { Text } from '@/components/retroui/Text';
 
 function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -20,9 +26,9 @@ function formatDate(dateStr) {
 function ThreadInitial({ title }) {
     const letter = title?.charAt(0)?.toUpperCase() || '?';
     return (
-        <div className="w-9 h-9 rounded-full bg-purple-300/20 flex items-center justify-center shrink-0">
-            <span className="text-purple-200 font-semibold text-sm">{letter}</span>
-        </div>
+        <Avatar className="w-9 h-9 shrink-0">
+            <Avatar.Fallback className="text-sm font-semibold">{letter}</Avatar.Fallback>
+        </Avatar>
     );
 }
 
@@ -32,11 +38,11 @@ function ThreadStats({ thread }) {
 
     return (
         <div className="flex items-center gap-5">
-            <div className="flex items-center gap-1.5 text-text-muted">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Heart className="w-4 h-4" />
                 <span className="text-sm">{likes}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-text-muted">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
                 <MessageCircle className="w-4 h-4" />
                 <span className="text-sm">{replies}</span>
             </div>
@@ -44,7 +50,7 @@ function ThreadStats({ thread }) {
     );
 }
 
-function CreateThreadModal({ categoryId, onClose, onCreated }) {
+function CreateThreadModal({ categoryId, open, onClose, onCreated }) {
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
     const [loading, setLoading] = useState(false);
@@ -58,6 +64,8 @@ function CreateThreadModal({ categoryId, onClose, onCreated }) {
         try {
             const thread = await createThread({ title: title.trim(), content: content.trim(), categoryId });
             onCreated(thread);
+            setTitle('');
+            setContent('');
             onClose();
         } catch (err) {
             setError(err.message);
@@ -67,59 +75,46 @@ function CreateThreadModal({ categoryId, onClose, onCreated }) {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div className="bg-dark-sidebar border border-dark-border rounded-xl w-full max-w-lg mx-4 p-6">
-                <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-xl font-bold text-white">New Thread</h2>
-                    <button onClick={onClose} className="text-text-muted hover:text-white transition cursor-pointer">
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
+        <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+            <Dialog.Content size="md">
+                <Dialog.Header>
+                    <span className="font-semibold text-sm">New Thread</span>
+                </Dialog.Header>
 
-                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4">
                     <div>
-                        <label className="block text-sm text-text-muted mb-1">Title</label>
-                        <input
-                            type="text"
+                        <label className="block text-sm text-muted-foreground mb-1">Title</label>
+                        <Input
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder="Thread title..."
-                            className="w-full bg-dark-hover border border-dark-border rounded-lg px-4 py-2.5 text-white placeholder-text-muted focus:outline-none focus:border-cyan-accent transition"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm text-text-muted mb-1">Content (optional)</label>
+                        <label className="block text-sm text-muted-foreground mb-1">Content <span className="text-muted-foreground/60">(optional)</span></label>
                         <textarea
                             value={content}
                             onChange={(e) => setContent(e.target.value)}
                             placeholder="What's on your mind?"
                             rows={4}
-                            className="w-full bg-dark-hover border border-dark-border rounded-lg px-4 py-2.5 text-white placeholder-text-muted focus:outline-none focus:border-cyan-accent transition resize-none"
+                            className="w-full rounded border-2 px-4 py-2.5 text-sm bg-background placeholder-muted-foreground focus:outline-none resize-none"
                         />
                     </div>
 
                     {error && <p className="text-red-400 text-sm">{error}</p>}
 
-                    <div className="flex gap-3 justify-end">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-5 py-2 rounded-lg bg-dark-hover text-text-secondary hover:text-white transition text-sm font-medium cursor-pointer"
-                        >
+                    <Dialog.Footer>
+                        <Button type="button" variant="outline" size="sm" onClick={onClose}>
                             Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="px-5 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
-                        >
+                        </Button>
+                        <Button type="submit" size="sm" disabled={loading}>
                             {loading ? 'Creating...' : 'Create Thread'}
-                        </button>
-                    </div>
+                        </Button>
+                    </Dialog.Footer>
                 </form>
-            </div>
-        </div>
+            </Dialog.Content>
+        </Dialog>
     );
 }
 
@@ -128,105 +123,96 @@ export default function CategoryPage() {
     const { user } = useOutletContext();
     const navigate = useNavigate();
 
-    const category = FORUM_CATEGORIES.find((c) => c.id === categoryId);
-    const [threads, setThreads] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const [showModal, setShowModal] = useState(false);
+    const [createdThreads, setCreatedThreads] = useState([]);
 
-    useEffect(() => {
-        const fetchThreads = async () => {
-            setLoading(true);
-            setError('');
-            try {
-                const data = await getThreads();
-                const all = Array.isArray(data) ? data : (data?.threads || data?.content || data?.data || []);
-                const filtered = all.filter((t) => t.categoryId === categoryId);
-                setThreads(filtered);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchThreads();
-    }, [categoryId, user]);
+    const { data: category, isLoading: categoryLoading, error: categoryError } = useCategoryById(categoryId);
+    const { data: threadsData, isLoading: threadsLoading, error: threadsError } = useThreads();
+
+    const allThreads = Array.isArray(threadsData)
+        ? threadsData
+        : (threadsData?.threads || threadsData?.content || threadsData?.data || []);
+
+    const fetchedThreads = allThreads.filter((thread) => thread.categoryId === categoryId);
+    const fetchedThreadIds = new Set(fetchedThreads.map((thread) => thread.id || thread.threadId));
+
+    const optimisticThreads = createdThreads
+        .filter((thread) => thread.categoryId === categoryId)
+        .filter((thread) => !fetchedThreadIds.has(thread.id || thread.threadId));
+
+    const threads = [...optimisticThreads, ...fetchedThreads];
+    const loading = categoryLoading || threadsLoading;
+    const error = categoryError?.message || threadsError?.message || '';
 
     const handleThreadCreated = (newThread) => {
-        setThreads((prev) => [{ ...newThread, categoryId }, ...prev]);
+        setCreatedThreads((prev) => [{ ...newThread, categoryId }, ...prev]);
     };
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
             <div className="max-w-4xl mx-auto">
-                <button
-                    onClick={() => navigate('/forum')}
-                    className="flex items-center gap-2 text-text-muted hover:text-white transition mb-6 cursor-pointer text-sm"
-                >
+                <Button variant="outline" size="sm" onClick={() => navigate('/forum')} className="mb-6 gap-2">
                     <ArrowLeft className="w-4 h-4" />
                     Back to Forum
-                </button>
+                </Button>
 
                 <div className="flex items-center justify-between mb-8">
                     <div>
-                        <h1 className="text-3xl font-bold text-white">
-                            {category?.name ?? categoryId}
-                        </h1>
+                        <Text as="h2" className="text-foreground">
+                            {categoryLoading ? 'Loading...' : (category?.name || 'Unknown Category')}
+                        </Text>
                         {category?.description && (
-                            <p className="text-text-muted text-sm mt-1">{category.description}</p>
+                            <p className="text-muted-foreground text-sm mt-1">{category.description}</p>
                         )}
                     </div>
                     {user && (
-                        <button
-                            onClick={() => setShowModal(true)}
-                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-accent text-white font-bold text-sm hover:brightness-110 transition cursor-pointer"
-                        >
+                        <Button onClick={() => setShowModal(true)} className="gap-2">
                             <MessageSquarePlus className="w-4 h-4" />
                             New Thread
-                        </button>
+                        </Button>
                     )}
                 </div>
 
                 {loading && (
-                    <div className="text-center py-20 text-text-muted">Loading...</div>
+                    <p className="text-center py-20 text-muted-foreground">Loading...</p>
                 )}
 
                 {!loading && error && threads.length === 0 && (
-                    <div className="text-center py-6 text-red-400 text-sm bg-red-900/10 rounded-xl border border-red-900/30 mb-4 px-4">
+                    <p className="text-center py-6 text-red-400 text-sm bg-red-900/10 rounded-xl border border-red-900/30 mb-4 px-4">
                         {error}
-                    </div>
+                    </p>
                 )}
 
                 {!loading && (
-                    <div className="rounded-xl overflow-hidden border border-dark-border">
-                        <div className="grid grid-cols-[3fr_1fr] px-6 py-3 bg-dark-sidebar border-b border-dark-border">
-                            <span className="text-text-muted text-sm font-medium">Thread</span>
-                            <span className="text-text-muted text-sm font-medium">Activity</span>
+                    <Card className="w-full rounded-xl overflow-hidden shadow-none">
+                        <div className="grid grid-cols-[3fr_1fr] px-6 py-3 bg-muted border-b-2 border-black">
+                            <span className="text-muted-foreground text-sm font-bold">Thread</span>
+                            <span className="text-muted-foreground text-sm font-bold">Activity</span>
                         </div>
 
                         {threads.length === 0 ? (
-                            <div className="py-16 text-center text-text-muted bg-dark-sidebar">
+                            <p className="py-16 text-center text-muted-foreground">
                                 No threads yet. Be the first to start one!
-                            </div>
+                            </p>
                         ) : (
-                            <div className="flex flex-col gap-2 p-3 bg-dark-sidebar">
+                            <div className="flex flex-col gap-2 p-3">
                                 {threads.map((thread) => {
                                     const id = thread.id || thread.threadId;
                                     return (
                                         <button
                                             key={id}
                                             onClick={() => navigate(`/forum/${categoryId}/${id}`)}
-                                            className="grid grid-cols-[3fr_1fr] items-center px-5 py-4 bg-dark-hover rounded-xl hover:bg-white/5 transition cursor-pointer text-left w-full border border-dark-border"
+                                            className="grid grid-cols-[3fr_1fr] items-center px-5 py-4 rounded-xl border-2 border-black bg-card hover:bg-muted transition cursor-pointer text-left w-full shadow-shadow hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none"
                                         >
                                             <div className="flex items-center gap-3 min-w-0 mr-6">
                                                 <ThreadInitial title={thread.title} />
                                                 <div className="flex flex-col min-w-0">
-                                                    <span className="text-white font-medium truncate">{thread.title}</span>
-                                                    <span className="text-xs text-text-muted">
+                                                    <span className="text-foreground font-bold truncate">{thread.title}</span>
+                                                    <span className="text-xs text-muted-foreground">
                                                         by {thread.authorName || thread.authorUsername || thread.author || 'Unknown'}
                                                     </span>
                                                     {thread.createdAt && (
-                                                        <span className="flex items-center gap-1 text-xs text-text-muted/70 mt-0.5">
+                                                        <span className="text-xs text-muted-foreground/70 mt-0.5">
                                                             {formatDate(thread.createdAt)}
                                                         </span>
                                                     )}
@@ -238,17 +224,16 @@ export default function CategoryPage() {
                                 })}
                             </div>
                         )}
-                    </div>
+                    </Card>
                 )}
             </div>
 
-            {showModal && (
-                <CreateThreadModal
-                    categoryId={categoryId}
-                    onClose={() => setShowModal(false)}
-                    onCreated={handleThreadCreated}
-                />
-            )}
+            <CreateThreadModal
+                categoryId={categoryId}
+                open={showModal}
+                onClose={() => setShowModal(false)}
+                onCreated={handleThreadCreated}
+            />
         </main>
     );
 }

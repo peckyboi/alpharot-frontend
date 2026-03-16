@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import GoogleButton from "./GoogleButton";
 import { signInWithEmail } from "../../services/authService";
+import { Card } from "@/components/retroui/Card";
+import { Text } from "@/components/retroui/Text";
+import { Label } from "@/components/retroui/Label";
+import { Input } from "@/components/retroui/Input";
+import { Button } from "@/components/retroui/Button";
+import { Alert } from "@/components/retroui/Alert";
 
 export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignUp, successMessage }) {
     const [email, setEmail] = useState("");
@@ -57,7 +63,6 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
     const handleGoogleError = (error) => {
         console.error("Google sign in error:", error);
 
-        // Check if user is banned
         if (error.isBanned) {
             setError(`Your account has been banned. Reason: ${error.banReason}`);
         } else if (error.code === "auth/popup-closed-by-user") {
@@ -70,15 +75,13 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
     };
 
     return (
-        <div className="bg-dark-card border border-dark-border rounded-lg w-md h-144 p-10 flex flex-col justify-center">
-            <h2 className="text-2xl font-bold text-white mb-6 text-center">Login with Email</h2>
+        <Card className="w-md p-10 flex flex-col justify-center">
+            <Text as="h3" className="mb-6 text-center">Login with Email</Text>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="login-email" className="text-sm text-text-secondary">
-                        Email
-                    </label>
-                    <input
+                    <Label htmlFor="login-email">Email</Label>
+                    <Input
                         id="login-email"
                         type="email"
                         value={email}
@@ -86,15 +89,12 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
                         placeholder="you@example.com"
                         required
                         disabled={loading}
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label htmlFor="login-password" className="text-sm text-text-secondary">
-                        Password
-                    </label>
-                    <input
+                    <Label htmlFor="login-password">Password</Label>
+                    <Input
                         id="login-password"
                         type="password"
                         value={password}
@@ -102,31 +102,35 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
                         placeholder="••••••••"
                         required
                         disabled={loading}
-                        className="bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-white placeholder:text-text-muted focus:outline-none focus:border-cyan-accent transition-colors disabled:opacity-50"
                     />
                 </div>
 
                 {successMessage && (
-                    <p className="text-xs text-green-400">{successMessage}</p>
+                    <Alert status="success">
+                        <Text as="p" className="text-sm">{successMessage}</Text>
+                    </Alert>
                 )}
 
                 {error && (
-                    <p className="text-xs text-red-400">{error}</p>
+                    <Alert status="error">
+                        <Text as="p" className="text-sm">{error}</Text>
+                    </Alert>
                 )}
 
-                <button
+                <Button
                     type="submit"
+                    variant="default"
                     disabled={loading}
-                    className="mt-2 py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-light-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-2 w-full justify-center"
                 >
                     {loading ? "Signing in..." : "Sign in"}
-                </button>
+                </Button>
             </form>
 
             <div className="flex items-center gap-3 my-4">
-                <div className="flex-1 h-px bg-dark-border" />
-                <span className="text-sm text-text-muted">or</span>
-                <div className="flex-1 h-px bg-dark-border" />
+                <div className="flex-1 h-px bg-border" />
+                <Text as="p" className="text-sm text-muted-foreground">or</Text>
+                <div className="flex-1 h-px bg-border" />
             </div>
 
             <GoogleButton
@@ -135,15 +139,15 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
                 onError={handleGoogleError}
             />
 
-            <p className="mt-4 text-sm text-text-muted text-center">
+            <Text as="p" className="mt-4 text-sm text-muted-foreground text-center">
                 Don't have an account?{" "}
                 <button
                     onClick={onSwitchToSignUp}
-                    className="text-cyan-accent hover:underline cursor-pointer"
+                    className="text-primary hover:underline cursor-pointer font-semibold"
                 >
                     Sign Up
                 </button>
-            </p>
-        </div>
+            </Text>
+        </Card>
     );
 }

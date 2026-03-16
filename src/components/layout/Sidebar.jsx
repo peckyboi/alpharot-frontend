@@ -14,14 +14,23 @@ import {
     Tags,
     FileCheck,
     ClipboardList,
-    Flag
+    Flag,
 } from "lucide-react";
+import { Button } from "@/components/retroui/Button";
+import { Tooltip } from "@/components/retroui/Tooltip";
 
 const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
     { label: "Forum", icon: MessageSquare, path: "/forum" },
-    { label: "Contributor", icon: Upload, path: "/contributor" },
+    { label: "Become a Contributor", icon: Upload, path: "/contributor" },
+];
+
+const contributorNavItems = [
+    { label: "Home", icon: House, path: "/home" },
+    { label: "Completed", icon: CircleCheckBig, path: "/completed" },
+    { label: "Forum", icon: MessageSquare, path: "/forum" },
+    { label: "My Contributions", icon: Upload, path: "/contributor" },
 ];
 
 const adminOnlyNavItems = [
@@ -38,99 +47,98 @@ const moderatorNavItems = [
     { label: "Content Moderation", icon: Flag, path: "/moderation" },
 ];
 
-export default function Sidebar({
-                                    collapsed,
-                                    isLoggedIn,
-                                    userRole,
-                                    onLoginClick,
-                                    onLogoutClick,
-                                }) {
-    const isAdmin = userRole === "admin";
-    const isModerator = userRole === "moderator" || userRole === "admin";
+const settingsNavItem = { label: "Settings", icon: Settings, path: "/settings" };
 
-    // Choose which nav items to show based on role
+export default function Sidebar({
+    collapsed,
+    isLoggedIn,
+    userRole,
+    onLoginClick,
+    onLogoutClick,
+}) {
+    const role = userRole?.toLowerCase();
+    const isAdmin = role === "admin";
+    const isModerator = role === "moderator" || role === "admin";
+    const isContributor = role === "contributor";
+
     let navItems = regularNavItems;
     if (isAdmin) {
-        // Admins see: Moderator Administration + User Management
         navItems = [...adminOnlyNavItems, ...moderatorNavItems];
     } else if (isModerator) {
-        // Moderators see: User Management only
         navItems = moderatorNavItems;
+    } else if (isContributor) {
+        navItems = contributorNavItems;
     }
 
-    return (
-        <aside
-            className={`${
-                collapsed ? "w-16" : "w-60"
-            } flex flex-col bg-dark-sidebar border-r border-dark-border shrink-0 transition-all duration-300 ease-in-out overflow-hidden`}
+    const allNavItems = [...navItems, settingsNavItem];
+
+    const renderNavLink = (item) => (
+        <NavLink
+            to={item.path}
+            className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded transition-colors w-full font-head font-medium whitespace-nowrap ${
+                    isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-foreground hover:bg-muted"
+                }`
+            }
         >
-            <nav className="flex flex-col gap-1 mt-4 pl-4 pr-2 flex-1">
-                {navItems.map((item) => (
-                    <NavLink
-                        key={item.label}
-                        to={item.path}
-                        className={({ isActive }) =>
-                            `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors w-full ${
-                                isActive
-                                    ? "bg-dark-hover text-cyan-accent"
-                                    : "text-text-secondary hover:bg-dark-hover hover:text-white"
-                            }`
+            <item.icon className="w-5 h-5 shrink-0" />
+            {!collapsed && <span className="text-sm">{item.label}</span>}
+        </NavLink>
+    );
+
+    return (
+        <Tooltip.Provider delayDuration={0}>
+            <aside
+                className={`${
+                    collapsed ? "w-16" : "w-72"
+                } flex flex-col bg-background border-r-2 border-black shrink-0 transition-all duration-300 ease-in-out overflow-hidden`}
+            >
+  
+
+                {/* Nav Items */}
+                <nav className="flex flex-col gap-0.5 p-2 flex-1">
+                    {allNavItems.map((item) => {
+                        if (!collapsed) {
+                            return <div key={item.label}>{renderNavLink(item)}</div>;
                         }
-                        title={collapsed ? item.label : undefined}
-                    >
-                        <item.icon className="w-5 h-5 shrink-0" />
-                        {!collapsed && (
-                            <span>
-                                {item.label}
-                            </span>
-                        )}
-                    </NavLink>
-                ))}
+                        return (
+                            <Tooltip key={item.label}>
+                                <Tooltip.Trigger asChild>
+                                    <span className="block">{renderNavLink(item)}</span>
+                                </Tooltip.Trigger>
+                                <Tooltip.Content side="right">{item.label}</Tooltip.Content>
+                            </Tooltip>
+                        );
+                    })}
+                </nav>
 
-                {/* Logout Button */}
-                {isLoggedIn ? (
-                    <button
-                        onClick={onLogoutClick}
-                        className={`flex items-center gap-2 mt-6 rounded-full text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer ${
-                            collapsed
-                                ? "w-10 h-10 p-0 justify-center"
-                                : "px-6 py-2 w-fit"
-                        }`}
-                    >
-                        <LogOut className="w-4 h-4 shrink-0" />
-                        {!collapsed && <span>Logout</span>}
-                    </button>
-                ) : (
-                    <button
-                        onClick={onLoginClick}
-                        className={`flex items-center gap-2 mt-6 rounded-full text-sm font-bold bg-cyan-accent text-dark-bg hover:brightness-110 transition-all cursor-pointer ${
-                            collapsed
-                                ? "w-10 h-10 p-0 justify-center"
-                                : "px-6 py-2 w-fit"
-                        }`}
-                    >
-                        <LogIn className="w-4 h-4 shrink-0" />
-                        {!collapsed && <span>Login</span>}
-                    </button>
-                )}
-            </nav>
-
-            <div className="pl-4 pr-2 pb-4">
-                <NavLink
-                    to="/settings"
-                    className={({ isActive }) =>
-                        `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors w-full ${
-                            isActive
-                                ? "bg-dark-hover text-cyan-accent"
-                                : "text-text-secondary hover:bg-dark-hover hover:text-white"
-                        }`
-                    }
-                    title={collapsed ? "Settings" : undefined}
-                >
-                    <Settings className="w-5 h-5 shrink-0" />
-                    {!collapsed && <span>Settings</span>}
-                </NavLink>
-            </div>
-        </aside>
+                {/* Login / Logout */}
+                <div className="p-3 border-t-2 border-black shrink-0">
+                    {isLoggedIn ? (
+                        <Button
+                            onClick={onLogoutClick}
+                            variant="outline"
+                            size={collapsed ? "icon" : "md"}
+                            className={`border-2 border-black ${collapsed ? "w-10 h-10 justify-center" : "w-full"}`}
+                        >
+                            <LogOut className="w-4 h-4 shrink-0" />
+                            {!collapsed && <span className="ml-2">Logout</span>}
+                        </Button>
+                    ) : (
+                        <Button
+                            onClick={onLoginClick}
+                            variant="default"
+                            size={collapsed ? "icon" : "md"}
+                            className={`border-2 border-black ${collapsed ? "w-10 h-10 justify-center" : "w-full"}`}
+                        >
+                            <LogIn className="w-4 h-4 shrink-0" />
+                            {!collapsed && <span className="ml-2">Login</span>}
+                        </Button>
+                    )}
+                </div>
+            </aside>
+        </Tooltip.Provider>
     );
 }

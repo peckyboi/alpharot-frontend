@@ -56,7 +56,7 @@ export default function AuthPage() {
     };
 
     return (
-        <main className="flex-1 overflow-y-auto p-8 flex items-center justify-center">
+        <main className="h-full overflow-y-auto p-8 flex items-center justify-center">
             {view === "verify-email" ? (
                 <EmailVerificationCard
                     onVerified={handleVerified}

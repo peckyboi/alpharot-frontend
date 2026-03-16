@@ -37,9 +37,11 @@ export default function EditableTagPill({ tagId, onRemove, removing }) {
         };
     }, [tagId]);
 
+    const editable = !!onRemove;
+
     if (loading) {
         return (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-dark-bg border border-dark-border text-text-muted">
+            <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium text-muted-foreground ${editable ? "bg-background border-2 border-black" : "bg-foreground/10 border border-foreground/20"}`}>
                 <Loader2 className="w-3 h-3 animate-spin" />
             </span>
         );
@@ -51,16 +53,18 @@ export default function EditableTagPill({ tagId, onRemove, removing }) {
 
     return (
         <span
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border ${
-                tag.isApproved
-                    ? "bg-cyan-900/30 border-cyan-700 text-cyan-300"
-                    : "bg-yellow-900/30 border-yellow-600 text-yellow-300"
+            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
+                editable
+                    ? `border-2 border-black ${tag.isApproved ? "bg-background text-foreground" : "bg-yellow-100 text-yellow-800"}`
+                    : tag.isApproved
+                        ? "bg-foreground/10 border border-foreground/20 text-foreground"
+                        : "bg-yellow-400/20 border border-yellow-500/40 text-yellow-700"
             }`}
         >
             <Tag className="w-3 h-3" />
             {tag.tagName}
             {!tag.isApproved && (
-                <span className="text-yellow-400 text-[10px]">(pending)</span>
+                <span className="text-yellow-700 text-[10px]">(pending)</span>
             )}
             {onRemove && (
                 <button
@@ -69,11 +73,7 @@ export default function EditableTagPill({ tagId, onRemove, removing }) {
                         onRemove(tagId);
                     }}
                     disabled={removing}
-                    className={`ml-1 p-0.5 rounded-full ${
-                        tag.isApproved
-                            ? "hover:bg-cyan-800 text-cyan-300 hover:text-cyan-200"
-                            : "hover:bg-yellow-800 text-yellow-300 hover:text-yellow-200"
-                    } transition disabled:opacity-50`}
+                    className="ml-1 p-0.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition disabled:opacity-50"
                     title="Remove tag"
                 >
                     {removing ? (

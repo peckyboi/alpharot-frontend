@@ -8,22 +8,22 @@ export function getStatusBadge(status) {
         case 'PENDING':
             return {
                 text: 'Pending',
-                className: 'bg-yellow-900/30 border-yellow-600 text-yellow-300'
+                className: 'bg-yellow-100 border-yellow-600 text-yellow-800'
             };
         case 'APPROVED':
             return {
                 text: 'Approved',
-                className: 'bg-green-900/30 border-green-600 text-green-300'
+                className: 'bg-green-100 border-green-600 text-green-800'
             };
         case 'DENIED':
             return {
                 text: 'Denied',
-                className: 'bg-red-900/30 border-red-600 text-red-300'
+                className: 'bg-red-100 border-red-600 text-red-800'
             };
         default:
             return {
                 text: status || 'Unknown',
-                className: 'bg-gray-900/30 border-gray-600 text-gray-300'
+                className: 'bg-muted border-border text-muted-foreground'
             };
     }
 }

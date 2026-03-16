@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { Flag, Play, Loader2 } from "lucide-react";
-import { showToast } from "./Toast";
+import { Flag, Play } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/retroui/Button";
+import { Card } from "@/components/retroui/Card";
+import { Loader } from "@/components/retroui/Loader";
+import { Select } from "@/components/retroui/Select";
 import ConfirmModal from "./ConfirmModal";
 import VideoDetailModal from "./moderation/VideoDetailModal";
 import DraggableTagManagement from "./tags/DraggableTagManagement";
@@ -58,7 +62,7 @@ export default function FlaggedContentTab() {
             }
         } catch (error) {
             console.error("Error fetching flags:", error);
-            showToast("Failed to load flagged content", "error");
+            toast.error("Failed to load flagged content");
         } finally {
             setLoading(false);
         }
@@ -82,7 +86,7 @@ export default function FlaggedContentTab() {
 
     const handleResolveAllFlags = async (contentId) => {
         if (!resolution.trim()) {
-            showToast("Please provide resolution notes", "error");
+            toast.error("Please provide resolution notes");
             return;
         }
 
@@ -99,10 +103,10 @@ export default function FlaggedContentTab() {
             setSelectedContentId(null);
             setResolution("");
             fetchFlags();
-            showToast("All flags resolved successfully", "success");
+            toast.success("All flags resolved successfully");
         } catch (error) {
             console.error("Error resolving flags:", error);
-            showToast("Failed to resolve flags", "error");
+            toast.error("Failed to resolve flags");
         } finally {
             setResolvingFlags(false);
         }
@@ -116,16 +120,16 @@ export default function FlaggedContentTab() {
             const response = await deleteContent(selectedContentId);
 
             if (response.status === 200) {
-                showToast("Video deleted successfully (flags auto-resolved)", "success");
+                toast.success("Video deleted successfully (flags auto-resolved)");
                 setSelectedContentId(null);
                 setShowDeleteConfirm(false);
                 fetchFlags();
             } else {
-                showToast("Failed to delete video", "error");
+                toast.error("Failed to delete video");
             }
         } catch (error) {
             console.error("Error deleting video:", error);
-            showToast("Failed to delete video", "error");
+            toast.error("Failed to delete video");
         } finally {
             setDeletingVideo(false);
         }
@@ -139,9 +143,8 @@ export default function FlaggedContentTab() {
             const response = await removeTagFromContent(selectedContentId, tagId);
 
             if (response.status === 200) {
-                showToast("Tag removed successfully", "success");
+                toast.success("Tag removed successfully");
 
-                // Update selected video
                 if (selectedVideo) {
                     const updatedTagIds = selectedVideo.tagIds?.filter(id => id !== tagId) || [];
                     setVideos(prev => ({
@@ -150,11 +153,11 @@ export default function FlaggedContentTab() {
                     }));
                 }
             } else {
-                showToast("Failed to remove tag", "error");
+                toast.error("Failed to remove tag");
             }
         } catch (error) {
             console.error("Error removing tag:", error);
-            showToast("Failed to remove tag", "error");
+            toast.error("Failed to remove tag");
         } finally {
             setRemovingTag(null);
         }
@@ -168,9 +171,8 @@ export default function FlaggedContentTab() {
             const response = await addTagToContent(selectedContentId, tagId);
 
             if (response.status === 200) {
-                showToast("Tag added successfully", "success");
+                toast.success("Tag added successfully");
 
-                // Update selected video
                 if (selectedVideo) {
                     const updatedTagIds = [...(selectedVideo.tagIds || []), tagId];
                     setVideos(prev => ({
@@ -179,11 +181,11 @@ export default function FlaggedContentTab() {
                     }));
                 }
             } else {
-                showToast("Failed to add tag", "error");
+                toast.error("Failed to add tag");
             }
         } catch (error) {
             console.error("Error adding tag:", error);
-            showToast("Failed to add tag", "error");
+            toast.error("Failed to add tag");
         } finally {
             setAddingTag(false);
         }
@@ -192,7 +194,7 @@ export default function FlaggedContentTab() {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-64">
-                <Loader2 className="w-8 h-8 animate-spin text-cyan-accent" />
+                <Loader size="lg" />
             </div>
         );
     }
@@ -202,25 +204,26 @@ export default function FlaggedContentTab() {
     return (
         <div className="space-y-6">
             {/* Filter */}
-            <div className="bg-dark-card rounded-lg border border-dark-border p-4">
+            <Card className="w-full rounded-lg border-2 border-black p-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <Flag className="w-5 h-5 text-cyan-accent" />
-                        <h3 className="text-lg font-semibold text-white">Flagged Content</h3>
+                        <Flag className="w-5 h-5 text-foreground" />
+                        <h3 className="text-lg font-semibold text-foreground">Flagged Content</h3>
                     </div>
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="px-3 py-2 bg-dark-sidebar border border-dark-border rounded text-white focus:outline-none focus:border-cyan-accent transition"
-                    >
-                        <option value="PENDING">Pending Flags</option>
-                        <option value="RESOLVED">Resolved Flags</option>
-                    </select>
+                    <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val)}>
+                        <Select.Trigger className="w-48">
+                            <Select.Value />
+                        </Select.Trigger>
+                        <Select.Content>
+                            <Select.Item value="PENDING">Pending Flags</Select.Item>
+                            <Select.Item value="RESOLVED">Resolved Flags</Select.Item>
+                        </Select.Content>
+                    </Select>
                 </div>
-                <p className="text-text-secondary text-sm mt-2">
+                <p className="text-muted-foreground text-sm mt-2">
                     {contentIds.length} video{contentIds.length !== 1 ? "s" : ""} with {statusFilter.toLowerCase()} flags
                 </p>
-            </div>
+            </Card>
 
             {/* Video Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -234,49 +237,51 @@ export default function FlaggedContentTab() {
                     const statusBadge = getStatusBadge(video.status);
 
                     return (
-                        <div
+                        <Card
                             key={contentId}
                             onClick={() => setSelectedContentId(contentId)}
-                            className="bg-dark-card rounded-lg border border-dark-border overflow-hidden cursor-pointer hover:border-cyan-accent transition group"
+                            className="w-full rounded-lg border-2 border-black overflow-hidden cursor-pointer shadow-shadow hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all"
                         >
-                            <div className="relative aspect-video bg-dark-bg">
+                            <div className="relative aspect-video bg-muted">
                                 {video.url ? (
                                     <video
                                         src={video.url}
                                         className="w-full h-full object-cover"
+                                        preload="metadata"
+                                        onLoadedMetadata={(e) => { e.target.currentTime = 1; }}
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">
-                                        <Play className="w-12 h-12 text-text-muted" />
+                                        <Play className="w-12 h-12 text-muted-foreground" />
                                     </div>
                                 )}
                                 <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                                     <span className={`px-2 py-1 rounded text-xs font-semibold border ${statusBadge.className}`}>
                                         {statusBadge.text}
                                     </span>
-                                    <span className="px-2 py-1 bg-red-600 text-white rounded text-xs font-semibold flex items-center gap-1">
+                                    <span className="px-2 py-1 bg-red-100 border border-red-600 text-red-800 rounded text-xs font-semibold flex items-center gap-1">
                                         <Flag className="w-3 h-3" />
                                         {flagCount}
                                     </span>
                                 </div>
                             </div>
                             <div className="p-3">
-                                <h4 className="text-sm font-semibold text-white truncate">
+                                <h4 className="text-sm font-semibold text-foreground truncate">
                                     {video.contentName || "Untitled"}
                                 </h4>
-                                <p className="text-xs text-text-secondary mt-1 line-clamp-2">
+                                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                                     {video.contentDesc || "No description"}
                                 </p>
                             </div>
-                        </div>
+                        </Card>
                     );
                 })}
             </div>
 
             {contentIds.length === 0 && (
                 <div className="text-center py-12">
-                    <Flag className="w-12 h-12 text-text-muted mx-auto mb-4" />
-                    <p className="text-text-secondary">No flagged content found</p>
+                    <Flag className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">No flagged content found</p>
                 </div>
             )}
 
@@ -300,61 +305,58 @@ export default function FlaggedContentTab() {
                         />
                     }
                     actions={
-                        <button
+                        <Button
                             onClick={() => setShowDeleteConfirm(true)}
                             disabled={deletingVideo}
-                            className="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-semibold transition disabled:opacity-50"
+                            className="w-full bg-red-600 hover:bg-red-700 border-red-800 text-white justify-center"
                         >
                             {deletingVideo ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                                    Deleting...
-                                </>
+                                <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Deleting...</>
                             ) : (
                                 "Delete Video (Auto-resolves Flags)"
                             )}
-                        </button>
+                        </Button>
                     }
                 >
                     {/* Right column content - Flags section */}
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-xl font-semibold text-white flex items-center gap-2">
-                            <Flag className="w-5 h-5 text-red-400" />
+                        <h3 className="text-xl font-semibold text-foreground flex items-center gap-2">
+                            <Flag className="w-5 h-5 text-red-500" />
                             Flags ({(groupedFlags[selectedContentId] || []).length})
                         </h3>
                     </div>
 
                     {/* Flag List */}
-                    <div className="space-y-4 mb-6 max-h-96 overflow-y-auto">
+                    <div className="space-y-3 mb-6 max-h-96 overflow-y-auto">
                         {(groupedFlags[selectedContentId] || []).map((flag) => (
-                            <div key={flag.flagId} className="bg-dark-sidebar rounded-lg p-4 border border-dark-border">
+                            <div key={flag.flagId} className="bg-background rounded-lg p-4 border-2 border-black">
                                 <div className="flex justify-between items-start mb-2">
-                                    <span className="text-sm font-semibold text-white">
+                                    <span className="text-sm font-semibold text-foreground">
                                         {flag.userName || "Anonymous"}
                                     </span>
-                                    <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                                    <span className={`px-2 py-0.5 rounded text-xs font-semibold border-2 border-black ${
                                         flag.status === "PENDING"
-                                            ? "bg-yellow-900/30 text-yellow-300"
-                                            : "bg-green-900/30 text-green-300"
+                                            ? "bg-yellow-100 text-yellow-800"
+                                            : "bg-green-100 text-green-800"
                                     }`}>
                                         {flag.status}
                                     </span>
                                 </div>
-                                <p className="text-text-secondary text-sm mb-1">
-                                    <span className="font-semibold text-white">Reason: </span>{flag.reason || "No reason provided"}
+                                <p className="text-muted-foreground text-sm mb-1">
+                                    <span className="font-semibold text-foreground">Reason: </span>{flag.reason || "No reason provided"}
                                 </p>
                                 {flag.comment && (
-                                    <p className="text-text-secondary text-sm mb-2">
-                                        <span className="font-semibold text-white">Comment: </span>{flag.comment}
+                                    <p className="text-muted-foreground text-sm mb-2">
+                                        <span className="font-semibold text-foreground">Comment: </span>{flag.comment}
                                     </p>
                                 )}
-                                <p className="text-text-muted text-xs">
+                                <p className="text-muted-foreground text-xs">
                                     {formatDate(flag.timestamp)}
                                 </p>
                                 {flag.resolution && (
-                                    <div className="mt-2 pt-2 border-t border-dark-border">
-                                        <p className="text-xs text-text-secondary">
-                                            <span className="font-semibold">Resolution:</span> {flag.resolution}
+                                    <div className="mt-2 pt-2 border-t-2 border-black">
+                                        <p className="text-xs text-muted-foreground">
+                                            <span className="font-semibold text-foreground">Resolution:</span> {flag.resolution}
                                         </p>
                                     </div>
                                 )}
@@ -364,29 +366,26 @@ export default function FlaggedContentTab() {
 
                     {/* Resolve Flags Section */}
                     {statusFilter === "PENDING" && (
-                        <div className="border-t border-dark-border pt-4">
-                            <h4 className="text-sm font-semibold text-white mb-2">Resolve All Flags</h4>
+                        <div className="border-t-2 border-black pt-4">
+                            <h4 className="text-sm font-semibold text-foreground mb-2">Resolve All Flags</h4>
                             <textarea
                                 value={resolution}
                                 onChange={(e) => setResolution(e.target.value)}
                                 placeholder="Enter resolution notes..."
                                 rows={3}
-                                className="w-full px-3 py-2 bg-dark-sidebar border border-dark-border rounded text-white placeholder-text-secondary mb-2 focus:outline-none focus:border-cyan-accent transition resize-none"
+                                className="w-full px-3 py-2 bg-background border-2 border-black rounded text-foreground placeholder-muted-foreground mb-2 focus:outline-none resize-none"
                             />
-                            <button
+                            <Button
                                 onClick={() => handleResolveAllFlags(selectedContentId)}
                                 disabled={resolvingFlags || !resolution.trim()}
-                                className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded font-semibold transition disabled:opacity-50"
+                                className="w-full bg-green-600 hover:bg-green-700 border-green-800 text-white justify-center"
                             >
                                 {resolvingFlags ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                                        Resolving...
-                                    </>
+                                    <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Resolving...</>
                                 ) : (
                                     "Resolve All Flags"
                                 )}
-                            </button>
+                            </Button>
                         </div>
                     )}
                 </VideoDetailModal>
