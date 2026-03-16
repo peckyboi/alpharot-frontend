@@ -90,6 +90,21 @@ export const getPendingContents = async () => {
     }
 };
 
+export const getAIContents = async () => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/contents/ai`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
 export const getAllContents = async () => {
     try {
         const token = await getAuthToken();

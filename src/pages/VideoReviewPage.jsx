@@ -4,6 +4,7 @@ import Draggable from "react-draggable";
 import { toast } from "sonner";
 import FlaggedContentTab from "../components/FlaggedContentTab";
 import AllVideosTab from "../components/AllVideosTab";
+import AISlopTab from "../components/AISlopTab";
 import EditableTagPill from "../components/tags/EditableTagPill";
 import UploaderInfo from "../components/moderation/UploaderInfo";
 import {
@@ -22,6 +23,7 @@ import { Loader } from "@/components/retroui/Loader";
 const TABS = [
     { key: "pending", label: "Pending Review" },
     { key: "flagged", label: "Flagged Content" },
+    { key: "ai_slop", label: "AI Slop Videos" },
     { key: "all", label: "All Videos" },
 ];
 
@@ -255,6 +257,9 @@ export default function VideoReviewPage() {
 
                 {/* Flagged tab */}
                 {activeTab === "flagged" && <FlaggedContentTab />}
+
+                {/* AI Slop tab */}
+                {activeTab === "ai_slop" && <AISlopTab />}
 
                 {/* All Videos tab */}
                 {activeTab === "all" && <AllVideosTab />}

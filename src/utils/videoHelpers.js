@@ -20,6 +20,11 @@ export function getStatusBadge(status) {
                 text: 'Denied',
                 className: 'bg-red-100 border-red-600 text-red-800'
             };
+        case 'AI':
+            return {
+                text: 'AI Slop',
+                className: 'bg-purple-100 border-purple-600 text-purple-800'
+            };
         default:
             return {
                 text: status || 'Unknown',
