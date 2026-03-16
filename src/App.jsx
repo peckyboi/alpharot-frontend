@@ -29,7 +29,7 @@ import TestPage from "./pages/test";
 function App() {
     return (
         <>
-        <Toaster position="bottom-right" richColors />
+        <Toaster position="top-right" richColors />
         <Routes>
             <Route path="test" element={<TestPage/>}/>
 

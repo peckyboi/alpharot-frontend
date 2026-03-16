@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../../config/firebase";
 import { logOut } from "../../services/authService";
+import { toast } from "sonner";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import ToastContainer from "../Toast";
@@ -102,8 +103,8 @@ export default function Layout() {
             setIsLoggedIn(false);
             setUser(null);
             setUserRole(null);
+            toast.success("Logged out successfully");
             navigate("/auth");
-            console.log("User logged out successfully");
         } catch (error) {
             console.error("Logout error:", error);
         }
