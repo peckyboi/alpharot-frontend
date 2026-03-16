@@ -143,7 +143,7 @@ export const rejectContent = async (contentId, reason) => {
     try {
         const token = await getAuthToken();
         let response = await axios.patch(
-            `${API_URL}/contents/${contentId}/deny`,
+            `${API_URL}/contents/${contentId}/reject`,
             { reason },
             {
                 headers: {

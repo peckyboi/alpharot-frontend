@@ -586,7 +586,7 @@ export default function VideoReviewPage() {
 
                         {/* Reject Modal */}
                         {showRejectModal && (
-                            <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-60">
+                            <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[60]">
                                 <Card className="max-w-md w-full">
                                     <Card.Header>
                                         <Card.Title>Reject Video</Card.Title>
