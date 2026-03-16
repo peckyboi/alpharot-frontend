@@ -13,13 +13,16 @@ import { Card } from "@/components/retroui/Card";
  * @param {Function} onReset - Callback to reset filter and show all content
  * @param {Number} selectedTagId - Currently selected tag ID
  */
-export default function TrendingTopics({ topics = [], onTopicClick, onReset, selectedTagId }) {
+export default function TrendingTopics({ topics = [], trendingTopics = [], onTopicClick, onReset, selectedTagId }) {
     const [searchQuery, setSearchQuery] = useState("");
 
-    const filteredTopics = topics.filter(topic =>
-        topic.tagName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (topic.tagDesc && topic.tagDesc.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
+    // When searching, filter from all topics; otherwise show trending topics
+    const displayTopics = searchQuery.trim()
+        ? topics.filter(topic =>
+            topic.tagName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (topic.tagDesc && topic.tagDesc.toLowerCase().includes(searchQuery.toLowerCase()))
+        )
+        : trendingTopics;
 
     return (
         <div className="trending-scroll w-80 h-[90%] bg-card border-2 border-border rounded-base shadow-md p-6 overflow-y-auto">
@@ -53,8 +56,8 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
 
             {/* Trending Topics List */}
             <div className="space-y-3">
-                {filteredTopics.length > 0 ? (
-                    filteredTopics.map((topic, index) => {
+                {displayTopics.length > 0 ? (
+                    displayTopics.map((topic, index) => {
                         const isSelected = selectedTagId === topic.tagId;
                         return (
                             <Card
