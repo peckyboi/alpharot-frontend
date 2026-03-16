@@ -195,12 +195,12 @@ export default function UploadFlow() {
             {step === 1 && (
                 <div className="w-full max-w-2xl">
                     {isCheckingCircuitBreaker ? (
-                        <div className="border-2 border-dashed border-black rounded-2xl p-20 flex flex-col items-center justify-center">
+                        <div className="border-2 border-dashed border-foreground rounded-2xl p-20 flex flex-col items-center justify-center">
                             <Loader size="lg" className="mb-6" />
                             <Text as="p" className="text-center">Checking upload availability...</Text>
                         </div>
                     ) : isSuspended ? (
-                        <div className="border-2 border-dashed border-black rounded-2xl p-20 flex flex-col items-center justify-center pointer-events-none">
+                        <div className="border-2 border-dashed border-foreground rounded-2xl p-20 flex flex-col items-center justify-center pointer-events-none">
                             <Clock className="w-10 h-10 text-foreground mb-6" strokeWidth={1.5} />
                             <Text as="p" className="text-center">Video upload has been disabled.</Text>
                             <Text as="p" className="text-center">Please try again later!</Text>
@@ -214,7 +214,7 @@ export default function UploadFlow() {
                             className={`border-2 border-dashed rounded-2xl p-20 flex flex-col items-center justify-center transition-all duration-300 cursor-pointer ${
                                 isDragging
                                     ? "border-primary bg-primary/10 scale-[1.02]"
-                                    : "border-black hover:bg-muted/30"
+                                    : "border-foreground hover:bg-muted/30"
                             }`}
                         >
                             <div className="bg-muted border-2 border-black p-4 rounded-full mb-6">
