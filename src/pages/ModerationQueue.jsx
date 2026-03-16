@@ -211,7 +211,7 @@ export default function ModerationQueue() {
                                 : 'bg-background text-foreground shadow-md hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none'
                             }`}
                     >
-                        Flagged Comments
+                        Flagged Video Comments
                     </button>
                 </div>
 
