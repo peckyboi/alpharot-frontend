@@ -16,6 +16,7 @@ import ThreadPage from './pages/ThreadPage';
 import UserManagementPage from './pages/UserManagementPage';
 import VideoReviewPage from './pages/VideoReviewPage';
 import ModeratorRoute from './components/router/ModeratorRoute';
+import UserRoute from './components/router/UserRoute';
 import QuizManagementPage from './pages/QuizManagementPage.jsx';
 import QuizDetailPage from './pages/QuizDetailPage';
 import TagManagementPage from './pages/TagManagementPage';
@@ -34,15 +35,15 @@ function App() {
 
             <Route path="/" element={<Layout />}>
                 <Route index element={<Navigate to="/home" replace />} />
-                <Route path="home" element={<HomePage />} />
-                <Route path="completed" element={<ProtectedRoute><CompletedPage /></ProtectedRoute>} />
+                <Route path="home" element={<UserRoute><HomePage /></UserRoute>} />
+                <Route path="completed" element={<ProtectedRoute><UserRoute><CompletedPage /></UserRoute></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
                 <Route path="auth" element={<AuthPage />} />
-                <Route path="forum" element={<ProtectedRoute><ForumPage /></ProtectedRoute>} />
-                <Route path="forum/:categoryId" element={<ProtectedRoute><CategoryPage /></ProtectedRoute>} />
-                <Route path="forum/:categoryId/:threadId" element={<ProtectedRoute><ThreadPage /></ProtectedRoute>} />
+                <Route path="forum" element={<ProtectedRoute><UserRoute><ForumPage /></UserRoute></ProtectedRoute>} />
+                <Route path="forum/:categoryId" element={<ProtectedRoute><UserRoute><CategoryPage /></UserRoute></ProtectedRoute>} />
+                <Route path="forum/:categoryId/:threadId" element={<ProtectedRoute><UserRoute><ThreadPage /></UserRoute></ProtectedRoute>} />
                 <Route path="admin" element={<ProtectedRoute><AdminRoute><AdminPage /></AdminRoute></ProtectedRoute>} />
-                <Route path="contributor" element={<ProtectedRoute><ContributorRoute><Contributor /></ContributorRoute></ProtectedRoute>} />
+                <Route path="contributor" element={<ProtectedRoute><UserRoute><ContributorRoute><Contributor /></ContributorRoute></UserRoute></ProtectedRoute>} />
                 <Route path="user-management" element={<ProtectedRoute><ModeratorRoute><UserManagementPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="contributor-applications" element={<ProtectedRoute><ModeratorRoute><ContributorApplicationsPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="quiz-management" element={<ProtectedRoute><AdminRoute><QuizManagementPage /></AdminRoute></ProtectedRoute>} />
