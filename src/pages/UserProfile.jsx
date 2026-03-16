@@ -143,10 +143,10 @@ function ProfileView({ profile, badges, onEdit }) {
                 {profile.bio || "No bio yet!"}
             </Text>
 
-            <div className="flex gap-8 w-full border-b-2 border-black">
-                <button className="text-lg font-bold pb-2 border-b-2 border-black text-foreground -mb-0.5 cursor-pointer">
+            <div className="flex gap-8 w-full border-b-4 border-foreground">
+                <span className="text-lg font-head pb-2 text-foreground ">
                     Achievements
-                </button>
+                </span>
             </div>
 
             <div className="mt-6 pb-10">

@@ -103,7 +103,7 @@ export default function ContributorPage() {
 
                     <Text as="p" className="text-muted-foreground italic">{profile.bio || "No bio yet!"}</Text>
 
-                    <div className="flex gap-8 mt-8 w-full border-b-2 border-black">
+                    <div className="flex gap-8 mt-8 w-full border-b-2 border-foreground">
                         <TabButton label="Upload Videos" active={activeTab === 'upload'} onClick={() => setActiveTab('upload')} />
                         <TabButton label="Contributed" active={activeTab === 'contributed'} onClick={() => setActiveTab('contributed')} />
                     </div>
@@ -126,7 +126,7 @@ function TabButton({ label, active, onClick }) {
     return (
         <button
             onClick={onClick}
-            className={`text-lg font-bold pb-2 transition border-b-2 cursor-pointer -mb-0.5 ${active ? 'border-black text-foreground' : 'text-muted-foreground border-transparent hover:text-foreground'}`}
+            className={`text-lg font-bold pb-2 transition border-b-2 cursor-pointer -mb-0.5 ${active ? 'border-foreground text-foreground' : 'text-muted-foreground border-transparent hover:text-foreground'}`}
         >
             {label}
         </button>
