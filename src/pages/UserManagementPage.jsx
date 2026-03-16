@@ -14,6 +14,8 @@ const ROLE_BADGE = {
     MODERATOR: "bg-orange-500 text-white",
     CONTRIBUTOR: "bg-purple-600 text-white",
 };
+import UserSearchBar from "../components/UserSearchBar";
+import { getUsers, toggleBanUser } from "../services/adminService";
 
 export default function UserManagementPage() {
     const [users, setUsers] = useState([]);
@@ -22,6 +24,7 @@ export default function UserManagementPage() {
     const [totalPages, setTotalPages] = useState(0);
     const [totalCount, setTotalCount] = useState(0);
     const [statusFilter, setStatusFilter] = useState("ALL");
+    const [searchQuery, setSearchQuery] = useState("");
     const [selectedUser, setSelectedUser] = useState(null);
     const [error, setError] = useState(null);
     const { userRole } = useOutletContext();
@@ -30,7 +33,7 @@ export default function UserManagementPage() {
 
     useEffect(() => {
         fetchUsers();
-    }, [currentPage, statusFilter]);
+    }, [currentPage, statusFilter, searchQuery]);
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -40,6 +43,20 @@ export default function UserManagementPage() {
             setUsers(data.users);
             setTotalCount(data.totalCount);
             setTotalPages(data.totalPages);
+            const response = await getUsers({
+                page: currentPage,
+                size: pageSize,
+                status: statusFilter,
+                query: searchQuery,
+            });
+
+            if (response.status === 200) {
+                setUsers(response.data.users);
+                setTotalCount(response.data.totalCount);
+                setTotalPages(response.data.totalPages);
+            } else {
+                throw new Error("Failed to fetch users");
+            }
         } catch (error) {
             console.error("Error fetching users:", error);
             setError("Failed to load users. Please try again.");
@@ -50,7 +67,10 @@ export default function UserManagementPage() {
 
     const handleToggleBan = async (userId, reason) => {
         try {
-            await toggleUserBan(userId, reason);
+            const response = await toggleBanUser(userId, reason);
+            if (response.status !== 200) {
+                throw new Error(response?.response?.data?.error || "Failed to update ban status");
+            }
             fetchUsers();
         } catch (error) {
             console.error("Error toggling ban:", error);

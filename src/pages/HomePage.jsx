@@ -77,6 +77,23 @@ export default function HomePage() {
         setIsPaused(!shouldPlay);
     };
 
+    const handleFlagClick = (contentId, videoIndex) => {
+        const auth = getAuth();
+        if (!auth.currentUser) {
+            showToast("You must be logged in to flag a video", "error");
+            return;
+        }
+
+        // Check if user already flagged this content
+        if (flaggedContentIds.includes(contentId)) {
+            showToast("You've already reported this video", "info");
+            return;
+        }
+
+        setFlaggedContentId(contentId);
+        setShowFlagModal(true);
+    };
+
     const handleFlagSubmit = async (contentId, reason, comment) => {
         try {
             await submitFlag(contentId, reason, comment);
@@ -107,9 +124,9 @@ export default function HomePage() {
                     const contentResponse = await getContentByTag(firstTag.tagId);
                     if (contentResponse?.data) {
                         setContent(contentResponse.data);
-                        console.log("Auto-loaded first trending topic:", firstTag.tagName);
                     }
                 }
+
             } catch (error) {
                 console.log(error);
                 try {

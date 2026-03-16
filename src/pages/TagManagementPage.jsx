@@ -20,7 +20,7 @@ export default function TagManagementPage() {
     const [tags, setTags] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [scope, setScope] = useState("pending");
+    const [scope, setScope] = useState("all");
     const [searchQuery, setSearchQuery] = useState("");
     const [refreshKey, setRefreshKey] = useState(0);
 
