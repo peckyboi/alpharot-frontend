@@ -200,26 +200,25 @@ function BadgeModal({ badge, onClose }) {
 
     return (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
-            <div className="bg-card border-2 border-black rounded-2xl max-w-md w-full shadow-shadow p-6">
-                <div className="flex items-center gap-4 mb-4">
-                    <div className="w-16 h-16 rounded-full overflow-hidden shrink-0 border-2 border-border">
-                        <img
-                            src={badge.badgeImageUrl || "https://placehold.co/64x64?text=🏆"}
-                            alt={badge.tagName}
-                            onError={handleImageError}
-                            className="w-full h-full object-cover"
-                        />
-                    </div>
-                    <Text as="h3" className="capitalize">{badge.tagName}</Text>
+            <div className="bg-card border-2 border-black rounded-2xl max-w-sm w-full shadow-shadow p-8 flex flex-col items-center text-center">
+                <div className="w-40 h-40 rounded-full overflow-hidden border-4 border-border shadow-shadow mb-6">
+                    <img
+                        src={badge.badgeImageUrl || "https://placehold.co/160x160?text=🏆"}
+                        alt={badge.tagName}
+                        onError={handleImageError}
+                        className="w-full h-full object-cover"
+                    />
                 </div>
 
-                <Text as="p" className="text-muted-foreground mb-4">{badge.badgeDescription}</Text>
+                <Text as="h3" className="capitalize mb-2">{badge.tagName}</Text>
 
                 {completedDate && (
-                    <Text as="p" className="text-muted-foreground text-sm mb-6">
+                    <Text as="p" className="text-muted-foreground text-sm mb-3">
                         Achieved on {completedDate}
                     </Text>
                 )}
+
+                <Text as="p" className="text-muted-foreground mb-6">{badge.badgeDescription}</Text>
 
                 <Button variant="outline" onClick={onClose} className="w-full justify-center">
                     Close
