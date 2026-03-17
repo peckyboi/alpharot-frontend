@@ -1,22 +1,26 @@
 import { useState, useEffect, useCallback } from "react";
-import { Bot, Play } from "lucide-react";
+import { Bot, Play, Check, X } from "lucide-react";
 import EditableTagPill from "./tags/EditableTagPill";
 import { toast } from "sonner";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Loader } from "@/components/retroui/Loader";
-import ConfirmModal from "./ConfirmModal";
+import { Text } from "@/components/retroui/Text";
 import VideoDetailModal from "./moderation/VideoDetailModal";
 import DraggableTagManagement from "./tags/DraggableTagManagement";
-import { deleteContent, addTagToContent, removeTagFromContent, getAIContents } from "../services/contentService";
+import { unmarkAsAI, deleteContent, addTagToContent, removeTagFromContent, getAIContents } from "../services/contentService";
 import { getApprovedTags } from "../services/tagService";
 
 export default function AISlopTab() {
     const [videos, setVideos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedVideo, setSelectedVideo] = useState(null);
-    const [deletingVideo, setDeletingVideo] = useState(false);
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+    // Action states
+    const [resolving, setResolving] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteReason, setDeleteReason] = useState("");
 
     // Tag management states
     const [removingTag, setRemovingTag] = useState(null);
@@ -41,7 +45,6 @@ export default function AISlopTab() {
             const response = await getAIContents();
 
             if (response.status === 200) {
-                console.log(response.data)
                 setVideos(response.data || []);
             }
         } catch (error) {
@@ -57,17 +60,43 @@ export default function AISlopTab() {
         fetchAllTags();
     }, [fetchAllTags]);
 
-    const handleDeleteVideo = async () => {
+    const handleUnmarkAsAI = async () => {
         if (!selectedVideo) return;
 
-        setDeletingVideo(true);
+        setResolving(true);
         try {
-            const response = await deleteContent(selectedVideo.contentId);
+            const response = await unmarkAsAI(selectedVideo.contentId);
 
             if (response.status === 200) {
-                toast.success("AI slop video deleted successfully");
+                toast.success("Video unmarked as AI");
                 setSelectedVideo(null);
-                setShowDeleteConfirm(false);
+                fetchVideos();
+            } else {
+                toast.error("Failed to unmark video");
+            }
+        } catch (error) {
+            console.error("Error unmarking video:", error);
+            toast.error("Failed to unmark video");
+        } finally {
+            setResolving(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!selectedVideo || !deleteReason.trim()) {
+            toast.error("Please provide a reason for deletion");
+            return;
+        }
+
+        setDeleting(true);
+        try {
+            const response = await deleteContent(selectedVideo.contentId, deleteReason.trim());
+
+            if (response.status === 200) {
+                toast.success("AI slop video deleted");
+                setSelectedVideo(null);
+                setShowDeleteModal(false);
+                setDeleteReason("");
                 fetchVideos();
             } else {
                 toast.error("Failed to delete video");
@@ -76,7 +105,7 @@ export default function AISlopTab() {
             console.error("Error deleting video:", error);
             toast.error("Failed to delete video");
         } finally {
-            setDeletingVideo(false);
+            setDeleting(false);
         }
     };
 
@@ -227,31 +256,78 @@ export default function AISlopTab() {
                         />
                     }
                     actions={
-                        <Button
-                            onClick={() => setShowDeleteConfirm(true)}
-                            disabled={deletingVideo}
-                            className="w-full bg-red-600 hover:bg-red-700 border-red-800 text-white justify-center"
-                        >
-                            {deletingVideo ? (
-                                <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Deleting...</>
-                            ) : (
-                                "Delete AI Slop Video"
-                            )}
-                        </Button>
+                        <div className="flex flex-col gap-2">
+                            <Button
+                                onClick={handleUnmarkAsAI}
+                                disabled={resolving || deleting}
+                                className="w-full bg-green-600 hover:bg-green-700 border-green-800 text-white justify-center gap-2"
+                            >
+                                {resolving ? (
+                                    <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Unmarking...</>
+                                ) : (
+                                    <><Check className="w-4 h-4" />Unmark as AI</>
+                                )}
+                            </Button>
+                            <Button
+                                onClick={() => setShowDeleteModal(true)}
+                                disabled={resolving || deleting}
+                                className="w-full bg-red-600 hover:bg-red-700 border-red-800 text-white justify-center gap-2"
+                            >
+                                <X className="w-4 h-4" />
+                                Delete Video
+                            </Button>
+                        </div>
                     }
                 />
             )}
 
-            {/* Delete Confirm Modal */}
-            <ConfirmModal
-                isOpen={showDeleteConfirm}
-                title="Delete AI Slop Video"
-                message="Are you sure you want to delete this AI-detected video? This action cannot be undone."
-                onConfirm={handleDeleteVideo}
-                onCancel={() => setShowDeleteConfirm(false)}
-                confirmText="Delete"
-                variant="danger"
-            />
+            {/* Delete Modal with Reason */}
+            {showDeleteModal && (
+                <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-60">
+                    <Card className="max-w-md w-full">
+                        <Card.Header>
+                            <Card.Title>Delete AI Slop Video</Card.Title>
+                        </Card.Header>
+                        <Card.Content className="space-y-4">
+                            <Text as="p" className="text-sm text-muted-foreground">
+                                Please provide a reason for deleting this video. This action cannot be undone.
+                            </Text>
+                            <textarea
+                                value={deleteReason}
+                                onChange={(e) => setDeleteReason(e.target.value)}
+                                placeholder="Enter reason for deletion..."
+                                rows={3}
+                                className="w-full px-3 py-2 bg-background border-2 border-black rounded text-foreground placeholder-muted-foreground focus:outline-none resize-none"
+                                autoFocus
+                            />
+                            <div className="flex gap-2 pt-2">
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setShowDeleteModal(false);
+                                        setDeleteReason("");
+                                    }}
+                                    disabled={deleting}
+                                    className="flex-1"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={handleDelete}
+                                    disabled={deleting || !deleteReason.trim()}
+                                    className="flex-1 bg-red-600 hover:bg-red-700 border-red-800 text-white"
+                                >
+                                    {deleting ? (
+                                        <><Loader size="sm" variant="outline" className="mr-2 [&>div]:border-white" />Deleting...</>
+                                    ) : (
+                                        "Delete"
+                                    )}
+                                </Button>
+                            </div>
+                        </Card.Content>
+                    </Card>
+                </div>
+            )}
         </div>
     );
 }

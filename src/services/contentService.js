@@ -173,13 +173,33 @@ export const rejectContent = async (contentId, reason) => {
     }
 };
 
-export const deleteContent = async (contentId) => {
+export const unmarkAsAI = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.patch(
+            `${API_URL}/contents/${contentId}/unmark-ai`,
+            {},
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const deleteContent = async (contentId, reason) => {
     try {
         const token = await getAuthToken();
         let response = await axios.delete(`${API_URL}/contents/${contentId}`, {
             headers: {
                 ...(token && { Authorization: `Bearer ${token}` }),
             },
+            data: reason ? { reason } : undefined,
         });
         return response;
     } catch (error) {
