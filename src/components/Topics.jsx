@@ -26,7 +26,7 @@ export default function TrendingTopics({ topics = [], onTopicClick, onReset, sel
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
                 <TrendingUp className="w-6 h-6 text-primary" />
-                <Text as="h4">Trending Topics</Text>
+                <Text as="h4">Topics</Text>
             </div>
 
             {/* Search Bar */}
