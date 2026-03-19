@@ -90,6 +90,21 @@ export const getPendingContents = async () => {
     }
 };
 
+export const getAIContents = async () => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.get(`${API_URL}/contents/ai`, {
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+            },
+        });
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
 export const getAllContents = async () => {
     try {
         const token = await getAuthToken();
@@ -143,7 +158,7 @@ export const rejectContent = async (contentId, reason) => {
     try {
         const token = await getAuthToken();
         let response = await axios.patch(
-            `${API_URL}/contents/${contentId}/deny`,
+            `${API_URL}/contents/${contentId}/reject`,
             { reason },
             {
                 headers: {
@@ -158,13 +173,33 @@ export const rejectContent = async (contentId, reason) => {
     }
 };
 
-export const deleteContent = async (contentId) => {
+export const unmarkAsAI = async (contentId) => {
+    try {
+        const token = await getAuthToken();
+        let response = await axios.patch(
+            `${API_URL}/contents/${contentId}/unmark-ai`,
+            {},
+            {
+                headers: {
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                },
+            }
+        );
+        return response;
+    } catch (error) {
+        console.log(error);
+        return error;
+    }
+};
+
+export const deleteContent = async (contentId, reason) => {
     try {
         const token = await getAuthToken();
         let response = await axios.delete(`${API_URL}/contents/${contentId}`, {
             headers: {
                 ...(token && { Authorization: `Bearer ${token}` }),
             },
+            data: reason ? { reason } : undefined,
         });
         return response;
     } catch (error) {

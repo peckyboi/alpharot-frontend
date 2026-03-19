@@ -5,7 +5,7 @@ import QuizModal from "../components/QuizModal";
 import FlagModal from "../components/FlagModal";
 import { showToast } from "../components/Toast";
 import HLSVideoPlayer from "../components/HLSVideoPlayer";
-import TrendingTopics from "../components/TrendingTopics";
+import TrendingTopics from "../components/Topics";
 import VideoCommentPanel from "../components/VideoCommentPanel";
 import { getApprovedContents, getContentByTag } from "../services/contentService";
 import { getTagsBytrending } from "../services/tagService";
