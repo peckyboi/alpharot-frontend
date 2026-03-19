@@ -8,7 +8,7 @@ import HLSVideoPlayer from "../components/HLSVideoPlayer";
 import TrendingTopics from "../components/Topics";
 import VideoCommentPanel from "../components/VideoCommentPanel";
 import { getApprovedContents, getContentByTag } from "../services/contentService";
-import { getTagsBytrending } from "../services/tagService";
+import { getTagsBytrending, getApprovedTags } from "../services/tagService";
 import { submitFlag, getUserFlags } from "../services/flagService";
 import { getAuth } from "firebase/auth";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ export default function HomePage() {
     const [flaggedContentIds, setFlaggedContentIds] = useState([]);
     const [content, setContent] = useState([]);
     const [tags, setTags] = useState([]);
+    const [trendingTags, setTrendingTags] = useState([]);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
     const [isPaused, setIsPaused] = useState(false);
@@ -40,7 +41,6 @@ export default function HomePage() {
             const response = await getContentByTag(tagId);
             if (response?.data) {
                 setContent(response.data);
-                console.log("Fetched content for tag:", tagId, response.data);
                 if (containerRef.current) {
                     containerRef.current.scrollTop = 0;
                 }
@@ -118,7 +118,7 @@ export default function HomePage() {
                 setIsLoadingContent(true);
                 const response = await getTagsBytrending();
                 if (response?.data && response.data.length > 0) {
-                    setTags(response.data);
+                    setTrendingTags(response.data);
                     const firstTag = response.data[0];
                     setSelectedTagId(firstTag.tagId);
                     const contentResponse = await getContentByTag(firstTag.tagId);
@@ -141,7 +141,18 @@ export default function HomePage() {
                 setIsLoadingContent(false);
             }
         };
+        const getTopics = async () => {
+            try {
+                const response = await getApprovedTags();
+                if (response?.data && response.data.length > 0) {
+                    setTags(response.data);
+                }
+            } catch (error) {
+                console.error("Error fetching tags:", error);
+            }
+        }
         getTrendingTopics();
+        getTopics();
     }, []);
 
     useEffect(() => {
@@ -184,6 +195,7 @@ export default function HomePage() {
                 <div className="h-full flex items-center justify-center pl-8">
                     <TrendingTopics
                         topics={tags}
+                        trendingTopics={trendingTags}
                         onTopicClick={handleTopicClick}
                         onReset={handleResetFilter}
                         selectedTagId={selectedTagId}
