@@ -83,9 +83,11 @@ export const editThread = async (threadId, { title, content }) => {
     return res.data;
 };
 
-export const deleteThread = async (threadId) => {
+export const deleteThread = async (threadId, reason) => {
     const authorId = auth.currentUser?.uid;
-    await apiClient.delete(`/forum/threads/${threadId}`, { params: { authorId } });
+    const params = { authorId };
+    if (reason) params.reason = reason;
+    await apiClient.delete(`/forum/threads/${threadId}`, { params });
 };
 
 export const likeThread = async (threadId) => {
@@ -129,9 +131,11 @@ export const editPost = async (threadId, postId, { content }) => {
     return res.data;
 };
 
-export const deletePost = async (threadId, postId) => {
+export const deletePost = async (threadId, postId, reason) => {
     const authorId = auth.currentUser?.uid;
-    await apiClient.delete(`/forum/threads/${threadId}/posts/${postId}`, { params: { authorId } });
+    const params = { authorId };
+    if (reason) params.reason = reason;
+    await apiClient.delete(`/forum/threads/${threadId}/posts/${postId}`, { params });
 };
 
 export const likePost = async (threadId, postId) => {
