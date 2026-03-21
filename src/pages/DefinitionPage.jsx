@@ -1,0 +1,78 @@
+import { Search, BookA } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Input } from '@/components/retroui/Input';
+import { Text } from '@/components/retroui/Text';
+import { useDefinitionCards } from '../queries/dictionaryQueries';
+import DefinitionCard from "../components/definition/DefinitionCard";
+
+
+
+export default function DefinitionPage() {
+    const navigate = useNavigate();
+    const [search, setSearch] = useState('');
+    const [likedById, setLikedById] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('definitionLikes') || '{}');
+        } catch {
+            return {};
+        }
+    });
+
+    useEffect(() => {
+        localStorage.setItem('definitionLikes', JSON.stringify(likedById));
+    }, [likedById]);
+
+    const { data: tags = [], isLoading, error } = useDefinitionCards();
+
+    const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return tags;
+        return tags.filter((t) => t.word.toLowerCase().includes(q));
+    }, [search, tags]);
+
+    const openTag = (item) => {
+        navigate(`/definition/${item.id}`);
+    };
+
+    const toggleLike = (id) => {
+        setLikedById((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    return (
+        <main className="flex-1 bg-background">
+            <div className="sticky top-0 z-20 border-b-2 border-black bg-muted">
+                <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+                    <BookA /><Text as="h3" className="font-black tracking-tight">Definition</Text>
+                    <div className="relative flex-1 max-w-xl ml-auto">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Type any word..."
+                            className="pl-9 border-black bg-background"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+                {isLoading && <Text as="p" className="text-muted-foreground">Loading tags...</Text>}
+                {error && <Text as="p" className="text-red-500">{error.message}</Text>}
+                {!isLoading && !error && filtered.length === 0 && (
+                    <Text as="p" className="text-muted-foreground">No tags found.</Text>
+                )}
+                {filtered.map((item) => (
+                    <DefinitionCard
+                        key={item.id}
+                        item={item}
+                        onReadMore={openTag}
+                        onToggleLike={toggleLike}
+                        liked={!!likedById[item.id]}
+                        likes={item.upvotes + (likedById[item.id] ? 1 : 0)}
+                    />
+                ))}
+            </div>
+        </main>
+    );
+}
