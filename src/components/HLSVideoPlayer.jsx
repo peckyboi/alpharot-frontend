@@ -66,6 +66,26 @@ const HLSVideoPlayer = ({
         }
     }, [externalPlaying, url]);
 
+    // Retry play when the video element is ready — works around react-player v3's
+    // uncaught play() AbortError that prevents playback after content switches.
+    useEffect(() => {
+        if (!externalPlaying || !playerRef.current) return;
+
+        const el = playerRef.current;
+        const tryPlay = () => {
+            if (el.paused) {
+                el.play().catch(() => {});
+            }
+        };
+
+        el.addEventListener("canplay", tryPlay);
+        tryPlay();
+
+        return () => {
+            el.removeEventListener("canplay", tryPlay);
+        };
+    }, [externalPlaying, url]);
+
     const handlePlayPause = () => {
         if (externalPlaying === undefined) {
             setInternalPlaying(!playing);
