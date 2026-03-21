@@ -25,6 +25,9 @@ import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
 import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
 import TestPage from "./pages/test";
+import DefinitionPage from "./pages/DefinitionPage.jsx"
+import DefinitionDetailPage from "./pages/DefinitionDetailPage.jsx";
+import DefinitionSuggestPage from "./pages/DefinitionSuggestPage.jsx";
 
 function App() {
     return (
@@ -54,6 +57,18 @@ function App() {
                 <Route path="moderation" element={<ProtectedRoute><ModeratorRoute><ModerationQueue /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/review/:threadId" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/threads/:threadId/posts/:postId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="/definition" element={<DefinitionPage />} />
+                <Route path="/definition/:id" element={<DefinitionDetailPage />} />
+                <Route
+                    path="/definition/:id/suggest"
+                    element={
+                        <ProtectedRoute>
+                            <ContributorRoute>
+                                <DefinitionSuggestPage />
+                            </ContributorRoute>
+                        </ProtectedRoute>
+                    }
+                />
             </Route>
         </Routes>
         </>
@@ -61,4 +76,3 @@ function App() {
 }
 
 export default App;
-
