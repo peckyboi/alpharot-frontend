@@ -44,6 +44,7 @@ const moderatorNavItems = [
     { label: "Contributor Applications", icon: FileCheck, path: "/contributor-applications" },
     { label: "Video Review", icon: Video, path: "/video-review" },
     { label: "Tag Management", icon: Tags, path: "/tag-management" },
+    { label: "Dictionary Management", icon: Tags, path: "/dictionary-management" },
     { label: "Content Moderation", icon: Flag, path: "/moderation" },
 ];
 
