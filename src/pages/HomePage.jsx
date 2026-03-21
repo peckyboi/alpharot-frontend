@@ -30,13 +30,15 @@ export default function HomePage() {
 
     const handleMuteToggle = () => {
         setIsMuted(!isMuted);
-        console.log(`All videos ${!isMuted ? "muted" : "unmuted"}`);
     };
 
     const handleTopicClick = async (tagId) => {
         try {
             setSelectedTagId(tagId);
             setCurrentVideoIndex(0);
+            setIsPaused(false);
+            setContent([]);
+            videoRefs.current = [];
             setIsLoadingContent(true);
             const response = await getContentByTag(tagId);
             if (response?.data) {
@@ -57,11 +59,13 @@ export default function HomePage() {
         try {
             setSelectedTagId(null);
             setCurrentVideoIndex(0);
+            setIsPaused(false);
+            setContent([]);
+            videoRefs.current = [];
             setIsLoadingContent(true);
             const response = await getApprovedContents();
             if (response?.data) {
                 setContent(response.data);
-                console.log("Reset to all content");
                 if (containerRef.current) {
                     containerRef.current.scrollTop = 0;
                 }
@@ -232,10 +236,7 @@ export default function HomePage() {
                                                 contentName={item.contentName}
                                                 contentDesc={item.contentDesc}
                                                 tags={item.tags || []}
-                                                onLike={() => console.log('Like clicked')}
                                                 onComment={() => setIsCommentsOpen(!isCommentsOpen)}
-                                                onSave={() => console.log('Save clicked')}
-                                                onShare={() => console.log('Share clicked')}
                                                 onQuiz={() => setShowQuiz(true)}
                                                 flagSlot={
                                                     <FlagModal

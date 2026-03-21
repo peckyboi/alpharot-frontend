@@ -218,12 +218,12 @@ export default function ModerationQueue() {
                 {/* Table */}
                 <div className="border-2 border-black rounded overflow-hidden shadow-md">
                     {/* Table Header */}
-                    <div className="grid grid-cols-[1fr_3fr_1.5fr_1fr_1fr] px-6 py-3 bg-primary text-primary-foreground border-b-2 border-black">
-                        <span className="text-sm font-head font-bold">Type</span>
-                        <span className="text-sm font-head font-bold">Preview</span>
-                        <span className="text-sm font-head font-bold">Author</span>
-                        <span className="text-sm font-head font-bold text-center">Flags</span>
-                        <span className="text-sm font-head font-bold text-right">Action</span>
+                    <div className="grid grid-cols-[1fr_3fr_1.5fr_1fr_1fr] px-6 py-3 bg-muted border-b-2 border-black">
+                        <span className="text-sm font-medium text-muted-foreground">Type</span>
+                        <span className="text-sm font-medium text-muted-foreground">Preview</span>
+                        <span className="text-sm font-medium text-muted-foreground">Author</span>
+                        <span className="text-sm font-medium text-muted-foreground text-center">Flags</span>
+                        <span className="text-sm font-medium text-muted-foreground text-right">Action</span>
                     </div>
 
                     {/* Table Body */}

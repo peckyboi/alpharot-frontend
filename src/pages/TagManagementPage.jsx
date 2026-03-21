@@ -243,18 +243,7 @@ export default function TagManagementPage() {
                     </Card>
 
                     {/* Tags Table */}
-                    <Card className="w-full">
-                        <Card.Header className="border-b-2 flex-row items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <Tag className="w-5 h-5 text-primary" />
-                                <Card.Title className="mb-0">Tags</Card.Title>
-                            </div>
-                            <Badge variant="outline" size="sm">
-                                {filteredTags.length} shown
-                            </Badge>
-                        </Card.Header>
-
-                        <Card.Content className="p-0">
+                    <div className="rounded border-2 border-black overflow-x-auto">
                             {loading && tags.length === 0 ? (
                                 <div className="p-8 flex items-center justify-center gap-3 text-muted-foreground">
                                     <Loader size="md" />
@@ -271,15 +260,15 @@ export default function TagManagementPage() {
                             ) : (
                                 <div className="overflow-x-auto">
                                     <table className="w-full">
-                                        <thead className="bg-muted border-b-2">
+                                        <thead className="bg-muted border-b-2 border-black">
                                             <tr>
-                                                <th className="text-left px-4 py-3 text-sm font-bold">
+                                                <th className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
                                                     Tag
                                                 </th>
-                                                <th className="text-left px-4 py-3 text-sm font-bold">
+                                                <th className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
                                                     Status
                                                 </th>
-                                                <th className="text-left px-4 py-3 text-sm font-bold">
+                                                <th className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
                                                     Created
                                                 </th>
                                             </tr>
@@ -305,8 +294,7 @@ export default function TagManagementPage() {
                                     </table>
                                 </div>
                             )}
-                        </Card.Content>
-                    </Card>
+                    </div>
                 </div>
             </div>
 

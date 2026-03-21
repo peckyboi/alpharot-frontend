@@ -119,9 +119,9 @@ export default function ContributorApplicationsPage() {
                     </Card>
                 )}
 
-                <Card className="w-full overflow-x-auto">
+                <div className="rounded border-2 border-black overflow-x-auto">
                     <table className="w-full">
-                        <thead className="border-b-2 border-black">
+                        <thead className="bg-muted border-b-2 border-black">
                             <tr>
                                 <th className="text-left px-6 py-4 text-sm font-semibold text-muted-foreground min-w-50">
                                     Applicant
@@ -189,7 +189,7 @@ export default function ContributorApplicationsPage() {
                             )}
                         </tbody>
                     </table>
-                </Card>
+                </div>
 
                 {totalPages > 1 && (
                     <div className="flex justify-center items-center gap-3 mt-6">
