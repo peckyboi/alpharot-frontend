@@ -31,6 +31,9 @@ export function useApprovedCategories() {
             }
             return toCategoryList(response);
         },
+        staleTime: 5 * 60 * 1000,
+        gcTime: 15 * 60 * 1000,
+        refetchOnWindowFocus: false,
     });
 }
 
@@ -38,6 +41,9 @@ export function useThreads() {
     return useQuery({
         queryKey: ['forum', 'threads'],
         queryFn: getThreads,
+        staleTime: 30 * 1000,
+        gcTime: 5 * 60 * 1000,
+        refetchOnWindowFocus: false,
     });
 }
 
