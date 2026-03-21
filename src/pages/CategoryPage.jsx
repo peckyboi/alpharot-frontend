@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MessageSquarePlus, Heart, MessageCircle } from 'lucide-react';
 import { createThread } from '../services/forumService';
 import { useCategoryById, useThreads } from '../queries/forumQueries';
@@ -63,7 +64,7 @@ function CreateThreadModal({ categoryId, open, onClose, onCreated }) {
         setError('');
         try {
             const thread = await createThread({ title: title.trim(), content: content.trim(), categoryId });
-            onCreated(thread);
+            await onCreated(thread);
             setTitle('');
             setContent('');
             onClose();
@@ -122,9 +123,12 @@ export default function CategoryPage() {
     const { categoryId } = useParams();
     const { user } = useOutletContext();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     const [showModal, setShowModal] = useState(false);
     const [createdThreads, setCreatedThreads] = useState([]);
+    const [currentPage, setCurrentPage] = useState(0);
+    const pageSize = 8;
 
     const { data: category, isLoading: categoryLoading, error: categoryError } = useCategoryById(categoryId);
     const { data: threadsData, isLoading: threadsLoading, error: threadsError } = useThreads();
@@ -143,9 +147,44 @@ export default function CategoryPage() {
     const threads = [...optimisticThreads, ...fetchedThreads];
     const loading = categoryLoading || threadsLoading;
     const error = categoryError?.message || threadsError?.message || '';
+    const totalPages = Math.ceil(threads.length / pageSize);
 
-    const handleThreadCreated = (newThread) => {
+    useEffect(() => {
+        if (currentPage > totalPages - 1) {
+            setCurrentPage(Math.max(totalPages - 1, 0));
+        }
+    }, [currentPage, totalPages]);
+
+    const paginatedThreads = threads.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+    const handleThreadCreated = async (newThread) => {
         setCreatedThreads((prev) => [{ ...newThread, categoryId }, ...prev]);
+        setCurrentPage(0);
+        await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
+    };
+
+    const renderPagination = () => {
+        const maxVisiblePages = 5;
+        let startPage = Math.max(0, currentPage - 2);
+        let endPage = Math.min(totalPages - 1, startPage + maxVisiblePages - 1);
+        if (endPage - startPage < maxVisiblePages - 1) {
+            startPage = Math.max(0, endPage - maxVisiblePages + 1);
+        }
+
+        const pages = [];
+        for (let i = startPage; i <= endPage; i++) {
+            pages.push(
+                <Button
+                    key={i}
+                    variant={i === currentPage ? 'default' : 'outline'}
+                    onClick={() => setCurrentPage(i)}
+                    className="w-10 h-10 p-0 justify-center"
+                >
+                    {i + 1}
+                </Button>
+            );
+        }
+        return pages;
     };
 
     return (
@@ -196,7 +235,7 @@ export default function CategoryPage() {
                             </p>
                         ) : (
                             <div className="flex flex-col gap-2 p-3">
-                                {threads.map((thread) => {
+                                {paginatedThreads.map((thread) => {
                                     const id = thread.id || thread.threadId;
                                     return (
                                         <button
@@ -225,6 +264,27 @@ export default function CategoryPage() {
                             </div>
                         )}
                     </Card>
+                )}
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="flex justify-center gap-2 mt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                            disabled={currentPage === 0}
+                        >
+                            Previous
+                        </Button>
+                        {renderPagination()}
+                        <Button
+                            variant="outline"
+                            onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+                            disabled={currentPage === totalPages - 1}
+                        >
+                            Next
+                        </Button>
+                    </div>
                 )}
             </div>
 

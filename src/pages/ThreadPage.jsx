@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle, Reply, Flag } from 'lucide-react';
 import {
     getThread,
@@ -112,7 +113,7 @@ function FlagModal({ postInfo, type = 'post', open, onClose, onSubmit }) {
     );
 }
 
-function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFlag, isFlagged }) {
+function ReplyCard({ reply, threadId, currentUserId, onUpdated, onFlag, isFlagged, onRequestDelete }) {
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(reply.content || '');
     const [likeCount, setLikeCount] = useState(reply.likeCount ?? reply.likes ?? 0);
@@ -149,14 +150,8 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
         }
     };
 
-    const handleDelete = async () => {
-        if (!confirm('Delete this reply?')) return;
-        try {
-            await deletePost(threadId, replyId);
-            onDeleted(replyId);
-        } catch (err) {
-            console.error(err);
-        }
+    const handleDeleteClick = () => {
+        onRequestDelete(replyId);
     };
 
     return (
@@ -174,7 +169,7 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
                                 <Button variant="ghost" size="icon" onClick={() => setEditing(true)} title="Edit" className="w-6 h-6 p-0 justify-center">
                                     <Pencil className="w-3.5 h-3.5" />
                                 </Button>
-                                <Button variant="ghost" size="icon" onClick={handleDelete} title="Delete" className="w-6 h-6 p-0 justify-center hover:text-red-400">
+                                <Button variant="ghost" size="icon" onClick={handleDeleteClick} title="Delete" className="w-6 h-6 p-0 justify-center hover:text-red-400">
                                     <Trash2 className="w-3.5 h-3.5" />
                                 </Button>
                             </>
@@ -237,9 +232,10 @@ function ReplyCard({ reply, threadId, currentUserId, onUpdated, onDeleted, onFla
 
 function PostCard({
     post, replies = [], threadId, currentUserId, user,
-    onUpdated, onDeleted, onFlag, isFlagged,
-    onReplyUpdated, onReplyDeleted, onReplyFlag, flaggedPostIds,
+    onUpdated, onFlag, isFlagged,
+    onReplyUpdated, onReplyFlag, flaggedPostIds,
     isReplyFormOpen, onToggleReply, onSubmitReply,
+    onRequestDelete, onRequestDeleteReply,
 }) {
     const [editing, setEditing] = useState(false);
     const [editContent, setEditContent] = useState(post.content || '');
@@ -280,14 +276,8 @@ function PostCard({
         }
     };
 
-    const handleDelete = async () => {
-        if (!confirm('Delete this post?')) return;
-        try {
-            await deletePost(threadId, postId);
-            onDeleted(postId);
-        } catch (err) {
-            console.error(err);
-        }
+    const handleDeleteClick = () => {
+        onRequestDelete(postId);
     };
 
     const handleInlineReplySubmit = async (e) => {
@@ -320,7 +310,7 @@ function PostCard({
                                     <Button variant="ghost" size="icon" onClick={() => setEditing(true)} title="Edit" className="w-7 h-7 p-0 justify-center">
                                         <Pencil className="w-4 h-4" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" onClick={handleDelete} title="Delete" className="w-7 h-7 p-0 justify-center hover:text-red-400">
+                                    <Button variant="ghost" size="icon" onClick={handleDeleteClick} title="Delete" className="w-7 h-7 p-0 justify-center hover:text-red-400">
                                         <Trash2 className="w-4 h-4" />
                                     </Button>
                                 </>
@@ -398,7 +388,7 @@ function PostCard({
                         threadId={threadId}
                         currentUserId={currentUserId}
                         onUpdated={onReplyUpdated}
-                        onDeleted={onReplyDeleted}
+                        onRequestDelete={onRequestDeleteReply}
                         onFlag={() => onReplyFlag(reply)}
                         isFlagged={flaggedPostIds.has(replyId)}
                     />
@@ -433,6 +423,7 @@ export default function ThreadPage() {
     const { categoryId, threadId } = useParams();
     const { user } = useOutletContext();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     const [thread, setThread] = useState(null);
     const [posts, setPosts] = useState([]);
@@ -456,6 +447,10 @@ export default function ThreadPage() {
     const [editingThread, setEditingThread] = useState(false);
     const [editTitle, setEditTitle] = useState('');
     const [editThreadContent, setEditThreadContent] = useState('');
+    const [currentPage, setCurrentPage] = useState(0);
+    const pageSize = 5;
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     const currentUserId = auth.currentUser?.uid;
 
@@ -492,6 +487,10 @@ export default function ThreadPage() {
         fetchData();
     }, [threadId, user]);
 
+    useEffect(() => {
+        setCurrentPage(0);
+    }, [threadId]);
+
     const handleReply = async (e) => {
         e.preventDefault();
         if (!replyContent.trim()) return;
@@ -500,6 +499,7 @@ export default function ThreadPage() {
             const newPost = await addPost(threadId, { content: replyContent.trim() });
             setPosts(prev => [...prev, newPost]);
             setReplyContent('');
+            await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
         } catch (err) {
             console.error(err);
         } finally {
@@ -517,6 +517,7 @@ export default function ThreadPage() {
         });
         setPosts(prev => [...prev, newPost]);
         setReplyingToPostId(null);
+        await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
     };
 
     const handleToggleReply = (postId) => {
@@ -563,15 +564,51 @@ export default function ThreadPage() {
         }
     };
 
-    const handleDeleteThread = async () => {
-        if (!confirm('Delete this thread and all its posts?')) return;
+    const handleDeleteThread = () => {
+        setDeleteTarget({ type: 'thread' });
+    };
+
+    const handleRequestDeletePost = (postId) => {
+        setDeleteTarget({ type: 'post', postId });
+    };
+
+    const handleRequestDeleteReply = (postId) => {
+        setDeleteTarget({ type: 'reply', postId });
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!deleteTarget) return;
+        setDeleteLoading(true);
         try {
-            await deleteThread(threadId);
-            navigate(categoryId ? `/forum/${categoryId}` : '/forum');
+            if (deleteTarget.type === 'thread') {
+                await deleteThread(threadId);
+                await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
+                setDeleteTarget(null);
+                navigate(categoryId ? `/forum/${categoryId}` : '/forum');
+                return;
+            }
+
+            if (deleteTarget.postId) {
+                await deletePost(threadId, deleteTarget.postId);
+                setPosts(prev => prev.filter(p => (p.id || p.postId) !== deleteTarget.postId));
+                await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
+            }
+            setDeleteTarget(null);
         } catch (err) {
             console.error(err);
+        } finally {
+            setDeleteLoading(false);
         }
     };
+
+    const topLevel = posts.filter(p => !p.replyToPostId);
+    const totalPages = Math.ceil(topLevel.length / pageSize);
+
+    useEffect(() => {
+        if (currentPage > totalPages - 1) {
+            setCurrentPage(Math.max(totalPages - 1, 0));
+        }
+    }, [currentPage, totalPages]);
 
     const isThreadOwner = thread && currentUserId && (thread.authorId || thread.userId) === currentUserId;
 
@@ -579,7 +616,32 @@ export default function ThreadPage() {
     if (error) return <main className="flex-1 overflow-y-auto p-8 text-center text-red-400">{error}</main>;
     if (!thread) return null;
 
-    const topLevel = posts.filter(p => !p.replyToPostId);
+    const paginatedTopLevel = topLevel.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+    const renderPagination = () => {
+        const maxVisiblePages = 5;
+        let startPage = Math.max(0, currentPage - 2);
+        let endPage = Math.min(totalPages - 1, startPage + maxVisiblePages - 1);
+        if (endPage - startPage < maxVisiblePages - 1) {
+            startPage = Math.max(0, endPage - maxVisiblePages + 1);
+        }
+
+        const pages = [];
+        for (let i = startPage; i <= endPage; i++) {
+            pages.push(
+                <Button
+                    key={i}
+                    variant={i === currentPage ? 'default' : 'outline'}
+                    onClick={() => setCurrentPage(i)}
+                    className="w-10 h-10 p-0 justify-center"
+                >
+                    {i + 1}
+                </Button>
+            );
+        }
+        return pages;
+    };
+
     const repliesMap = {};
     posts.forEach(p => {
         if (p.replyToPostId) {
@@ -590,8 +652,6 @@ export default function ThreadPage() {
 
     const handleUpdated = (updated) =>
         setPosts(prev => prev.map(p => (p.id || p.postId) === (updated.id || updated.postId) ? updated : p));
-    const handleDeleted = (deletedId) =>
-        setPosts(prev => prev.filter(p => (p.id || p.postId) !== deletedId));
 
     return (
         <>
@@ -601,7 +661,10 @@ export default function ThreadPage() {
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => navigate(categoryId ? `/forum/${categoryId}` : '/forum')}
+                        onClick={async () => {
+                            await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
+                            navigate(categoryId ? `/forum/${categoryId}` : '/forum');
+                        }}
                         className="mb-6 gap-2"
                     >
                         <ArrowLeft className="w-4 h-4" />
@@ -695,7 +758,7 @@ export default function ThreadPage() {
                         {topLevel.length === 0 ? (
                             <p className="text-center text-muted-foreground py-8">No replies yet. Be the first to reply!</p>
                         ) : (
-                            topLevel.map(post => {
+                            paginatedTopLevel.map(post => {
                                 const postId = post.id || post.postId;
                                 return (
                                     <PostCard
@@ -706,16 +769,16 @@ export default function ThreadPage() {
                                         currentUserId={currentUserId}
                                         user={user}
                                         onUpdated={handleUpdated}
-                                        onDeleted={handleDeleted}
                                         onFlag={user ? () => handleFlagPost(post) : undefined}
                                         isFlagged={flaggedPostIds.has(postId)}
                                         onReplyUpdated={handleUpdated}
-                                        onReplyDeleted={handleDeleted}
                                         onReplyFlag={handleFlagPost}
                                         flaggedPostIds={flaggedPostIds}
                                         isReplyFormOpen={replyingToPostId === postId}
                                         onToggleReply={() => handleToggleReply(postId)}
                                         onSubmitReply={(content) => handleSubmitReply(postId, post, content)}
+                                        onRequestDelete={handleRequestDeletePost}
+                                        onRequestDeleteReply={handleRequestDeleteReply}
                                     />
                                 );
                             })
@@ -754,6 +817,27 @@ export default function ThreadPage() {
                 </div>
             </main>
 
+            {/* Pagination */}
+            {totalPages > 1 && (
+                <div className="flex justify-center gap-2 mb-6">
+                    <Button
+                        variant="outline"
+                        onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                        disabled={currentPage === 0}
+                    >
+                        Previous
+                    </Button>
+                    {renderPagination()}
+                    <Button
+                        variant="outline"
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+                        disabled={currentPage === totalPages - 1}
+                    >
+                        Next
+                    </Button>
+                </div>
+            )}
+
             <FlagModal
                 postInfo={flaggingPost}
                 type="post"
@@ -768,6 +852,41 @@ export default function ThreadPage() {
                 onClose={() => setFlaggingThread(false)}
                 onSubmit={handleSubmitThreadFlag}
             />
+
+            {deleteTarget && (
+                <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 animate-fade-in">
+                    <div className="bg-card border-2 border-black rounded shadow-shadow p-6 max-w-sm w-full text-center">
+                        <div className="w-12 h-12 rounded-full bg-destructive/20 border-2 border-destructive flex items-center justify-center mx-auto mb-4">
+                            <Trash2 className="w-6 h-6 text-destructive" />
+                        </div>
+                        <Text as="h4" className="mb-2">
+                            {deleteTarget.type === 'thread' ? 'Delete Thread?' : 'Delete Post?'}
+                        </Text>
+                        <Text as="p" className="text-muted-foreground mb-6 text-sm">
+                            {deleteTarget.type === 'thread'
+                                ? 'This action cannot be undone. The thread and its posts will be permanently removed.'
+                                : 'This action cannot be undone. The post will be permanently removed.'}
+                        </Text>
+                        <div className="flex gap-4">
+                            <Button
+                                variant="secondary"
+                                className="flex-1 justify-center"
+                                onClick={() => setDeleteTarget(null)}
+                                disabled={deleteLoading}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                className="flex-1 justify-center bg-destructive hover:bg-destructive text-destructive-foreground border-destructive"
+                                onClick={handleConfirmDelete}
+                                disabled={deleteLoading}
+                            >
+                                {deleteLoading ? 'Deleting...' : 'Yes, Delete'}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 }

@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApprovedCategories, useThreads } from '../queries/forumQueries';
 import { Avatar } from '@/components/retroui/Avatar';
+import { Button } from '@/components/retroui/Button';
 import { Card } from '@/components/retroui/Card';
 import { Text } from '@/components/retroui/Text';
 
@@ -26,7 +28,11 @@ function CategoryInitial({ name }) {
     );
 }
 
-function LastThreadInfo({ thread }) {
+function LastThreadInfo({ thread, loading }) {
+    if (loading) {
+        return <p className="text-muted-foreground text-sm italic">Loading last post...</p>;
+    }
+
     if (!thread) {
         return <p className="text-muted-foreground text-sm italic">No posts yet</p>;
     }
@@ -52,8 +58,10 @@ function LastThreadInfo({ thread }) {
 
 export default function ForumPage() {
     const navigate = useNavigate();
+    const [currentPage, setCurrentPage] = useState(0);
+    const pageSize = 8;
     const { data: categories = [], error: categoriesError, isLoading: categoriesLoading } = useApprovedCategories();
-    const { data: threadsData, error: threadsError, isLoading: threadsLoading } = useThreads();
+    const { data: threadsData, isLoading: threadsLoading } = useThreads();
 
     const allThreads = Array.isArray(threadsData)
         ? threadsData
@@ -70,8 +78,41 @@ export default function ForumPage() {
         }
     });
 
-    const loading = categoriesLoading || threadsLoading;
-    const error = categoriesError?.message || threadsError?.message || '';
+    const loading = categoriesLoading;
+    const error = categoriesError?.message || '';
+    const totalPages = Math.ceil(categories.length / pageSize);
+
+    useEffect(() => {
+        if (currentPage > totalPages - 1) {
+            setCurrentPage(Math.max(totalPages - 1, 0));
+        }
+    }, [currentPage, totalPages]);
+
+    const paginatedCategories = categories.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
+    const renderPagination = () => {
+        const maxVisiblePages = 5;
+        let startPage = Math.max(0, currentPage - 2);
+        let endPage = Math.min(totalPages - 1, startPage + maxVisiblePages - 1);
+        if (endPage - startPage < maxVisiblePages - 1) {
+            startPage = Math.max(0, endPage - maxVisiblePages + 1);
+        }
+
+        const pages = [];
+        for (let i = startPage; i <= endPage; i++) {
+            pages.push(
+                <Button
+                    key={i}
+                    variant={i === currentPage ? 'default' : 'outline'}
+                    onClick={() => setCurrentPage(i)}
+                    className="w-10 h-10 p-0 justify-center"
+                >
+                    {i + 1}
+                </Button>
+            );
+        }
+        return pages;
+    };
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
@@ -91,7 +132,7 @@ export default function ForumPage() {
                             <p className="px-3 py-6 text-sm text-red-400">{error}</p>
                         ) : categories.length === 0 ? (
                             <p className="px-3 py-6 text-sm text-muted-foreground">No approved categories available yet.</p>
-                        ) : categories.map((cat) => (
+                        ) : paginatedCategories.map((cat) => (
                             <button
                                 key={cat.id}
                                 onClick={() => navigate(`/forum/${cat.id}`)}
@@ -101,11 +142,32 @@ export default function ForumPage() {
                                     <CategoryInitial name={cat.name} />
                                     <span className="text-foreground font-bold">{cat.name}</span>
                                 </div>
-                                <LastThreadInfo thread={latestByCategory[cat.id]} />
+                                <LastThreadInfo thread={latestByCategory[cat.id]} loading={threadsLoading} />
                             </button>
                         ))}
                     </div>
                 </Card>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="flex justify-center gap-2 mt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                            disabled={currentPage === 0}
+                        >
+                            Previous
+                        </Button>
+                        {renderPagination()}
+                        <Button
+                            variant="outline"
+                            onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
+                            disabled={currentPage === totalPages - 1}
+                        >
+                            Next
+                        </Button>
+                    </div>
+                )}
             </div>
         </main>
     );
