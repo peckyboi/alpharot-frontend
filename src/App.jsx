@@ -25,6 +25,7 @@ import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
 import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
 import TestPage from "./pages/test";
+import DictionaryManagementPage from "@/pages/DictionaryManagement.jsx";
 
 function App() {
     return (
@@ -50,6 +51,7 @@ function App() {
                 <Route path="quiz-management/:quizId" element={<ProtectedRoute><AdminRoute><QuizDetailPage /></AdminRoute></ProtectedRoute>} />
                 <Route path="video-review" element={<ProtectedRoute><ModeratorRoute><VideoReviewPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="tag-management" element={<ProtectedRoute><ModeratorRoute><TagManagementPage /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="dictionary-management" element={<ProtectedRoute><ModeratorRoute><DictionaryManagementPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="circuit-breaker" element={<AdminRoute><CircuitBreakerPage /></AdminRoute>} />
                 <Route path="moderation" element={<ProtectedRoute><ModeratorRoute><ModerationQueue /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/review/:threadId" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
