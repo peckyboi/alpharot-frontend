@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate, Navigate, useOutletContext } from "react-router-dom";
+import { Navigate, useOutletContext } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../config/firebase";
+import { toast } from "sonner";
 import SignUpCard from "../components/auth/SignUpCard";
 import LoginCard from "../components/auth/LoginCard";
 import EmailVerificationCard from "../components/auth/EmailVerificationCard";
@@ -20,16 +21,19 @@ export default function AuthPage() {
         hasUnverifiedEmailUser() ? "verify-email" : "login"
     );
     const [loginSuccessMessage, setLoginSuccessMessage] = useState("");
-    const navigate = useNavigate();
-    const { user } = useOutletContext();
+    const { user, userRole, roleLoading } = useOutletContext();
 
     if (user) {
+        if (roleLoading) return null;
+        if (userRole === 'admin') return <Navigate to="/admin" replace />;
+        if (userRole === 'moderator') return <Navigate to="/user-management" replace />;
         return <Navigate to="/home" replace />;
     }
 
     const handleAuth = (firebaseUser, backendUser) => {
         console.log("Authentication successful:", firebaseUser.email, backendUser);
-        navigate("/home");
+        toast.success("Logged in successfully!");
+        // No explicit navigate — the if (user) check above redirects once Layout sets the role
     };
 
     const handleVerificationPending = () => {

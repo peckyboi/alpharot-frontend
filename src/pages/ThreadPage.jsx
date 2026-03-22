@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { ArrowLeft, Heart, Trash2, Pencil, X, Check, MessageCircle, Reply, Flag } from 'lucide-react';
 import {
     getThread,
@@ -499,9 +500,11 @@ export default function ThreadPage() {
             const newPost = await addPost(threadId, { content: replyContent.trim() });
             setPosts(prev => [...prev, newPost]);
             setReplyContent('');
+            toast.success('Comment posted!');
             await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
         } catch (err) {
             console.error(err);
+            toast.error('Failed to post comment.', { description: err.message });
         } finally {
             setSubmitting(false);
         }
@@ -517,6 +520,7 @@ export default function ThreadPage() {
         });
         setPosts(prev => [...prev, newPost]);
         setReplyingToPostId(null);
+        toast.success('Comment posted!');
         await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
     };
 
@@ -584,6 +588,7 @@ export default function ThreadPage() {
                 await deleteThread(threadId);
                 await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
                 setDeleteTarget(null);
+                toast.success('Thread deleted successfully.');
                 navigate(categoryId ? `/forum/${categoryId}` : '/forum');
                 return;
             }
@@ -592,10 +597,12 @@ export default function ThreadPage() {
                 await deletePost(threadId, deleteTarget.postId);
                 setPosts(prev => prev.filter(p => (p.id || p.postId) !== deleteTarget.postId));
                 await queryClient.invalidateQueries({ queryKey: ['forum', 'threads'] });
+                toast.success('Comment deleted successfully.');
             }
             setDeleteTarget(null);
         } catch (err) {
             console.error(err);
+            toast.error('Failed to delete.', { description: err.message });
         } finally {
             setDeleteLoading(false);
         }

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, MessageSquarePlus, Heart, MessageCircle } from 'lucide-react';
 import { createThread } from '../services/forumService';
 import { useCategoryById, useThreads } from '../queries/forumQueries';
+import { toast } from 'sonner';
 import { Avatar } from '@/components/retroui/Avatar';
 import { Button } from '@/components/retroui/Button';
 import { Card } from '@/components/retroui/Card';
@@ -67,9 +68,11 @@ function CreateThreadModal({ categoryId, open, onClose, onCreated }) {
             await onCreated(thread);
             setTitle('');
             setContent('');
+            toast.success('Thread posted successfully!');
             onClose();
         } catch (err) {
             setError(err.message);
+            toast.error('Failed to create thread.', { description: err.message });
         } finally {
             setLoading(false);
         }
