@@ -4,7 +4,6 @@ import {
     LogIn,
     LogOut,
     Settings,
-    Shield,
     House,
     MessageSquare,
     Upload,
@@ -34,14 +33,13 @@ const contributorNavItems = [
 ];
 
 const adminOnlyNavItems = [
-    { label: "Moderator Administration", icon: Shield, path: "/admin" },
     { label: "Video Upload Circuit Breaker", icon: Power, path: "/circuit-breaker" },
     { label: "Quiz Management", icon: ClipboardList, path: "/quiz-management" },
 ];
 
 const moderatorNavItems = [
     { label: "User Management", icon: Users, path: "/user-management" },
-    { label: "Contributor Applications", icon: FileCheck, path: "/contributor-applications" },
+    { label: "Applications", icon: FileCheck, path: "/admin" },
     { label: "Video Review", icon: Video, path: "/video-review" },
     { label: "Tag Management", icon: Tags, path: "/tag-management" },
     { label: "Dictionary Management", icon: Tags, path: "/dictionary-management" },
@@ -51,12 +49,12 @@ const moderatorNavItems = [
 const settingsNavItem = { label: "Settings", icon: Settings, path: "/settings" };
 
 export default function Sidebar({
-    collapsed,
-    isLoggedIn,
-    userRole,
-    onLoginClick,
-    onLogoutClick,
-}) {
+                                    collapsed,
+                                    isLoggedIn,
+                                    userRole,
+                                    onLoginClick,
+                                    onLogoutClick,
+                                }) {
     const role = userRole?.toLowerCase();
     const isAdmin = role === "admin";
     const isModerator = role === "moderator" || role === "admin";
@@ -96,7 +94,7 @@ export default function Sidebar({
                     collapsed ? "w-16" : "w-72"
                 } flex flex-col bg-background border-r-2 border-black shrink-0 transition-all duration-300 ease-in-out overflow-hidden`}
             >
-  
+
 
                 {/* Nav Items */}
                 <nav className="flex flex-col gap-0.5 p-2 flex-1">

@@ -111,7 +111,11 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
         setLoading(true);
         try {
             const response = await getUserContents(userId);
-            setVideos(response.data);
+            // Only show APPROVED, PENDING, DENIED — exclude AI and any other statuses
+            const filtered = (response.data || []).filter(v =>
+                v.status === "APPROVED" || v.status === "PENDING" || v.status === "DENIED"
+            );
+            setVideos(filtered);
         } catch (err) {
             console.error("Error fetching videos", err.response?.data || err.message);
         } finally {
@@ -314,6 +318,15 @@ export default function ContributedGrid({ userId, onVideosCountChange }) {
                                 </div>
                             </div>
                         </div>
+
+                        {/* rejection reason — always visible, above hover overlay */}
+                        {video.status === "DENIED" && video.rejectionReason && (
+                            <div className="absolute bottom-0 left-0 right-0 z-30 bg-red-900/90 border-t-2 border-red-600 px-3 py-2 pointer-events-none">
+                                <Text as="p" className="text-xs text-red-200 font-semibold leading-tight line-clamp-2">
+                                    Reason: {video.rejectionReason}
+                                </Text>
+                            </div>
+                        )}
                     </div>
                 ))}
             </div>
