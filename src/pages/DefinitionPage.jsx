@@ -25,6 +25,12 @@ export default function DefinitionPage() {
         localStorage.setItem('definitionLikes', JSON.stringify(likedById));
     }, [likedById]);
 
+    useEffect(() => {
+        if (search.trim() && selectedLetter !== '#') {
+            setSelectedLetter('#');
+        }
+    }, [search, selectedLetter]);
+
     const { data: tags = [], isLoading, error } = useDefinitionCards();
 
     const filtered = useMemo(() => {
@@ -43,6 +49,11 @@ export default function DefinitionPage() {
 
     const openTag = (item) => {
         navigate(`/definition/${item.id}`);
+    };
+
+    const handleSelectLetter = (letter) => {
+        setSearch('');
+        setSelectedLetter(letter);
     };
 
     const toggleLike = (id) => {
@@ -76,7 +87,7 @@ export default function DefinitionPage() {
             <div className="w-full px-6 py-6 flex gap-6 items-start">
                 <DefinitionAlphabetSidebar
                     selectedLetter={selectedLetter}
-                    onSelectLetter={setSelectedLetter}
+                    onSelectLetter={handleSelectLetter}
                 />
 
                 <section className="flex-1 max-w-5xl space-y-5">
