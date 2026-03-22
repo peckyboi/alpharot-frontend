@@ -11,7 +11,7 @@ export default function DictionaryManagementPage() {
             <div className="max-w-6xl mx-auto">
                 <Text as="h2" className="mb-1">Dictionary Management</Text>
                 <Text as="p" className="text-muted-foreground mb-6">
-                    Review and moderate user-submitted definitions and examples
+                    Review and moderate user-submitted definitions and examples for approved tags
                 </Text>
 
                 {/* Tabs */}

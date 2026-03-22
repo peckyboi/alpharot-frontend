@@ -154,18 +154,20 @@ function TagSection({ tag, counts, currentDefinition, status, onReviewItem }) {
         <>
             <div
                 onClick={() => !isEmpty && setIsExpanded((v) => !v)}
-                className={`grid grid-cols-[2fr_1fr_auto] items-center px-6 py-4 transition border-b-2 border-black last:border-b-0 ${
+                className={`grid grid-cols-[2fr_1fr_40px] items-center px-6 py-4 transition border-b-2 border-black last:border-b-0 ${
                     isEmpty ? "opacity-50 cursor-default" : "hover:bg-muted cursor-pointer"
                 }`}
             >
                 <span className="text-foreground font-head font-semibold text-sm truncate pr-4">{tag.tagName}</span>
-                {countForStatus == null
-                    ? <span className="text-muted-foreground text-sm font-sans">—</span>
-                    : countForStatus === 0
-                        ? <span className="text-muted-foreground text-sm font-sans">None</span>
-                        : <span className="text-sm font-sans text-foreground font-medium">{countForStatus}</span>
-                }
-                <div className="flex justify-end text-muted-foreground pl-4">
+                <div className="flex justify-center">
+                    {countForStatus == null
+                        ? <span className="text-muted-foreground text-sm font-sans">—</span>
+                        : countForStatus === 0
+                            ? <span className="text-muted-foreground text-sm font-sans">None</span>
+                            : <span className="text-sm font-sans text-foreground font-medium">{countForStatus}</span>
+                    }
+                </div>
+                <div className="flex justify-end text-muted-foreground">
                     {!isEmpty && (
                         loading && !data ? <Loader size="sm" /> : isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
                     )}
@@ -279,10 +281,10 @@ export default function DefinitionsTab() {
             </div>
 
             <div className="border-2 border-black rounded overflow-hidden shadow-md">
-                <div className="grid grid-cols-[2fr_1fr_auto] px-6 py-3 bg-muted border-b-2 border-black">
+                <div className="grid grid-cols-[2fr_1fr_40px] px-6 py-3 bg-muted border-b-2 border-black">
                     <span className="text-muted-foreground text-sm font-medium">Tag</span>
-                    <span className="text-muted-foreground text-sm font-medium">Definitions</span>
-                    <span className="text-muted-foreground text-sm font-medium pl-4">Expand</span>
+                    <span className="text-muted-foreground text-sm font-medium text-center">Definitions</span>
+                    <span className="text-muted-foreground text-sm font-medium text-right">Expand</span>
                 </div>
                 <div className="flex flex-col bg-background">
                     {tagsLoading ? (

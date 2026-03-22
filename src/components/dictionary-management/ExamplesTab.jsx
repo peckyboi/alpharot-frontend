@@ -120,8 +120,6 @@ function TagSection({ tag, counts, status, onReviewItem }) {
     const [page, setPage] = useState(0);
     const [loading, setLoading] = useState(false);
 
-    // Derive the relevant count for the active status filter so we can
-    // skip the API call and disable the row when there's nothing to show
     const countForStatus = counts == null ? null : (
         status === "pending"  ? counts.pending  :
             status === "approved" ? counts.approved :
@@ -154,18 +152,20 @@ function TagSection({ tag, counts, status, onReviewItem }) {
         <>
             <div
                 onClick={() => !isEmpty && setIsExpanded((v) => !v)}
-                className={`grid grid-cols-[2fr_1fr_auto] items-center px-6 py-4 transition border-b-2 border-black last:border-b-0 ${
+                className={`grid grid-cols-[2fr_1fr_40px] items-center px-6 py-4 transition border-b-2 border-black last:border-b-0 ${
                     isEmpty ? "opacity-50 cursor-default" : "hover:bg-muted cursor-pointer"
                 }`}
             >
                 <span className="text-foreground font-head font-semibold text-sm truncate pr-4">{tag.tagName}</span>
-                {countForStatus == null
-                    ? <span className="text-muted-foreground text-sm font-sans">—</span>
-                    : countForStatus === 0
-                        ? <span className="text-muted-foreground text-sm font-sans">None</span>
-                        : <span className="text-sm font-sans text-foreground font-medium">{countForStatus}</span>
-                }
-                <div className="flex justify-end text-muted-foreground pl-4">
+                <div className="flex justify-center">
+                    {countForStatus == null
+                        ? <span className="text-muted-foreground text-sm font-sans">—</span>
+                        : countForStatus === 0
+                            ? <span className="text-muted-foreground text-sm font-sans">None</span>
+                            : <span className="text-sm font-sans text-foreground font-medium">{countForStatus}</span>
+                    }
+                </div>
+                <div className="flex justify-end text-muted-foreground">
                     {!isEmpty && (
                         loading && !data ? <Loader size="sm" /> : isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />
                     )}
@@ -216,7 +216,7 @@ function TagSection({ tag, counts, status, onReviewItem }) {
 export default function ExamplesTab() {
     const [tags, setTags] = useState([]);
     const [tagsLoading, setTagsLoading] = useState(true);
-    const [countsMap, setCountsMap] = useState({});  // tagId → { total, approved, rejected, pending }
+    const [countsMap, setCountsMap] = useState({});
     const [status, setStatus] = useState("all");
     const [reviewItem, setReviewItem] = useState(null);
     const [reviewTagName, setReviewTagName] = useState("");
@@ -237,11 +237,10 @@ export default function ExamplesTab() {
                 if (summaryResult.status === "fulfilled") {
                     const map = {};
                     (summaryResult.value || []).forEach(({ tagId, exampleCount }) => {
-                        map[tagId] = exampleCount; // { total, approved, rejected, pending }
+                        map[tagId] = exampleCount;
                     });
                     setCountsMap(map);
                 }
-                // summary failure is non-fatal — count cells just show "—"
             } finally {
                 setTagsLoading(false);
             }
@@ -269,10 +268,10 @@ export default function ExamplesTab() {
             </div>
 
             <div className="border-2 border-black rounded overflow-hidden shadow-md">
-                <div className="grid grid-cols-[2fr_1fr_auto] px-6 py-3 bg-muted border-b-2 border-black">
+                <div className="grid grid-cols-[2fr_1fr_40px] px-6 py-3 bg-muted border-b-2 border-black">
                     <span className="text-muted-foreground text-sm font-medium">Tag</span>
-                    <span className="text-muted-foreground text-sm font-medium">Examples</span>
-                    <span className="text-muted-foreground text-sm font-medium pl-4">Expand</span>
+                    <span className="text-muted-foreground text-sm font-medium text-center">Examples</span>
+                    <span className="text-muted-foreground text-sm font-medium text-right">Expand</span>
                 </div>
                 <div className="flex flex-col bg-background">
                     {tagsLoading ? (
