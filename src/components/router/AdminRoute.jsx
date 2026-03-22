@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, useOutletContext } from 'react-router-dom';
-import { showToast } from '@/components/Toast';
+import { toast } from 'sonner';
 import { Loader } from '@/components/retroui/Loader';
 
 export default function AdminRoute({ children }) {
@@ -9,7 +9,7 @@ export default function AdminRoute({ children }) {
 
     useEffect(() => {
         if (!roleLoading && userRole && !isAdmin) {
-            showToast("You do not have permission to access this page.", "error", 3000, "access-denied");
+            toast.error("You don't have permission to access this page.");
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

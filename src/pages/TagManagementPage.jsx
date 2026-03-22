@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { getAuth } from "firebase/auth";
-import { RefreshCw, Search, Tag, X, Plus } from "lucide-react";
+import { RefreshCw, Search, Tag, X, Plus, Check } from "lucide-react";
+import { toast } from "sonner";
+import { approveTag } from "../services/tagService";
 
 // Retro UI Components
 import { Button } from "@/components/retroui/Button";
@@ -30,6 +32,7 @@ export default function TagManagementPage() {
     const [newTagDesc, setNewTagDesc] = useState("");
     const [creating, setCreating] = useState(false);
     const [createError, setCreateError] = useState(null);
+    const [approvingTagId, setApprovingTagId] = useState(null);
 
     const fetchTags = useCallback(async () => {
         setLoading(true);
@@ -96,7 +99,9 @@ export default function TagManagementPage() {
 
             if (!response.ok) {
                 const text = await response.text();
-                setCreateError(text || "Failed to create tag");
+                const errorMsg = text || "Failed to create tag";
+                setCreateError(errorMsg);
+                toast.error("Failed to create tag.", { description: errorMsg });
                 return;
             }
 
@@ -105,11 +110,28 @@ export default function TagManagementPage() {
             setCreateError(null);
             setShowCreateModal(false);
             setRefreshKey((prev) => prev + 1);
+            toast.success("Tag created successfully!");
         } catch (err) {
             console.error("Error creating tag:", err);
-            setCreateError(err.message || "Failed to create tag");
+            const errorMsg = err.message || "Failed to create tag";
+            setCreateError(errorMsg);
+            toast.error("Failed to create tag.", { description: errorMsg });
         } finally {
             setCreating(false);
+        }
+    };
+
+    const handleApproveTag = async (tagId, tagName) => {
+        setApprovingTagId(tagId);
+        try {
+            await approveTag(tagId);
+            setRefreshKey((prev) => prev + 1);
+            toast.success(`Tag "${tagName}" approved successfully!`);
+        } catch (err) {
+            console.error("Error approving tag:", err);
+            toast.error("Failed to approve tag.", { description: err?.response?.data || err.message || "Badge generation failed." });
+        } finally {
+            setApprovingTagId(null);
         }
     };
 
@@ -271,6 +293,9 @@ export default function TagManagementPage() {
                                                 <th className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
                                                     Created
                                                 </th>
+                                                <th className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
+                                                    Actions
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -287,6 +312,20 @@ export default function TagManagementPage() {
                                                     </td>
                                                     <td className="px-4 py-3 text-sm text-muted-foreground">
                                                         {formatDate(tag.createdAt)}
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        {!tag.isApproved && (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={approvingTagId === tag.tagId}
+                                                                onClick={() => handleApproveTag(tag.tagId, tag.tagName)}
+                                                                className="gap-1.5 text-xs"
+                                                            >
+                                                                <Check className="w-3.5 h-3.5" />
+                                                                {approvingTagId === tag.tagId ? "Approving..." : "Approve"}
+                                                            </Button>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))}

@@ -77,3 +77,13 @@ export const getTagById = async (tagId) => {
         return error;
     }
 };
+
+export const approveTag = async (tagId) => {
+    const token = await getAuthToken();
+    const data = await axios.patch(`${API_URL}/tags/${tagId}`, { isApproved: true }, {
+        headers: {
+            ...(token && { Authorization: `Bearer ${token}` }),
+        },
+    });
+    return data;
+};

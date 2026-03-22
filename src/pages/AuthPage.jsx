@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Navigate, useOutletContext } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../config/firebase";
+import { toast } from "sonner";
 import SignUpCard from "../components/auth/SignUpCard";
 import LoginCard from "../components/auth/LoginCard";
 import EmailVerificationCard from "../components/auth/EmailVerificationCard";
@@ -29,6 +30,7 @@ export default function AuthPage() {
 
     const handleAuth = (firebaseUser, backendUser) => {
         console.log("Authentication successful:", firebaseUser.email, backendUser);
+        toast.success("Logged in successfully!");
         navigate("/home");
     };
 

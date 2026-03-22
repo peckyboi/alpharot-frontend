@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
-import { showToast } from "@/components/Toast";
+import { toast } from "sonner";
 
 const ROLE_REDIRECTS = {
     admin: "/admin",
@@ -13,7 +13,7 @@ export default function UserRoute({ children }) {
 
     useEffect(() => {
         if (!roleLoading && redirect) {
-            showToast("This page is not accessible for your account type.", "error", 3000, "user-only");
+            toast.error("This page is not accessible for your account type.");
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { Navigate, useOutletContext } from "react-router-dom";
-import { showToast } from "@/components/Toast";
+import { toast } from "sonner";
 
 export default function ProtectedRoute({ children }) {
     const { user, roleLoading } = useOutletContext();
 
     useEffect(() => {
         if (!roleLoading && !user) {
-            showToast("Please login to access this page.", "error", 3000, "login-required");
+            toast.error("Please log in to access this page.");
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

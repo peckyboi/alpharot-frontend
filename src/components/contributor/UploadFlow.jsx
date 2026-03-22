@@ -66,7 +66,7 @@ export default function UploadFlow() {
             setSelectedFile(file);
             setStep(2);
         } else {
-            alert("Please upload a valid video file (MP4, WEBM, MOV).");
+            toast.error("Invalid file type.", { description: "Please upload a valid video file (MP4, WEBM, MOV)." });
         }
     };
 
@@ -80,7 +80,7 @@ export default function UploadFlow() {
 
     const onSubmit = async (formData) => {
         if (isSuspended) {
-            alert('Video upload is currently disabled. Please try again later.');
+            toast.error("Video upload is currently disabled.", { description: "Please try again later." });
             return;
         }
 
