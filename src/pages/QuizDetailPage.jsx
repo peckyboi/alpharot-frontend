@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getQuizById, deleteQuiz } from '../services/quizService';
+import { toast } from 'sonner';
 import { Text } from '@/components/retroui/Text';
 import { Button } from '@/components/retroui/Button';
 import { Card } from '@/components/retroui/Card';
@@ -72,10 +73,11 @@ export default function QuizDetailPage() {
         try {
             setDeleting(true);
             await deleteQuiz(quizId);
+            toast.success('Quiz deleted successfully.');
             navigate('/quiz-management');
         } catch (error) {
             console.error('Error deleting quiz:', error);
-            alert('Failed to delete quiz');
+            toast.error('Failed to delete quiz.', { description: error?.message });
         } finally {
             setDeleting(false);
         }
