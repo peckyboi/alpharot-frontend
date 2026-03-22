@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { sendEmailVerification, reload, signOut } from "firebase/auth";
 import { auth } from "../../config/firebase";
+import { Card } from "@/components/retroui/Card";
+import { Text } from "@/components/retroui/Text";
+import { Button } from "@/components/retroui/Button";
+import { Alert } from "@/components/retroui/Alert";
+import { Badge } from "@/components/retroui/Badge";
 
 export default function EmailVerificationCard({ onVerified, onBack }) {
     const [resendSuccess, setResendSuccess] = useState(false);
@@ -55,52 +60,64 @@ export default function EmailVerificationCard({ onVerified, onBack }) {
     };
 
     return (
-        <div className="bg-dark-card border border-dark-border rounded-lg w-md p-10 flex flex-col gap-6">
-            <div className="text-center">
-                <div className="text-5xl mb-4">📧</div>
-                <h2 className="text-2xl font-bold text-white mb-2">Verify Your Email</h2>
-                <p className="text-text-secondary text-sm">
+        <Card className="w-md p-10 flex flex-col gap-6">
+            <div className="text-center flex flex-col items-center gap-2">
+                <div className="text-5xl mb-2">📧</div>
+                <Text as="h3" className="text-center">Verify Your Email</Text>
+                <Text as="p" className="text-sm text-muted-foreground">
                     We sent a verification link to
-                </p>
-                <p className="text-cyan-accent font-medium text-sm mt-1 break-all">{email}</p>
+                </Text>
+                <Badge variant="surface" size="sm" className="mt-1 break-all">
+                    {email}
+                </Badge>
             </div>
 
-            <div className="bg-dark-bg border border-dark-border rounded-lg p-4 text-sm text-text-secondary flex flex-col gap-1.5">
-                <p>Click the link in the email to activate your account.</p>
-                <p className="text-text-muted text-xs">Don't see it? Check your spam or junk folder.</p>
+            <div className="border-2 rounded p-4 bg-muted">
+                <Text as="p" className="text-sm">
+                    Click the link in the email to activate your account.
+                </Text>
+                <Text as="p" className="text-xs text-muted-foreground mt-1.5">
+                    Don't see it? Check your spam or junk folder.
+                </Text>
             </div>
 
             {error && (
-                <p className="text-xs text-red-400">{error}</p>
+                <Alert status="error">
+                    <Text as="p" className="text-sm">{error}</Text>
+                </Alert>
             )}
             {resendSuccess && (
-                <p className="text-xs text-green-400">Verification email sent! Check your inbox.</p>
+                <Alert status="success">
+                    <Text as="p" className="text-sm">Verification email sent! Check your inbox.</Text>
+                </Alert>
             )}
 
-            <button
+            <Button
+                variant="default"
+                size="lg"
                 onClick={handleCheckVerified}
                 disabled={checkLoading}
-                className="py-2.5 rounded-lg text-sm font-bold bg-cyan-accent text-light-bg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full justify-center"
             >
                 {checkLoading ? "Checking..." : "I Have Verified My Email"}
-            </button>
+            </Button>
 
             <div className="flex flex-col gap-2 text-center">
                 <button
                     onClick={handleResend}
                     disabled={resendLoading}
-                    className="text-sm text-cyan-accent hover:underline disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="text-sm text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer font-semibold"
                 >
                     {resendLoading ? "Sending..." : "Resend verification email"}
                 </button>
 
                 <button
                     onClick={handleBack}
-                    className="text-sm text-text-muted hover:text-white transition-colors cursor-pointer"
+                    className="text-sm text-muted-foreground hover:underline cursor-pointer"
                 >
                     Back to Login
                 </button>
             </div>
-        </div>
+        </Card>
     );
 }
