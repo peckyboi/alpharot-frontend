@@ -1,9 +1,9 @@
-import { ArrowLeft, Search, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, ThumbsUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Button } from '@/components/retroui/Button';
 import { Card } from '@/components/retroui/Card';
-import { Input } from '@/components/retroui/Input';
 import { Text } from '@/components/retroui/Text';
 import { useTagDictionaryEntry } from '../queries/dictionaryQueries';
 
@@ -12,7 +12,7 @@ const EXAMPLES_PER_PAGE = 3;
 
 export default function DefinitionDetailPage() {
     const navigate = useNavigate();
-    const { userRole } = useOutletContext();
+    const { user, userRole } = useOutletContext();
     const { id } = useParams();
     const [likedById, setLikedById] = useState(() => {
         try {
@@ -29,6 +29,7 @@ export default function DefinitionDetailPage() {
     const tag = data?.tag;
     const examples = Array.isArray(data?.examples) ? data.examples : [];
     const hasDefinition = !!(tag?.definition || '').trim();
+    const isLiked = !!user && !!likedById[id];
     const likes = (tag?.likeCount ?? 0) + (likedById[id] ? 1 : 0);
     const canSuggest = ['contributor', 'moderator', 'admin'].includes((userRole || '').toLowerCase());
     const totalExamplePages = Math.max(1, Math.ceil(examples.length / EXAMPLES_PER_PAGE));
@@ -47,6 +48,10 @@ export default function DefinitionDetailPage() {
     }, [id, examples.length]);
 
     const toggleLike = () => {
+        if (!user) {
+            toast.error('Please log in to like definitions.');
+            return;
+        }
         setLikedById((prev) => ({ ...prev, [id]: !prev[id] }));
     };
     const toggleExample = (exampleId) => {
@@ -69,16 +74,12 @@ export default function DefinitionDetailPage() {
 
     return (
         <main className="flex-1 bg-background">
-            <div className="sticky top-0 z-20 border-b-2 border-black bg-background">
+            <div className="sticky top-0 z-20 border-b-2 border-black bg-muted">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-                    <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate('/definition')}>
+                    <Button size="sm" className="gap-2" onClick={() => navigate('/definition')}>
                         <ArrowLeft className="w-4 h-4" />
                         Back
                     </Button>
-                    <div className="relative flex-1 max-w-xl ml-auto">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input placeholder="Type any word..." className="pl-9 border-black" />
-                    </div>
                 </div>
             </div>
 
@@ -96,8 +97,9 @@ export default function DefinitionDetailPage() {
 
                                 <div className="flex flex-wrap items-center justify-end gap-2">
                                     <button
-                                        className={`px-4 py-2 flex items-center gap-2 rounded-full border border-border transition ${likedById[id] ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted'}`}
+                                        className={`px-4 py-2 flex items-center gap-2 rounded-full border border-border transition ${isLiked ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted'} ${!user ? 'opacity-60 cursor-not-allowed' : ''}`}
                                         onClick={toggleLike}
+                                        disabled={!user}
                                     >
                                         <ThumbsUp className="w-4 h-4" />
                                         <span className="text-sm font-semibold">{likes}</span>

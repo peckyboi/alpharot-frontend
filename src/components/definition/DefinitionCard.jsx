@@ -3,7 +3,7 @@ import { Card } from '@/components/retroui/Card';
 import { Button } from '@/components/retroui/Button';
 import { Text } from '@/components/retroui/Text';
 
-export default function DefinitionCard({ item, onReadMore, onToggleLike, liked, likes }) {
+export default function DefinitionCard({ item, onReadMore, onToggleLike, liked, likes, canLike }) {
     return (
         <Card className="w-full rounded-xl border-2 border-black shadow-none overflow-hidden">
             <Card.Content className="p-6 md:p-8">
@@ -24,8 +24,9 @@ export default function DefinitionCard({ item, onReadMore, onToggleLike, liked, 
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center rounded-full border border-border overflow-hidden">
                         <button
-                            className={`px-4 py-2 flex items-center gap-2 transition ${liked ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                            className={`px-4 py-2 flex items-center gap-2 transition ${liked ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'} ${!canLike ? 'opacity-60 cursor-not-allowed' : ''}`}
                             onClick={() => onToggleLike(item.id)}
+                            disabled={!canLike}
                         >
                             <ThumbsUp className="w-4 h-4" />
                             <span className="text-sm font-semibold">{likes}</span>

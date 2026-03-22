@@ -1,15 +1,15 @@
 import { Search, BookA } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Input } from '@/components/retroui/Input';
 import { Text } from '@/components/retroui/Text';
 import { useDefinitionCards } from '../queries/dictionaryQueries';
 import DefinitionCard from "../components/definition/DefinitionCard";
 
-
-
 export default function DefinitionPage() {
     const navigate = useNavigate();
+    const { user } = useOutletContext();
     const [search, setSearch] = useState('');
     const [likedById, setLikedById] = useState(() => {
         try {
@@ -28,7 +28,7 @@ export default function DefinitionPage() {
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
         if (!q) return tags;
-        return tags.filter((t) => t.word.toLowerCase().includes(q));
+        return tags.filter((t) => (t.word || '').toLowerCase().includes(q));
     }, [search, tags]);
 
     const openTag = (item) => {
@@ -36,6 +36,10 @@ export default function DefinitionPage() {
     };
 
     const toggleLike = (id) => {
+        if (!user) {
+            toast.error('Please log in to like definitions.');
+            return;
+        }
         setLikedById((prev) => ({ ...prev, [id]: !prev[id] }));
     };
 
@@ -62,16 +66,21 @@ export default function DefinitionPage() {
                 {!isLoading && !error && filtered.length === 0 && (
                     <Text as="p" className="text-muted-foreground">No tags found.</Text>
                 )}
-                {filtered.map((item) => (
+                {filtered.map((item) => {
+                    const isLiked = !!user && !!likedById[item.id];
+                    const displayedLikes = item.upvotes + (likedById[item.id] ? 1 : 0);
+                    return (
                     <DefinitionCard
                         key={item.id}
                         item={item}
                         onReadMore={openTag}
                         onToggleLike={toggleLike}
-                        liked={!!likedById[item.id]}
-                        likes={item.upvotes + (likedById[item.id] ? 1 : 0)}
+                        liked={isLiked}
+                        likes={displayedLikes}
+                        canLike={!!user}
                     />
-                ))}
+                    );
+                })}
             </div>
         </main>
     );
