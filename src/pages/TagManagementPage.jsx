@@ -352,13 +352,6 @@ export default function TagManagementPage() {
 
                     <form onSubmit={handleCreateTag}>
                         <div className="p-4 space-y-4">
-                            {createError && (
-                                <Alert status="error">
-                                    <Alert.Title>Error</Alert.Title>
-                                    <Alert.Description>{createError}</Alert.Description>
-                                </Alert>
-                            )}
-
                             <div>
                                 <Label className="block text-sm font-medium mb-2">
                                     Tag Name *
@@ -373,7 +366,6 @@ export default function TagManagementPage() {
                                     placeholder="Enter tag name..."
                                     required
                                     autoFocus
-                                    aria-invalid={!!createError}
                                 />
                             </div>
 
