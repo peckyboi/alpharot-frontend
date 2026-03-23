@@ -1,150 +1,107 @@
-import axios from "axios";
-import { auth } from "../config/firebase";
+import axios from 'axios';
+import { auth } from '../config/firebase';
 
-const API_URL = `${import.meta.env.VITE_API_URL}`;
+const API_BASE = import.meta.env.VITE_API_URL;
 
-/**
- * Helper function to get auth headers (mirrors quizService pattern)
- */
-const getAuthHeaders = async () => {
-    try {
-        const user = auth.currentUser;
-        if (user) {
-            const idToken = await user.getIdToken(true); // force refresh to get latest claims
-            return {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${idToken}`,
-            };
+const apiClient = axios.create({
+    baseURL: API_BASE,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+apiClient.interceptors.request.use(
+    async (config) => {
+        if (auth.currentUser) {
+            const token = await auth.currentUser.getIdToken(true); // force refresh for latest claims
+            config.headers.Authorization = `Bearer ${token}`;
         }
-        return { "Content-Type": "application/json" };
-    } catch (error) {
-        console.error("Error getting auth headers:", error);
-        return { "Content-Type": "application/json" };
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const status = error.response?.status;
+        if (status === 401 || status === 403) {
+            throw new Error(`Not authorized (${status}). Please log out and log back in.`);
+        }
+        const message = error.response?.data || error.message || `Request failed (${status})`;
+        throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
     }
+);
+
+// ============================================
+// PUBLIC / USER-FACING
+// ============================================
+
+export const getApprovedDictionaryTags = async () => {
+    const res = await apiClient.get('/tags/approved');
+    return res.data;
+};
+
+export const getTagDictionaryEntry = async (tagId) => {
+    const res = await apiClient.get(`/tags/${tagId}/dictionary`);
+    return res.data;
+};
+
+export const submitSuggestedDefinition = async (tagId, definition) => {
+    const res = await apiClient.post(`/tags/${tagId}/suggested-definitions`, { definition });
+    return res.data;
+};
+
+export const submitTagExample = async (tagId, example) => {
+    const res = await apiClient.post(`/tags/${tagId}/examples`, { example });
+    return res.data;
 };
 
 // ============================================
-// SUMMARY
+// MODERATION / ADMIN
 // ============================================
 
-/**
- * Get definition + example counts for all tags in one call
- * GET /api/tags/dictionary-summary
- * @returns {Promise<Array<{
- *   tagId: string,
- *   tagName: string,
- *   currentDefinition: string,
- *   definitionCount: { total, approved, rejected, pending },
- *   exampleCount:    { total, approved, rejected, pending }
- * }>>}
- */
 export const getDictionarySummary = async () => {
-    try {
-        const headers = await getAuthHeaders();
-        const response = await axios.get(`${API_URL}/tags/dictionary-summary`, { headers });
-        return response.data;
-    } catch (error) {
-        console.error("Get dictionary summary error:", error);
-        throw error;
-    }
+    const res = await apiClient.get('/tags/dictionary-summary');
+    return res.data;
 };
 
-// ============================================
-// DEFINITIONS
-// ============================================
-
-/**
- * Get suggested definitions for a tag by status
- * GET /api/tags/{tagId}/suggested-definitions?status=pending|approved|rejected|all&page=0&size=10
- * @param {string} tagId
- * @param {string} status - "pending" | "approved" | "rejected" | "all"
- * @param {number} page
- * @param {number} size
- * @returns {Promise<{ definitions, currentPage, pageSize, totalDefinitions, totalPages, hasNext, hasPrevious }>}
- */
-export const getSuggestedDefinitions = async (tagId, status = "pending", page = 0, size = 10) => {
-    try {
-        const headers = await getAuthHeaders();
-        const response = await axios.get(
-            `${API_URL}/tags/${tagId}/suggested-definitions`,
-            { headers, params: { status, page, size } },
-        );
-        return response.data;
-    } catch (error) {
-        console.error("Get suggested definitions error:", error);
-        throw error;
-    }
+export const getSuggestedDefinitions = async (
+    tagId,
+    status = 'pending',
+    page = 0,
+    size = 10
+) => {
+    const res = await apiClient.get(`/tags/${tagId}/suggested-definitions`, {
+        params: { status, page, size },
+    });
+    return res.data;
 };
 
-/**
- * Review (approve or reject) a suggested definition
- * PATCH /api/tags/{tagId}/suggested-definitions/{definitionId}/review
- * @param {string} tagId
- * @param {string} definitionId
- * @param {boolean} isApprove
- * @returns {Promise<Object>}
- */
 export const reviewDefinition = async (tagId, definitionId, isApprove) => {
-    try {
-        const headers = await getAuthHeaders();
-        const response = await axios.patch(
-            `${API_URL}/tags/${tagId}/suggested-definitions/${definitionId}/review`,
-            { isApproved: isApprove },
-            { headers },
-        );
-        return response.data;
-    } catch (error) {
-        console.error("Review definition error:", error);
-        throw error;
-    }
+    const res = await apiClient.patch(
+        `/tags/${tagId}/suggested-definitions/${definitionId}/review`,
+        { isApproved: isApprove }
+    );
+    return res.data;
 };
 
-// ============================================
-// EXAMPLES
-// ============================================
-
-/**
- * Get examples for a tag by status
- * GET /api/tags/{tagId}/examples?status=pending|approved|rejected|all&page=0&size=10
- * @param {string} tagId
- * @param {string} status - "pending" | "approved" | "rejected" | "all"
- * @param {number} page
- * @param {number} size
- * @returns {Promise<{ examples, currentPage, pageSize, totalExamples, totalPages, hasNext, hasPrevious }>}
- */
-export const getExamples = async (tagId, status = "pending", page = 0, size = 10) => {
-    try {
-        const headers = await getAuthHeaders();
-        const response = await axios.get(
-            `${API_URL}/tags/${tagId}/examples`,
-            { headers, params: { status, page, size } },
-        );
-        return response.data;
-    } catch (error) {
-        console.error("Get examples error:", error);
-        throw error;
-    }
+export const getExamples = async (
+    tagId,
+    status = 'pending',
+    page = 0,
+    size = 10
+) => {
+    const res = await apiClient.get(`/tags/${tagId}/examples`, {
+        params: { status, page, size },
+    });
+    return res.data;
 };
 
-/**
- * Review (approve or reject) an example
- * PATCH /api/tags/{tagId}/examples/{exampleId}/review
- * @param {string} tagId
- * @param {string} exampleId
- * @param {boolean} isApprove
- * @returns {Promise<Object>}
- */
 export const reviewExample = async (tagId, exampleId, isApprove) => {
-    try {
-        const headers = await getAuthHeaders();
-        const response = await axios.patch(
-            `${API_URL}/tags/${tagId}/examples/${exampleId}/review`,
-            { isApproved: isApprove },
-            { headers },
-        );
-        return response.data;
-    } catch (error) {
-        console.error("Review example error:", error);
-        throw error;
-    }
+    const res = await apiClient.patch(
+        `/tags/${tagId}/examples/${exampleId}/review`,
+        { isApproved: isApprove }
+    );
+    return res.data;
 };
