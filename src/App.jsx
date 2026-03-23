@@ -6,7 +6,7 @@ import HomePage from "./pages/HomePage";
 import CompletedPage from "./pages/CompletedPage";
 import AuthPage from "./pages/AuthPage";
 import UserProfile from "./pages/UserProfile";
-import AdminPage from './pages/AdminPage';
+import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
 import AdminRoute from './components/router/AdminRoute';
 import Contributor from './pages/Contributor';
 import ContributorRoute from './components/router/ContributorRoute';
@@ -23,7 +23,6 @@ import TagManagementPage from './pages/TagManagementPage';
 import ModerationQueue from "./pages/ModerationQueue.jsx";
 import ModerationReview from "./pages/ModerationReview.jsx";
 import CircuitBreakerPage from './pages/CircuitBreakerPage';
-import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
 import TestPage from "./pages/test";
 import DefinitionPage from "./pages/DefinitionPage.jsx"
 import DefinitionDetailPage from "./pages/DefinitionDetailPage.jsx";
@@ -33,9 +32,9 @@ import DictionaryManagementPage from "@/pages/DictionaryManagement.jsx";
 function App() {
     return (
         <>
-        <Toaster position="top-right" richColors />
-        <Routes>
-            <Route path="test" element={<TestPage/>}/>
+            <Toaster position="top-right" richColors />
+            <Routes>
+                <Route path="test" element={<TestPage/>}/>
 
             <Route path="/" element={<Layout />}>
                 <Route index element={<Navigate to="/home" replace />} />
