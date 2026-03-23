@@ -6,6 +6,7 @@ import HomePage from "./pages/HomePage";
 import CompletedPage from "./pages/CompletedPage";
 import AuthPage from "./pages/AuthPage";
 import UserProfile from "./pages/UserProfile";
+import AdminPage from './pages/AdminPage';
 import ContributorApplicationsPage from './pages/ContributorApplicationsPage';
 import AdminRoute from './components/router/AdminRoute';
 import Contributor from './pages/Contributor';
@@ -77,4 +78,3 @@ function App() {
 }
 
 export default App;
-
