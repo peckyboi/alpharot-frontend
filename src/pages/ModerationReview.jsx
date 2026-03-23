@@ -8,6 +8,7 @@ import { Button } from '../components/retroui/Button';
 import { Text } from '../components/retroui/Text';
 import { Card } from '../components/retroui/Card';
 import { Loader } from '../components/retroui/Loader';
+import { Dialog } from '../components/retroui/Dialog';
 
 function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -57,6 +58,8 @@ export default function ModerationReview() {
     const [editTitle, setEditTitle] = useState('');
     const [editContent, setEditContent] = useState('');
     const [savingEdit, setSavingEdit] = useState(false);
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     const isPostReview = !!postId;
 
@@ -131,7 +134,7 @@ export default function ModerationReview() {
     };
 
     const handleDelete = async () => {
-        if (!confirm(`Are you sure you want to delete this ${isPostReview ? 'post' : 'thread'}? This action is permanent.`)) return;
+        setDeleting(true);
         try {
             if (isPostReview) {
                 const flagReasons = data?.flags?.map(f => f.reason).filter(Boolean).join('; ');
@@ -142,10 +145,13 @@ export default function ModerationReview() {
                 await deleteThread(threadId, flagReasons || 'Removed by moderator');
             }
             toast.success(`${isPostReview ? 'Post' : 'Thread'} deleted successfully`);
+            setDeleteDialogOpen(false);
             navigate('/moderation');
         } catch (err) {
             console.error(err);
             toast.error(`Failed to delete ${isPostReview ? 'post' : 'thread'}`);
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -220,7 +226,7 @@ export default function ModerationReview() {
                                             </button>
                                         )}
                                         <button
-                                            onClick={handleDelete}
+                                            onClick={() => setDeleteDialogOpen(true)}
                                             className="text-muted-foreground hover:text-red-600 transition cursor-pointer"
                                             title="Delete content (Admin)"
                                         >
@@ -309,6 +315,27 @@ export default function ModerationReview() {
                 </Card>
 
             </div>
+
+            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <Dialog.Content size="sm">
+                    <Dialog.Header>
+                        <span className="font-semibold text-sm">Confirm Deletion</span>
+                    </Dialog.Header>
+                    <div className="p-4">
+                        <Text as="p" className="text-sm text-muted-foreground">
+                            Are you sure you want to delete this {isPostReview ? 'post' : 'thread'}? This action is permanent.
+                        </Text>
+                    </div>
+                    <Dialog.Footer>
+                        <Button variant="outline" size="sm" onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>
+                            Cancel
+                        </Button>
+                        <Button size="sm" onClick={handleDelete} disabled={deleting}>
+                            {deleting ? 'Deleting...' : 'Delete'}
+                        </Button>
+                    </Dialog.Footer>
+                </Dialog.Content>
+            </Dialog>
         </main>
     );
 }

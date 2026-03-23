@@ -188,27 +188,30 @@ export default function ModerationQueue() {
 
     return (
         <main className="flex-1 overflow-y-auto p-8">
-            <div className="max-w-5xl mx-auto">
-                <Text as="h1" className="mb-8">Flagged Content</Text>
+            <div className="max-w-6xl mx-auto">
+                <Text as="h2" className="mb-1">Flagged Content</Text>
+                <Text as="p" className="text-muted-foreground mb-6">
+                    Review and moderate flagged forum posts and video comments
+                </Text>
 
                 {/* Tabs */}
-                <div className="flex gap-2 mb-6">
+                <div className="flex gap-8 mb-6 border-b-2 border-black">
                     <button
                         onClick={() => setContentMode('posts')}
-                        className={`px-5 py-2 font-head font-bold border-2 border-black rounded transition-all cursor-pointer
+                        className={`pb-2 font-bold text-sm transition border-b-2 cursor-pointer
                             ${contentMode === 'posts'
-                                ? 'bg-primary text-primary-foreground shadow-md translate-x-0 translate-y-0'
-                                : 'bg-background text-foreground shadow-md hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none'
+                                ? 'text-foreground border-foreground'
+                                : 'text-muted-foreground border-transparent hover:text-foreground'
                             }`}
                     >
                         Flagged Posts
                     </button>
                     <button
                         onClick={() => setContentMode('comments')}
-                        className={`px-5 py-2 font-head font-bold border-2 border-black rounded transition-all cursor-pointer
+                        className={`pb-2 font-bold text-sm transition border-b-2 cursor-pointer
                             ${contentMode === 'comments'
-                                ? 'bg-primary text-primary-foreground shadow-md translate-x-0 translate-y-0'
-                                : 'bg-background text-foreground shadow-md hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none'
+                                ? 'text-foreground border-foreground'
+                                : 'text-muted-foreground border-transparent hover:text-foreground'
                             }`}
                     >
                         Flagged Video Comments

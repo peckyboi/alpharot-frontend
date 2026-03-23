@@ -57,7 +57,7 @@ function App() {
                 <Route path="dictionary-management" element={<ProtectedRoute><ModeratorRoute><DictionaryManagementPage /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="circuit-breaker" element={<AdminRoute><CircuitBreakerPage /></AdminRoute>} />
                 <Route path="moderation" element={<ProtectedRoute><ModeratorRoute><ModerationQueue /></ModeratorRoute></ProtectedRoute>} />
-                <Route path="moderation/review/:threadId" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
+                <Route path="moderation/threads/:threadId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/threads/:threadId/posts/:postId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="/definition" element={<DefinitionPage />} />
                 <Route path="/definition/:id" element={<DefinitionDetailPage />} />
