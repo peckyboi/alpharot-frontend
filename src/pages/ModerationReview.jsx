@@ -133,8 +133,14 @@ export default function ModerationReview() {
     const handleDelete = async () => {
         if (!confirm(`Are you sure you want to delete this ${isPostReview ? 'post' : 'thread'}? This action is permanent.`)) return;
         try {
-            if (isPostReview) await deletePost(threadId, postId);
-            else await deleteThread(threadId);
+            if (isPostReview) {
+                const flagReasons = data?.flags?.map(f => f.reason).filter(Boolean).join('; ');
+                await deletePost(threadId, postId, flagReasons || 'Removed by moderator');
+            } else {
+                // Summarise flag reasons for the email notification
+                const flagReasons = data?.flags?.map(f => f.reason).filter(Boolean).join('; ');
+                await deleteThread(threadId, flagReasons || 'Removed by moderator');
+            }
             toast.success(`${isPostReview ? 'Post' : 'Thread'} deleted successfully`);
             navigate('/moderation');
         } catch (err) {
