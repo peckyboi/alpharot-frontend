@@ -16,10 +16,13 @@ function formatDate(dateValue) {
 
 function isRecentlyCreated(dateValue, days = 7) {
     if (!dateValue) return false;
-    const d = new Date(dateValue);
-    if (Number.isNaN(d.getTime())) return false;
-    const diffMs = Date.now() - d.getTime();
-    return diffMs >= 0 && diffMs <= days * 24 * 60 * 60 * 1000;
+
+    const createdAt = new Date(dateValue);
+    if(Number.isNaN(createdAt.getTime())) return false;
+
+    const now = Date.now();
+    const ageInDays = (now-createdAt.getTime()) / (1000*60*60*24);
+    return ageInDays>=0 && ageInDays<days;
 }
 
 function toDefinitionCards(apiResponse) {
