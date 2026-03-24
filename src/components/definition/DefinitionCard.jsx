@@ -8,9 +8,16 @@ export default function DefinitionCard({ item, onReadMore, onToggleLike, liked, 
         <Card className="w-full rounded-xl border-2 border-black shadow-none overflow-hidden">
             <Card.Content className="p-6 md:p-8">
                 <div className="mb-4">
-                    <Text as="h2" className="text-4xl font-black text-foreground">
-                        {item.word}
-                    </Text>
+                    <div className="flex items-center gap-3">
+                        <Text as="h2" className="text-4xl font-black text-foreground">
+                            {item.word}
+                        </Text>
+                        {item.isNew && (
+                            <span className="inline-flex items-center rounded-full border border-black bg-[#FFE066] px-3 py-1 text-s font-black uppercase tracking-wide">
+                                new!
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 <Text as="p" className="text-2xl leading-relaxed whitespace-pre-line mb-6">
