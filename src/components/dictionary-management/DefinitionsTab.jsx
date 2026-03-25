@@ -120,13 +120,11 @@ function TagSection({ tag, counts, currentDefinition, status, onReviewItem }) {
     const [page, setPage] = useState(0);
     const [loading, setLoading] = useState(false);
 
-    // Derive the relevant count for the active status filter so we can
-    // skip the API call and disable the row when there's nothing to show
     const countForStatus = counts == null ? null : (
         status === "pending"  ? counts.pending  :
             status === "approved" ? counts.approved :
                 status === "rejected" ? counts.rejected :
-                    counts.total // "all"
+                    counts.total
     );
     const isEmpty = countForStatus != null && countForStatus === 0;
 
@@ -228,7 +226,7 @@ function TagSection({ tag, counts, currentDefinition, status, onReviewItem }) {
 export default function DefinitionsTab() {
     const [tags, setTags] = useState([]);
     const [tagsLoading, setTagsLoading] = useState(true);
-    const [countsMap, setCountsMap] = useState({});  // tagId → { total, approved, rejected, pending }
+    const [countsMap, setCountsMap] = useState({});
     const [status, setStatus] = useState("all");
     const [reviewItem, setReviewItem] = useState(null);
     const [reviewTagName, setReviewTagName] = useState("");
@@ -253,7 +251,6 @@ export default function DefinitionsTab() {
                     });
                     setCountsMap(map);
                 }
-                // summary failure is non-fatal — count cells just show "—"
             } finally {
                 setTagsLoading(false);
             }
@@ -261,9 +258,26 @@ export default function DefinitionsTab() {
         loadData();
     }, []);
 
+    const refreshSummary = useCallback(async () => {
+        try {
+            const summary = await getDictionarySummary();
+            const map = {};
+            (summary || []).forEach(({ tagId, definitionCount, currentDefinition }) => {
+                map[tagId] = { counts: definitionCount, currentDefinition: currentDefinition ?? null };
+            });
+            setCountsMap(map);
+        } catch {
+            // non-fatal
+        }
+    }, []);
+
     const openReview = (item, tagName) => { setReviewItem(item); setReviewTagName(tagName); };
     const closeReview = () => setReviewItem(null);
-    const handleReviewed = () => { if (reviewItem?._refresh) reviewItem._refresh(); closeReview(); };
+    const handleReviewed = () => {
+        if (reviewItem?._refresh) reviewItem._refresh();
+        refreshSummary();
+        closeReview();
+    };
 
     return (
         <div>
