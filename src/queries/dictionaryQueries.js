@@ -14,6 +14,17 @@ function formatDate(dateValue) {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+function isRecentlyCreated(dateValue, days = 7) {
+    if (!dateValue) return false;
+
+    const createdAt = new Date(dateValue);
+    if(Number.isNaN(createdAt.getTime())) return false;
+
+    const now = Date.now();
+    const ageInDays = (now-createdAt.getTime()) / (1000*60*60*24);
+    return ageInDays>=0 && ageInDays<days;
+}
+
 function toDefinitionCards(apiResponse) {
     const tags = Array.isArray(apiResponse) ? apiResponse : [];
 
@@ -24,6 +35,7 @@ function toDefinitionCards(apiResponse) {
         preview: toPreview(tag.definition),
         createdAt: tag.createdAt || null,
         date: formatDate(tag.createdAt),
+        isNew: isRecentlyCreated(tag.createdAt),
         upvotes: tag.likeCount ?? 0,
     }));
 }
