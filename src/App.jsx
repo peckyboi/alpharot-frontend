@@ -59,10 +59,10 @@ function App() {
                 <Route path="moderation" element={<ProtectedRoute><ModeratorRoute><ModerationQueue /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/threads/:threadId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
                 <Route path="moderation/threads/:threadId/posts/:postId/review" element={<ProtectedRoute><ModeratorRoute><ModerationReview /></ModeratorRoute></ProtectedRoute>} />
-                <Route path="/definition" element={<DefinitionPage />} />
-                <Route path="/definition/:id" element={<DefinitionDetailPage />} />
+                <Route path="/dictionary" element={<DefinitionPage />} />
+                <Route path="/dictionary/:id" element={<DefinitionDetailPage />} />
                 <Route
-                    path="/definition/:id/suggest"
+                    path="/dictionary/:id/suggest"
                     element={
                         <ProtectedRoute>
                             <ContributorRoute>
