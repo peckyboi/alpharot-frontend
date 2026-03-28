@@ -4,6 +4,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Input } from '@/components/retroui/Input';
 import { Text } from '@/components/retroui/Text';
+import { Loader } from '@/components/retroui/Loader';
 import { useDefinitionCards } from '../queries/dictionaryQueries';
 import DefinitionCard from "../components/definition/DefinitionCard";
 
@@ -60,8 +61,12 @@ export default function DefinitionPage() {
                 </div>
             </div>
             <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-                {isLoading && <Text as="p" className="text-muted-foreground">Loading tags...</Text>}
-                {error && <Text as="p" className="text-red-500">{error.message}</Text>}
+                {isLoading && (
+                    <div className="flex items-center justify-center min-h-[60vh]">
+                        <Loader size="md" />
+                    </div>
+                )}
+                {error && <Text as="p" className="text-destructive">{error.message}</Text>}
                 {!isLoading && !error && filtered.length === 0 && (
                     <Text as="p" className="text-muted-foreground">No tags found.</Text>
                 )}
@@ -69,15 +74,15 @@ export default function DefinitionPage() {
                     const isLiked = !!user && !!likedById[item.id];
                     const displayedLikes = item.upvotes + (likedById[item.id] ? 1 : 0);
                     return (
-                    <DefinitionCard
-                        key={item.id}
-                        item={item}
-                        onReadMore={openTag}
-                        onToggleLike={toggleLike}
-                        liked={isLiked}
-                        likes={displayedLikes}
-                        canLike={!!user}
-                    />
+                        <DefinitionCard
+                            key={item.id}
+                            item={item}
+                            onReadMore={openTag}
+                            onToggleLike={toggleLike}
+                            liked={isLiked}
+                            likes={displayedLikes}
+                            canLike={!!user}
+                        />
                     );
                 })}
             </div>

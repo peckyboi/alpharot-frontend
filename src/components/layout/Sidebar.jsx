@@ -21,16 +21,16 @@ import { Tooltip } from "@/components/retroui/Tooltip";
 
 const regularNavItems = [
     { label: "Home", icon: House, path: "/home" },
-    { label: "Category Definitions", icon: BookA, path: "/definition"},
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
+    { label: "Dictionary", icon: BookA, path: "/dictionary"},
     { label: "Forum", icon: MessageSquare, path: "/forum" },
     { label: "Become a Contributor", icon: Upload, path: "/contributor" },
 ];
 
 const contributorNavItems = [
     { label: "Home", icon: House, path: "/home" },
-    { label: "Category Definitions", icon: BookA, path: "/definition"},
     { label: "Completed", icon: CircleCheckBig, path: "/completed" },
+    { label: "Dictionary", icon: BookA, path: "/dictionary"},
     { label: "Forum", icon: MessageSquare, path: "/forum" },
     { label: "My Contributions", icon: Upload, path: "/contributor" },
 

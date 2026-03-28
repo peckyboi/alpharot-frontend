@@ -74,7 +74,7 @@ export default function DefinitionDetailPage() {
 
     return (
         <main className="flex-1 bg-background">
-            <div className="sticky top-0 z-20 border-b-2 border-black bg-muted">
+            <div className="sticky top-0 z-20 border-b-2 border-border bg-muted">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
                     <Button size="sm" className="gap-2" onClick={() => navigate('/definition')}>
                         <ArrowLeft className="w-4 h-4" />
@@ -85,13 +85,13 @@ export default function DefinitionDetailPage() {
 
             <div className="max-w-5xl mx-auto px-4 py-6">
                 {isLoading && <Text as="p" className="text-muted-foreground">Loading definition...</Text>}
-                {error && <Text as="p" className="text-red-500">{error.message}</Text>}
+                {error && <Text as="p" className="text-destructive">{error.message}</Text>}
 
                 {!isLoading && !error && tag && (
-                    <Card className="w-full rounded-xl border-2 border-black shadow-none overflow-hidden">
+                    <Card className="w-full rounded-xl border-2 border-border shadow-none overflow-hidden">
                         <Card.Content className="p-8 md:p-10 space-y-7">
                             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                                <Text as="h1" className="text-6xl font-black text-foreground">
+                                <Text as="h1" className="text-6xl font-black text-violet-500 dark:text-primary">
                                     {tag.tagName}
                                 </Text>
 
@@ -116,24 +116,24 @@ export default function DefinitionDetailPage() {
                             </div>
 
                             {hasDefinition ? (
-                                <section className="space-y-4">
-                                    <Text as="h2" className="text-5xl font-black">Definition</Text>
-                                    <Text as="p" className="text-2xl leading-relaxed whitespace-pre-line">{tag.definition}</Text>
+                                <section className="space-y-2">
+                                    <Text as="h2" className="text-xl font-black">Definition</Text>
+                                    <Text as="p" className="text-sm leading-relaxed whitespace-pre-line">{tag.definition}</Text>
                                 </section>
                             ) : (
-                                <section className="space-y-4">
-                                    <Text as="h2" className="text-5xl font-black">Definition coming soon</Text>
-                                    <Text as="p" className="text-2xl leading-relaxed">
+                                <section className="space-y-2">
+                                    <Text as="h2" className="text-xl font-black">Definition coming soon</Text>
+                                    <Text as="p" className="text-sm leading-relaxed">
                                         This term does not have an approved definition yet.
                                         You can submit one using the button above.
                                     </Text>
                                 </section>
                             )}
 
-                            <section className="space-y-4">
-                                <Text as="h3" className="text-4xl font-black">Examples</Text>
+                            <section className="space-y-2">
+                                <Text as="h3" className="text-xl font-black">Examples</Text>
                                 {examples.length === 0 ? (
-                                    <Text as="p" className="text-2xl leading-relaxed">
+                                    <Text as="p" className="text-sm leading-relaxed">
                                         No examples have been shared yet.
                                     </Text>
                                 ) : (
@@ -151,9 +151,9 @@ export default function DefinitionDetailPage() {
                                             return (
                                                 <div
                                                     key={exampleId}
-                                                    className="w-full rounded-lg border-2 border-black bg-muted px-4 py-3"
+                                                    className="w-full rounded-lg border-2 border-border bg-muted px-4 py-3"
                                                 >
-                                                    <Text as="p" className="text-xl leading-relaxed">
+                                                    <Text as="p" className="text-sm leading-relaxed">
                                                         {textToShow}
                                                     </Text>
                                                     {isLong && (
