@@ -76,7 +76,7 @@ export default function DefinitionDetailPage() {
         <main className="flex-1 bg-background">
             <div className="sticky top-0 z-20 border-b-2 border-border bg-muted">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-                    <Button size="sm" className="gap-2" onClick={() => navigate('/definition')}>
+                    <Button size="sm" className="gap-2" onClick={() => navigate('/dictionary')}>
                         <ArrowLeft className="w-4 h-4" />
                         Back
                     </Button>
@@ -107,7 +107,7 @@ export default function DefinitionDetailPage() {
                                     {canSuggest && (
                                         <Button
                                             variant="outline"
-                                            onClick={() => navigate(`/definition/${id}/suggest`)}
+                                            onClick={() => navigate(`/dictionary/${id}/suggest`)}
                                         >
                                             Suggest New Definition / Example
                                         </Button>

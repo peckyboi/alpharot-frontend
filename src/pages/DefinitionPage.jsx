@@ -7,11 +7,34 @@ import { Text } from '@/components/retroui/Text';
 import { Loader } from '@/components/retroui/Loader';
 import { useDefinitionCards } from '../queries/dictionaryQueries';
 import DefinitionCard from "../components/definition/DefinitionCard";
+import BossBattle from '../components/BossBattle';
+import { getBosses, getBossQuestions } from '../services/bossBattleService';
+
+// ── Module-level cache — persists for the entire browser session across navigation ──
+// Once populated, re-visiting this page skips the fetch entirely
+const bossCache = { bosses: [], questions: [], loaded: false, loading: false };
+
+function preloadBossData() {
+    if (bossCache.loaded || bossCache.loading) return;
+    bossCache.loading = true;
+
+    Promise.all([getBosses(), getBossQuestions()])
+        .then(([bosses, questions]) => {
+            bossCache.bosses    = bosses;
+            bossCache.questions = questions;
+            bossCache.loaded    = true;
+            bossCache.loading   = false;
+        })
+        .catch(() => {
+            bossCache.loading = false;
+        });
+}
 
 export default function DefinitionPage() {
     const navigate = useNavigate();
     const { user } = useOutletContext();
     const [search, setSearch] = useState('');
+    const [bossBattleOpen, setBossBattleOpen] = useState(false);
     const [likedById, setLikedById] = useState(() => {
         try {
             return JSON.parse(localStorage.getItem('definitionLikes') || '{}');
@@ -19,6 +42,11 @@ export default function DefinitionPage() {
             return {};
         }
     });
+
+    // ── Trigger preload on mount — uses cache so re-visits are instant ────────
+    useEffect(() => {
+        preloadBossData();
+    }, []);
 
     useEffect(() => {
         localStorage.setItem('definitionLikes', JSON.stringify(likedById));
@@ -33,7 +61,7 @@ export default function DefinitionPage() {
     }, [search, tags]);
 
     const openTag = (item) => {
-        navigate(`/definition/${item.id}`);
+        navigate(`/dictionary/${item.id}`);
     };
 
     const toggleLike = (id) => {
@@ -45,7 +73,7 @@ export default function DefinitionPage() {
     };
 
     return (
-        <main className="flex-1 bg-background">
+        <main className="flex-1 bg-background relative">
             <div className="sticky top-0 z-20 border-b-2 border-black bg-muted">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
                     <BookA /><Text as="h3" className="font-black tracking-tight">Definition</Text>
@@ -60,6 +88,7 @@ export default function DefinitionPage() {
                     </div>
                 </div>
             </div>
+
             <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
                 {isLoading && (
                     <div className="flex items-center justify-center min-h-[60vh]">
@@ -86,6 +115,46 @@ export default function DefinitionPage() {
                     );
                 })}
             </div>
+
+            {/* ── Boss Battle Sticker ─────────────────────────────────────────── */}
+            <button
+                onClick={() => setBossBattleOpen(true)}
+                aria-label="Open Boss Battle minigame"
+                className="
+                    fixed bottom-6 right-6 z-30
+                    flex flex-col items-center justify-center gap-0.5
+                    w-16 h-16
+                    bg-black
+                    rounded-full
+                    ring-2 ring-orange-500 ring-offset-2 ring-offset-background
+                    shadow-[3px_3px_0px_0px_#000]
+                    hover:shadow-[1px_1px_0px_0px_#000]
+                    hover:translate-x-[2px] hover:translate-y-[2px]
+                    active:shadow-none active:translate-x-[3px] active:translate-y-[3px]
+                    transition-all duration-100
+                    cursor-pointer
+                    group
+                    select-none
+                "
+            >
+                <span className="text-xl leading-none group-hover:scale-125 transition-transform duration-150">
+                    💀
+                </span>
+                <span className="text-[8px] font-black tracking-widest uppercase text-orange-500 leading-none">
+                    BOSS
+                </span>
+                <span className="text-[8px] font-black tracking-widest uppercase text-white leading-none">
+                    BATTLE
+                </span>
+            </button>
+
+            {/* ── Boss Battle Modal ───────────────────────────────────────────── */}
+            <BossBattle
+                open={bossBattleOpen}
+                onClose={() => setBossBattleOpen(false)}
+                preloadedBosses={bossCache.bosses}
+                preloadedQuestions={bossCache.questions}
+            />
         </main>
     );
 }

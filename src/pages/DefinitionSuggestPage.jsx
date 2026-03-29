@@ -46,7 +46,7 @@ export default function DefinitionSuggestPage() {
             });
             setDefinition('');
             setExample('');
-            navigate(`/definition/${id}`);
+            navigate(`/dictionary/${id}`);
         } catch (err) {
             const message = err.message || 'Failed to submit suggestion';
             setError(message);
@@ -61,7 +61,7 @@ export default function DefinitionSuggestPage() {
     return (
         <main className="flex-1 overflow-y-auto min-h-screen bg-background p-8">
             <div className="max-w-3xl mx-auto">
-                <Button variant="outline" size="sm" className="gap-2 mb-6" onClick={() => navigate(`/definition/${id}`)}>
+                <Button variant="outline" size="sm" className="gap-2 mb-6" onClick={() => navigate(`/dictionary/${id}`)}>
                     <ArrowLeft className="w-4 h-4" />
                     Back to Definition
                 </Button>
