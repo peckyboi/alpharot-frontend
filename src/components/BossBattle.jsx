@@ -171,6 +171,8 @@ export default function BossBattle({ open, onClose, preloadedBosses = [], preloa
         setAura(0);
         setWon(null);
         setPicked(null);
+        setCurrentQ(null);
+        setOpts([]);
         setFloats([]);
         setBattleMsg('NEW BOSS INCOMING 💀');
         setPhase('battle');
