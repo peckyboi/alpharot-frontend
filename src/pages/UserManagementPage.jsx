@@ -1,25 +1,25 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import BanModal from "../components/BanModal";
-import { getAdminUsers, toggleUserBan } from "../services/adminService";
+import { getUsers, toggleBanUser } from "../services/adminService";
 import { Text } from "@/components/retroui/Text";
 import { Button } from "@/components/retroui/Button";
 import { Label } from "@/components/retroui/Label";
 import { Alert } from "@/components/retroui/Alert";
 import { Loader } from "@/components/retroui/Loader";
 import { Select } from "@/components/retroui/Select";
+import UserSearchBar from "../components/UserSearchBar";
 
 const ROLE_BADGE = {
     ADMIN: "bg-red-600 text-white",
     MODERATOR: "bg-orange-500 text-white",
     CONTRIBUTOR: "bg-purple-600 text-white",
 };
-import UserSearchBar from "../components/UserSearchBar";
-import { getUsers, toggleBanUser } from "../services/adminService";
 
 export default function UserManagementPage() {
     const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [initialLoading, setInitialLoading] = useState(true);
+    const [fetching, setFetching] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalCount, setTotalCount] = useState(0);
@@ -31,18 +31,10 @@ export default function UserManagementPage() {
 
     const pageSize = 20;
 
-    useEffect(() => {
-        fetchUsers();
-    }, [currentPage, statusFilter, searchQuery]);
-
-    const fetchUsers = async () => {
-        setLoading(true);
+    const fetchUsers = useCallback(async () => {
+        setFetching(true);
         setError(null);
         try {
-            const data = await getAdminUsers(currentPage, pageSize, statusFilter);
-            setUsers(data.users);
-            setTotalCount(data.totalCount);
-            setTotalPages(data.totalPages);
             const response = await getUsers({
                 page: currentPage,
                 size: pageSize,
@@ -61,9 +53,14 @@ export default function UserManagementPage() {
             console.error("Error fetching users:", error);
             setError("Failed to load users. Please try again.");
         } finally {
-            setLoading(false);
+            setFetching(false);
+            setInitialLoading(false);
         }
-    };
+    }, [currentPage, statusFilter, searchQuery]);
+
+    useEffect(() => {
+        fetchUsers();
+    }, [fetchUsers]);
 
     const handleToggleBan = async (userId, reason) => {
         try {
@@ -129,7 +126,7 @@ export default function UserManagementPage() {
         return pages;
     };
 
-    if (loading && users.length === 0) {
+    if (initialLoading) {
         return (
             <main className="flex-1 overflow-y-auto p-8">
                 <div className="flex items-center justify-center py-12">
@@ -148,7 +145,7 @@ export default function UserManagementPage() {
                     <Text as="p" className="text-muted-foreground">All users ({totalCount})</Text>
                 </div>
 
-                {/* Filter */}
+                {/* Filters */}
                 <div className="flex items-center gap-3 flex-wrap">
                     <Label>Filter by status:</Label>
                     <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(0); }}>
@@ -174,7 +171,7 @@ export default function UserManagementPage() {
                 )}
 
                 {/* Table */}
-                <div className="rounded border-2 border-black overflow-x-auto">
+                <div className={`rounded border-2 border-black overflow-x-auto transition-opacity ${fetching ? "opacity-50" : "opacity-100"}`}>
                     <table className="w-full">
                         <thead className="bg-muted border-b-2 border-black">
                         <tr>
@@ -254,7 +251,7 @@ export default function UserManagementPage() {
                         </tbody>
                     </table>
 
-                    {users.length === 0 && (
+                    {!fetching && users.length === 0 && (
                         <div className="text-center py-12">
                             <Text as="p" className="text-muted-foreground">No users found</Text>
                         </div>

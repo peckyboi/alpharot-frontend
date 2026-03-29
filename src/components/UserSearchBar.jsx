@@ -45,6 +45,7 @@ export default function UserSearchBar({
             />
             {value && (
                 <button
+                    type="button"
                     onClick={handleClear}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition cursor-pointer"
                     aria-label="Clear search"
