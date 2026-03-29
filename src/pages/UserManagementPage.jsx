@@ -149,7 +149,7 @@ export default function UserManagementPage() {
                 </div>
 
                 {/* Filter */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                     <Label>Filter by status:</Label>
                     <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(0); }}>
                         <Select.Trigger>
@@ -161,6 +161,9 @@ export default function UserManagementPage() {
                             <Select.Item value="BANNED">Banned Only</Select.Item>
                         </Select.Content>
                     </Select>
+                    <UserSearchBar
+                        onSearch={(val) => { setSearchQuery(val); setCurrentPage(0); }}
+                    />
                 </div>
 
                 {/* Error */}
@@ -174,80 +177,80 @@ export default function UserManagementPage() {
                 <div className="rounded border-2 border-black overflow-x-auto">
                     <table className="w-full">
                         <thead className="bg-muted border-b-2 border-black">
-                            <tr>
-                                {["Name", "Username", "Email", "Role", "Status", "Date Joined", "Actions"].map((h) => (
-                                    <th key={h} className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
-                                        {h}
-                                    </th>
-                                ))}
-                            </tr>
+                        <tr>
+                            {["Name", "Username", "Email", "Role", "Status", "Date Joined", "Actions"].map((h) => (
+                                <th key={h} className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
+                                    {h}
+                                </th>
+                            ))}
+                        </tr>
                         </thead>
                         <tbody className="bg-background">
-                            {users.map((user) => (
-                                <tr key={user.userId} className="border-b-2 border-black last:border-b-0 hover:bg-muted transition-colors">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-3">
-                                            {user.profilePictureUrl ? (
-                                                <img
-                                                    src={user.profilePictureUrl}
-                                                    alt={user.name}
-                                                    className="w-9 h-9 rounded-full object-cover border-2 border-black"
-                                                    onError={(e) => {
-                                                        e.target.style.display = 'none';
-                                                        e.target.nextElementSibling.style.display = 'flex';
-                                                    }}
-                                                />
-                                            ) : null}
-                                            <div
-                                                className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm border-2 border-black shrink-0"
-                                                style={{ display: user.profilePictureUrl ? 'none' : 'flex' }}
-                                            >
-                                                {getInitials(user.name || "U")}
-                                            </div>
-                                            <Text as="p" className="font-medium whitespace-nowrap">{user.name}</Text>
+                        {users.map((user) => (
+                            <tr key={user.userId} className="border-b-2 border-black last:border-b-0 hover:bg-muted transition-colors">
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center gap-3">
+                                        {user.profilePictureUrl ? (
+                                            <img
+                                                src={user.profilePictureUrl}
+                                                alt={user.name}
+                                                className="w-9 h-9 rounded-full object-cover border-2 border-black"
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextElementSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div
+                                            className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm border-2 border-black shrink-0"
+                                            style={{ display: user.profilePictureUrl ? 'none' : 'flex' }}
+                                        >
+                                            {getInitials(user.name || "U")}
                                         </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Text as="p" className="text-sm text-muted-foreground">{user.username}</Text>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Text as="p" className="text-sm text-muted-foreground">{user.email}</Text>
-                                    </td>
-                                    <td className="px-6 py-4">
+                                        <Text as="p" className="font-medium whitespace-nowrap">{user.name}</Text>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <Text as="p" className="text-sm text-muted-foreground">{user.username}</Text>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <Text as="p" className="text-sm text-muted-foreground">{user.email}</Text>
+                                </td>
+                                <td className="px-6 py-4">
                                         <span className={`px-2 py-0.5 rounded text-xs font-semibold border border-black ${ROLE_BADGE[user.role?.toUpperCase()] || 'bg-blue-600 text-white'}`}>
                                             {user.role?.toLowerCase() || "user"}
                                         </span>
-                                    </td>
-                                    <td className="px-6 py-4">
+                                </td>
+                                <td className="px-6 py-4">
                                         <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${user.isBanned ? 'bg-red-100 border-red-600 text-red-800' : 'bg-green-100 border-green-600 text-green-800'}`}>
                                             {user.isBanned ? "Banned" : "Active"}
                                         </span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Text as="p" className="text-sm text-muted-foreground whitespace-nowrap">{formatDate(user.createdAt)}</Text>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {canBanUser(user.role) ? (
-                                            <Button
-                                                onClick={() => setSelectedUser(user)}
-                                                className={`text-sm px-3 py-1 h-auto ${user.isBanned ? '' : 'bg-red-600 hover:bg-red-700 border-red-800 text-white'}`}
-                                                variant={user.isBanned ? "default" : undefined}
-                                            >
-                                                {user.isBanned ? "Unban" : "Ban"}
-                                            </Button>
-                                        ) : (
-                                            <Button
-                                                disabled
-                                                variant="outline"
-                                                title={getBanTooltip(user.role)}
-                                                className="text-sm px-3 py-1 h-auto opacity-50 cursor-not-allowed"
-                                            >
-                                                {user.isBanned ? "Unban" : "Ban"}
-                                            </Button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
+                                </td>
+                                <td className="px-6 py-4">
+                                    <Text as="p" className="text-sm text-muted-foreground whitespace-nowrap">{formatDate(user.createdAt)}</Text>
+                                </td>
+                                <td className="px-6 py-4">
+                                    {canBanUser(user.role) ? (
+                                        <Button
+                                            onClick={() => setSelectedUser(user)}
+                                            className={`text-sm px-3 py-1 h-auto ${user.isBanned ? '' : 'bg-red-600 hover:bg-red-700 border-red-800 text-white'}`}
+                                            variant={user.isBanned ? "default" : undefined}
+                                        >
+                                            {user.isBanned ? "Unban" : "Ban"}
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            disabled
+                                            variant="outline"
+                                            title={getBanTooltip(user.role)}
+                                            className="text-sm px-3 py-1 h-auto opacity-50 cursor-not-allowed"
+                                        >
+                                            {user.isBanned ? "Unban" : "Ban"}
+                                        </Button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
                         </tbody>
                     </table>
 
