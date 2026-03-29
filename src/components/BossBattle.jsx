@@ -261,7 +261,8 @@ export default function BossBattle({ open, onClose, preloadedBosses = [], preloa
                     </div>
                 </Dialog.Header>
 
-                <div className="px-5 pb-5">
+                {/* 48px accounts for the header height */}
+                <div className="px-5 pb-5 overflow-y-auto" style={{ maxHeight: 'calc(90vh - 48px)' }}>
 
                     {/* Loading */}
                     {phase === 'loading' && (
