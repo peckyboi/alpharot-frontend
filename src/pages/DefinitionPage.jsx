@@ -7,11 +7,35 @@ import { Text } from '@/components/retroui/Text';
 import { Loader } from '@/components/retroui/Loader';
 import { useDefinitionCards } from '../queries/dictionaryQueries';
 import DefinitionCard from "../components/definition/DefinitionCard";
+import BossBattle from '../components/BossBattle';
+import BossBattleButton from '../components/BossBattleButton';
+import { getBosses, getBossQuestions } from '../services/bossBattleService';
+
+// ── Module-level cache — persists for the entire browser session across navigation ──
+// Once populated, re-visiting this page skips the fetch entirely
+const bossCache = { bosses: [], questions: [], loaded: false, loading: false };
+
+function preloadBossData() {
+    if (bossCache.loaded || bossCache.loading) return;
+    bossCache.loading = true;
+
+    Promise.all([getBosses(), getBossQuestions()])
+        .then(([bosses, questions]) => {
+            bossCache.bosses    = bosses;
+            bossCache.questions = questions;
+            bossCache.loaded    = true;
+            bossCache.loading   = false;
+        })
+        .catch(() => {
+            bossCache.loading = false;
+        });
+}
 
 export default function DefinitionPage() {
     const navigate = useNavigate();
     const { user } = useOutletContext();
     const [search, setSearch] = useState('');
+    const [bossBattleOpen, setBossBattleOpen] = useState(false);
     const [likedById, setLikedById] = useState(() => {
         try {
             return JSON.parse(localStorage.getItem('definitionLikes') || '{}');
@@ -19,6 +43,11 @@ export default function DefinitionPage() {
             return {};
         }
     });
+
+    // ── Trigger preload on mount — uses cache so re-visits are instant ────────
+    useEffect(() => {
+        preloadBossData();
+    }, []);
 
     useEffect(() => {
         localStorage.setItem('definitionLikes', JSON.stringify(likedById));
@@ -33,7 +62,7 @@ export default function DefinitionPage() {
     }, [search, tags]);
 
     const openTag = (item) => {
-        navigate(`/definition/${item.id}`);
+        navigate(`/dictionary/${item.id}`);
     };
 
     const toggleLike = (id) => {
@@ -45,7 +74,7 @@ export default function DefinitionPage() {
     };
 
     return (
-        <main className="flex-1 bg-background">
+        <main className="flex-1 bg-background relative">
             <div className="sticky top-0 z-20 border-b-2 border-black bg-muted">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
                     <BookA /><Text as="h3" className="font-black tracking-tight">Definition</Text>
@@ -60,6 +89,7 @@ export default function DefinitionPage() {
                     </div>
                 </div>
             </div>
+
             <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
                 {isLoading && (
                     <div className="flex items-center justify-center min-h-[60vh]">
@@ -86,6 +116,17 @@ export default function DefinitionPage() {
                     );
                 })}
             </div>
+
+            {/* ── Boss Battle Sticker ─────────────────────────────────────────── */}
+            <BossBattleButton onClick={() => setBossBattleOpen(true)} />
+
+            {/* ── Boss Battle Modal ───────────────────────────────────────────── */}
+            <BossBattle
+                open={bossBattleOpen}
+                onClose={() => setBossBattleOpen(false)}
+                preloadedBosses={bossCache.bosses}
+                preloadedQuestions={bossCache.questions}
+            />
         </main>
     );
 }
