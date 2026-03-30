@@ -1,25 +1,25 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import BanModal from "../components/BanModal";
-import { getAdminUsers, toggleUserBan } from "../services/adminService";
+import { getUsers, toggleBanUser } from "../services/adminService";
 import { Text } from "@/components/retroui/Text";
 import { Button } from "@/components/retroui/Button";
 import { Label } from "@/components/retroui/Label";
 import { Alert } from "@/components/retroui/Alert";
 import { Loader } from "@/components/retroui/Loader";
 import { Select } from "@/components/retroui/Select";
+import UserSearchBar from "../components/UserSearchBar";
 
 const ROLE_BADGE = {
     ADMIN: "bg-red-600 text-white",
     MODERATOR: "bg-orange-500 text-white",
     CONTRIBUTOR: "bg-purple-600 text-white",
 };
-import UserSearchBar from "../components/UserSearchBar";
-import { getUsers, toggleBanUser } from "../services/adminService";
 
 export default function UserManagementPage() {
     const [users, setUsers] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [initialLoading, setInitialLoading] = useState(true);
+    const [fetching, setFetching] = useState(false);
     const [currentPage, setCurrentPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
     const [totalCount, setTotalCount] = useState(0);
@@ -31,18 +31,10 @@ export default function UserManagementPage() {
 
     const pageSize = 20;
 
-    useEffect(() => {
-        fetchUsers();
-    }, [currentPage, statusFilter, searchQuery]);
-
-    const fetchUsers = async () => {
-        setLoading(true);
+    const fetchUsers = useCallback(async () => {
+        setFetching(true);
         setError(null);
         try {
-            const data = await getAdminUsers(currentPage, pageSize, statusFilter);
-            setUsers(data.users);
-            setTotalCount(data.totalCount);
-            setTotalPages(data.totalPages);
             const response = await getUsers({
                 page: currentPage,
                 size: pageSize,
@@ -61,9 +53,14 @@ export default function UserManagementPage() {
             console.error("Error fetching users:", error);
             setError("Failed to load users. Please try again.");
         } finally {
-            setLoading(false);
+            setFetching(false);
+            setInitialLoading(false);
         }
-    };
+    }, [currentPage, statusFilter, searchQuery]);
+
+    useEffect(() => {
+        fetchUsers();
+    }, [fetchUsers]);
 
     const handleToggleBan = async (userId, reason) => {
         try {
@@ -129,7 +126,7 @@ export default function UserManagementPage() {
         return pages;
     };
 
-    if (loading && users.length === 0) {
+    if (initialLoading) {
         return (
             <main className="flex-1 overflow-y-auto p-8">
                 <div className="flex items-center justify-center py-12">
@@ -148,8 +145,8 @@ export default function UserManagementPage() {
                     <Text as="p" className="text-muted-foreground">All users ({totalCount})</Text>
                 </div>
 
-                {/* Filter */}
-                <div className="flex items-center gap-3">
+                {/* Filters */}
+                <div className="flex items-center gap-3 flex-wrap">
                     <Label>Filter by status:</Label>
                     <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setCurrentPage(0); }}>
                         <Select.Trigger>
@@ -161,6 +158,9 @@ export default function UserManagementPage() {
                             <Select.Item value="BANNED">Banned Only</Select.Item>
                         </Select.Content>
                     </Select>
+                    <UserSearchBar
+                        onSearch={(val) => { setSearchQuery(val); setCurrentPage(0); }}
+                    />
                 </div>
 
                 {/* Error */}
@@ -171,87 +171,87 @@ export default function UserManagementPage() {
                 )}
 
                 {/* Table */}
-                <div className="rounded border-2 border-black overflow-x-auto">
+                <div className={`rounded border-2 border-black overflow-x-auto transition-opacity ${fetching ? "opacity-50" : "opacity-100"}`}>
                     <table className="w-full">
                         <thead className="bg-muted border-b-2 border-black">
-                            <tr>
-                                {["Name", "Username", "Email", "Role", "Status", "Date Joined", "Actions"].map((h) => (
-                                    <th key={h} className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
-                                        {h}
-                                    </th>
-                                ))}
-                            </tr>
+                        <tr>
+                            {["Name", "Username", "Email", "Role", "Status", "Date Joined", "Actions"].map((h) => (
+                                <th key={h} className="text-left px-6 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap">
+                                    {h}
+                                </th>
+                            ))}
+                        </tr>
                         </thead>
                         <tbody className="bg-background">
-                            {users.map((user) => (
-                                <tr key={user.userId} className="border-b-2 border-black last:border-b-0 hover:bg-muted transition-colors">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-3">
-                                            {user.profilePictureUrl ? (
-                                                <img
-                                                    src={user.profilePictureUrl}
-                                                    alt={user.name}
-                                                    className="w-9 h-9 rounded-full object-cover border-2 border-black"
-                                                    onError={(e) => {
-                                                        e.target.style.display = 'none';
-                                                        e.target.nextElementSibling.style.display = 'flex';
-                                                    }}
-                                                />
-                                            ) : null}
-                                            <div
-                                                className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm border-2 border-black shrink-0"
-                                                style={{ display: user.profilePictureUrl ? 'none' : 'flex' }}
-                                            >
-                                                {getInitials(user.name || "U")}
-                                            </div>
-                                            <Text as="p" className="font-medium whitespace-nowrap">{user.name}</Text>
+                        {users.map((user) => (
+                            <tr key={user.userId} className="border-b-2 border-black last:border-b-0 hover:bg-muted transition-colors">
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center gap-3">
+                                        {user.profilePictureUrl ? (
+                                            <img
+                                                src={user.profilePictureUrl}
+                                                alt={user.name}
+                                                className="w-9 h-9 rounded-full object-cover border-2 border-black"
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextElementSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div
+                                            className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold text-sm border-2 border-black shrink-0"
+                                            style={{ display: user.profilePictureUrl ? 'none' : 'flex' }}
+                                        >
+                                            {getInitials(user.name || "U")}
                                         </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Text as="p" className="text-sm text-muted-foreground">{user.username}</Text>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Text as="p" className="text-sm text-muted-foreground">{user.email}</Text>
-                                    </td>
-                                    <td className="px-6 py-4">
+                                        <Text as="p" className="font-medium whitespace-nowrap">{user.name}</Text>
+                                    </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <Text as="p" className="text-sm text-muted-foreground">{user.username}</Text>
+                                </td>
+                                <td className="px-6 py-4">
+                                    <Text as="p" className="text-sm text-muted-foreground">{user.email}</Text>
+                                </td>
+                                <td className="px-6 py-4">
                                         <span className={`px-2 py-0.5 rounded text-xs font-semibold border border-black ${ROLE_BADGE[user.role?.toUpperCase()] || 'bg-blue-600 text-white'}`}>
                                             {user.role?.toLowerCase() || "user"}
                                         </span>
-                                    </td>
-                                    <td className="px-6 py-4">
+                                </td>
+                                <td className="px-6 py-4">
                                         <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${user.isBanned ? 'bg-red-100 border-red-600 text-red-800' : 'bg-green-100 border-green-600 text-green-800'}`}>
                                             {user.isBanned ? "Banned" : "Active"}
                                         </span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <Text as="p" className="text-sm text-muted-foreground whitespace-nowrap">{formatDate(user.createdAt)}</Text>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {canBanUser(user.role) ? (
-                                            <Button
-                                                onClick={() => setSelectedUser(user)}
-                                                className={`text-sm px-3 py-1 h-auto ${user.isBanned ? '' : 'bg-red-600 hover:bg-red-700 border-red-800 text-white'}`}
-                                                variant={user.isBanned ? "default" : undefined}
-                                            >
-                                                {user.isBanned ? "Unban" : "Ban"}
-                                            </Button>
-                                        ) : (
-                                            <Button
-                                                disabled
-                                                variant="outline"
-                                                title={getBanTooltip(user.role)}
-                                                className="text-sm px-3 py-1 h-auto opacity-50 cursor-not-allowed"
-                                            >
-                                                {user.isBanned ? "Unban" : "Ban"}
-                                            </Button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
+                                </td>
+                                <td className="px-6 py-4">
+                                    <Text as="p" className="text-sm text-muted-foreground whitespace-nowrap">{formatDate(user.createdAt)}</Text>
+                                </td>
+                                <td className="px-6 py-4">
+                                    {canBanUser(user.role) ? (
+                                        <Button
+                                            onClick={() => setSelectedUser(user)}
+                                            className={`text-sm px-3 py-1 h-auto ${user.isBanned ? '' : 'bg-red-600 hover:bg-red-700 border-red-800 text-white'}`}
+                                            variant={user.isBanned ? "default" : undefined}
+                                        >
+                                            {user.isBanned ? "Unban" : "Ban"}
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            disabled
+                                            variant="outline"
+                                            title={getBanTooltip(user.role)}
+                                            className="text-sm px-3 py-1 h-auto opacity-50 cursor-not-allowed"
+                                        >
+                                            {user.isBanned ? "Unban" : "Ban"}
+                                        </Button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
                         </tbody>
                     </table>
 
-                    {users.length === 0 && (
+                    {!fetching && users.length === 0 && (
                         <div className="text-center py-12">
                             <Text as="p" className="text-muted-foreground">No users found</Text>
                         </div>
