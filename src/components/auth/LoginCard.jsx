@@ -30,7 +30,7 @@ export default function LoginCard({ onLogin, onEmailNotVerified, onSwitchToSignU
 
         try {
             const { user, backendUser } = await signInWithEmail(email, password);
-            console.log("Login successful:", user, backendUser);
+            // console.log("Login successful:", user, backendUser);
             onLogin(user, backendUser);
         } catch (error) {
             console.error("Login error:", error);

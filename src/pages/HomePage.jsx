@@ -259,8 +259,8 @@ export default function HomePage() {
                                                 }
                                                 onMuteToggle={handleMuteToggle}
                                                 onTogglePlayPause={handleTogglePlayPause}
-                                                onPlay={() => console.log(`Video ${index} started playing`)}
-                                                onPause={() => console.log(`Video ${index} paused`)}
+                                                // onPlay={() => console.log(`Video ${index} started playing`)}
+                                                // onPause={() => console.log(`Video ${index} paused`)}
                                             />
 
                                             {/* Quiz Overlay - translucent over video */}
