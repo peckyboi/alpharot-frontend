@@ -92,7 +92,6 @@ export default function Layout() {
                     setUserRole(null);
                 }
             } else {
-                // console.log("User is logged out");
                 setUser(null);
                 setIsLoggedIn(false);
                 setUserRole(null);
