@@ -17,7 +17,6 @@ pipelines:
                 AWS_DEFAULT_REGION: $AWS_DEFAULT_REGION
                 S3_BUCKET: 'alpharot-frontend'
                 LOCAL_PATH: 'dist'
-                ACL: 'public-read'
                 DELETE_FLAG: 'true'
             - pipe: atlassian/aws-cloudfront-invalidate:0.6.0
               variables:
