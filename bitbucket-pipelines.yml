@@ -8,6 +8,7 @@ pipelines:
           caches:
             - node
           script:
+            - export VITE_API_URL=$VITE_API_URL
             - npm ci
             - npm run build
             - pipe: atlassian/aws-s3-deploy:1.1.0
