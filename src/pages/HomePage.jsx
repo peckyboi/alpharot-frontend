@@ -12,6 +12,7 @@ import { getTagsBytrending, getApprovedTags } from "../services/tagService";
 import { submitFlag, getUserFlags } from "../services/flagService";
 import { getAuth } from "firebase/auth";
 import { toast } from "sonner";
+import { Bot } from "lucide-react";
 
 export default function HomePage() {
     const [showQuiz, setShowQuiz] = useState(false);
@@ -225,6 +226,12 @@ export default function HomePage() {
                                 >
                                     <div className="h-full w-full px-8 flex items-center justify-center">
                                         <div className="relative w-150 max-w-full h-[90%] bg-black rounded-xl overflow-hidden transition-all duration-300">
+                                            {item.isAI && (
+                                                <div className="absolute top-3 left-3 z-65 flex items-center gap-1.5 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-white text-xs pointer-events-none">
+                                                    <Bot className="w-3.5 h-3.5" />
+                                                    <span>Likely AI-generated</span>
+                                                </div>
+                                            )}
                                             <HLSVideoPlayer
                                                 url={item.hlsUrl}
                                                 playing={index === currentVideoIndex && !isPaused}
