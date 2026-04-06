@@ -104,8 +104,8 @@ export default function UploadFlow() {
 
             const jobId = uploadResponse.data.job_id;
 
-            const pollInterval = 3000;
-            const maxAttempts = 10;
+            const pollInterval = 5000;
+            const maxAttempts = 60;
             let attempts = 0;
 
             const pollJobStatus = async () => {
@@ -273,7 +273,7 @@ export default function UploadFlow() {
 
                         {pollingAttempt > 0 && (
                             <Text as="p" className="text-xs text-muted-foreground mt-4">
-                                Checking status... (Attempt {pollingAttempt}/10)
+                                Checking status... (Attempt {pollingAttempt}/60)
                             </Text>
                         )}
                     </div>
