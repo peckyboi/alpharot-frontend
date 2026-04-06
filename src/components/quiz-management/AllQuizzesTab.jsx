@@ -125,7 +125,7 @@ export default function AllQuizzesTab({ onTotalChange }) {
                         <Select.Trigger>
                             <Select.Value />
                         </Select.Trigger>
-                        <Select.Content>
+                        <Select.Content style={{ maxHeight: '300px', overflowY: 'auto' }}>
                             {categories.map((cat) => (
                                 <Select.Item key={cat} value={cat}>{cat}</Select.Item>
                             ))}
