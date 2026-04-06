@@ -95,7 +95,7 @@ function BossSelect({ bosses, onSelect }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 // Phases: loading | error | select | idle | battle | result
-export default function BossBattle({ open, onClose, preloadedBosses = [], preloadedQuestions = [] }) {
+export default function BossBattle({ open, onClose }) {
     const [phase, setPhase]         = useState('loading');
     const [bosses, setBosses]       = useState([]);
     const [boss, setBoss]           = useState(null);
@@ -122,14 +122,6 @@ export default function BossBattle({ open, onClose, preloadedBosses = [], preloa
     // ── Load ──────────────────────────────────────────────────────────────────
     const loadData = useCallback(async () => {
         setImgLoaded(false);
-
-        if (preloadedBosses.length && preloadedQuestions.length) {
-            setBosses(preloadedBosses);
-            setQuestions(preloadedQuestions);
-            setPhase('select');
-            return;
-        }
-
         setPhase('loading');
         try {
             const [bossData, questionData] = await Promise.all([
@@ -145,7 +137,7 @@ export default function BossBattle({ open, onClose, preloadedBosses = [], preloa
             setErrorMsg(err.message);
             setPhase('error');
         }
-    }, [preloadedBosses, preloadedQuestions]);
+    }, []);
 
     useEffect(() => { if (open) loadData(); }, [open, loadData]);
 

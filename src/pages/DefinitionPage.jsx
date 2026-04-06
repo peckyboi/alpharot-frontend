@@ -8,27 +8,6 @@ import { Loader } from '@/components/retroui/Loader';
 import { useDefinitionCards } from '../queries/dictionaryQueries';
 import DefinitionCard from "../components/definition/DefinitionCard";
 import BossBattle from '../components/BossBattle';
-import { getBosses, getBossQuestions } from '../services/bossBattleService';
-
-// ── Module-level cache — persists for the entire browser session across navigation ──
-// Once populated, re-visiting this page skips the fetch entirely
-const bossCache = { bosses: [], questions: [], loaded: false, loading: false };
-
-function preloadBossData() {
-    if (bossCache.loaded || bossCache.loading) return;
-    bossCache.loading = true;
-
-    Promise.all([getBosses(), getBossQuestions()])
-        .then(([bosses, questions]) => {
-            bossCache.bosses    = bosses;
-            bossCache.questions = questions;
-            bossCache.loaded    = true;
-            bossCache.loading   = false;
-        })
-        .catch(() => {
-            bossCache.loading = false;
-        });
-}
 
 export default function DefinitionPage() {
     const navigate = useNavigate();
@@ -42,11 +21,6 @@ export default function DefinitionPage() {
             return {};
         }
     });
-
-    // ── Trigger preload on mount — uses cache so re-visits are instant ────────
-    useEffect(() => {
-        preloadBossData();
-    }, []);
 
     useEffect(() => {
         localStorage.setItem('definitionLikes', JSON.stringify(likedById));
@@ -152,8 +126,6 @@ export default function DefinitionPage() {
             <BossBattle
                 open={bossBattleOpen}
                 onClose={() => setBossBattleOpen(false)}
-                preloadedBosses={bossCache.bosses}
-                preloadedQuestions={bossCache.questions}
             />
         </main>
     );
