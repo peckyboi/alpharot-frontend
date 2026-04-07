@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getAllQuizzes, getQuizzesByCategory } from '../../services/quizService';
-import { getApprovedTags } from '../../services/tagService';
+import { getAllQuizzes, getQuizzesByCategory } from '@/services/quizService.js';
+import { getApprovedTags } from '@/services/tagService.js';
 import { Text } from '@/components/retroui/Text';
 import { Button } from '@/components/retroui/Button';
 import { Label } from '@/components/retroui/Label';
@@ -125,7 +125,7 @@ export default function AllQuizzesTab({ onTotalChange }) {
                         <Select.Trigger>
                             <Select.Value />
                         </Select.Trigger>
-                        <Select.Content>
+                        <Select.Content style={{ maxHeight: '300px', overflowY: 'auto' }}>
                             {categories.map((cat) => (
                                 <Select.Item key={cat} value={cat}>{cat}</Select.Item>
                             ))}
