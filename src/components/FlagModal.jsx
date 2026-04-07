@@ -4,7 +4,7 @@ import { Popover } from "@/components/retroui/Popover";
 import { Button } from "@/components/retroui/Button";
 import { Text } from "@/components/retroui/Text";
 
-export default function FlagModal({ contentId, isFlagged = false, onBeforeOpen, onSubmit }) {
+export default function FlagModal({ contentId, isFlagged = false, disabled = false, onBeforeOpen, onSubmit }) {
     const [open, setOpen] = useState(false);
     const [reason, setReason] = useState("");
     const [comment, setComment] = useState("");
@@ -12,6 +12,7 @@ export default function FlagModal({ contentId, isFlagged = false, onBeforeOpen, 
     const [error, setError] = useState("");
 
     const handleOpenChange = (newOpen) => {
+        if (disabled && newOpen) return;
         if (newOpen) {
             if (onBeforeOpen && !onBeforeOpen()) return;
         } else {
@@ -44,8 +45,11 @@ export default function FlagModal({ contentId, isFlagged = false, onBeforeOpen, 
         <Popover open={open} onOpenChange={handleOpenChange}>
             <Popover.Trigger asChild>
                 <button
+                    disabled={disabled}
                     className={`flex flex-col items-center gap-1 hover:scale-110 transition-all ${
-                        isFlagged ? "text-destructive" : "text-white hover:text-destructive"
+                        disabled
+                            ? "text-white/40 cursor-not-allowed"
+                            : (isFlagged ? "text-destructive" : "text-white hover:text-destructive")
                     }`}
                 >
                     <Flag className={`w-8 h-8 ${isFlagged ? "fill-destructive" : ""}`} />

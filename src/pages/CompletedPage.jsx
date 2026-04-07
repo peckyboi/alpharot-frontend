@@ -18,6 +18,7 @@ import { Card } from "@/components/retroui/Card";
 import { Loader } from "@/components/retroui/Loader";
 
 export default function CompletedPage() {
+    const isLoggedIn = !!getAuth().currentUser;
     const [categories, setCategories] = useState([]);
     const [selectedCategoryId, setSelectedCategoryId] = useState(null);
     const [content, setContent] = useState([]);
@@ -260,17 +261,15 @@ export default function CompletedPage() {
                                                 contentDesc={item.contentDesc}
                                                 tags={item.tags || []}
                                                 onComment={() => setIsCommentsOpen(!isCommentsOpen)}
+                                                commentDisabled={!isLoggedIn}
                                                 onQuiz={() => setShowQuiz(true)}
+                                                quizDisabled={!isLoggedIn}
                                                 flagSlot={
                                                     <FlagModal
                                                         contentId={item.contentId}
                                                         isFlagged={flaggedContentIds.includes(item.contentId)}
+                                                        disabled={!isLoggedIn}
                                                         onBeforeOpen={() => {
-                                                            const auth = getAuth();
-                                                            if (!auth.currentUser) {
-                                                                showToast("You must be logged in to flag a video", "error");
-                                                                return false;
-                                                            }
                                                             if (flaggedContentIds.includes(item.contentId)) {
                                                                 showToast("You've already reported this video", "info");
                                                                 return false;
