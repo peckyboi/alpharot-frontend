@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { X, Send, Heart, Trash2, Flag, MoreVertical, Reply } from 'lucide-react';
 import { auth } from '../config/firebase.js';
-import { toast } from 'sonner';
+import { showToast } from './Toast';
 import {
     getVideoComments,
     addVideoComment,
@@ -192,10 +192,6 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
     const handleAddComment = async (e) => {
         e.preventDefault();
         if (!newComment.trim()) return;
-        if (!currentUserId) {
-            toast.error("You must be logged in to comment");
-            return;
-        }
         try {
             const targetComment = comments.find((c) => c.commentId === replyingToCommentId);
             const threadParentId = targetComment?.replyToCommentId || targetComment?.commentId || null;
@@ -210,10 +206,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
             setReplyingToCommentId(null);
         } catch (error) {
             console.error("Failed to post comment:", error);
-            const message = error?.message?.includes("Not authorized")
-                ? "You must be logged in to comment"
-                : (error?.message || "Could not post comment. Please try again.");
-            toast.error(message);
+            alert("Could not post comment. Please try again.");
         }
     };
 
@@ -267,7 +260,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
             setComments(prev => prev.filter(c => c.commentId !== deletingComment.commentId));
             setDeletingComment(null);
             setActiveDropdown(null);
-            toast.success("Comment deleted successfully.");
+            showToast("Comment deleted successfully.", "success");
         } catch (error) {
             throw new Error(error.message || "Failed to delete comment.");
         }
@@ -285,7 +278,7 @@ export default function VideoCommentPanel({ videoId, isOpen, onClose }) {
         try {
             await flagVideoComment(videoId, flaggingComment.commentId, reason);
             setFlaggingComment(null);
-            toast.success("Comment reported to moderators.");
+            showToast("Comment reported to moderators.", "success");
         } catch (error) {
             throw new Error(error.message || "Failed to flag comment.");
         }
