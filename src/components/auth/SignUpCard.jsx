@@ -43,7 +43,6 @@ export default function SignUpCard({ onSignUp, onVerificationPending, onSwitchTo
 
         try {
             const { user, backendUser, emailVerificationSent } = await signUpWithEmail(email, password);
-            console.log("Sign up successful:", user, backendUser);
             if (emailVerificationSent && onVerificationPending) {
                 onVerificationPending();
             } else {

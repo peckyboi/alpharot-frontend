@@ -2,7 +2,12 @@ import { useEffect, useState, useCallback } from "react";
 import { getAuth } from "firebase/auth";
 import { RefreshCw, Search, Tag, X, Plus, Check } from "lucide-react";
 import { toast } from "sonner";
-import { approveTag } from "../services/tagService";
+import {
+    getTagApprovalJobStatus,
+    getTagCreateJobStatus,
+    startTagApprovalJob,
+    startTagCreateJob,
+} from "../services/tagService";
 
 // Retro UI Components
 import { Button } from "@/components/retroui/Button";
@@ -31,8 +36,14 @@ export default function TagManagementPage() {
     const [newTagName, setNewTagName] = useState("");
     const [newTagDesc, setNewTagDesc] = useState("");
     const [creating, setCreating] = useState(false);
+    const [createStatus, setCreateStatus] = useState("");
+    const [createProgress, setCreateProgress] = useState(0);
+    const [createMessage, setCreateMessage] = useState("");
     const [createError, setCreateError] = useState(null);
     const [approvingTagId, setApprovingTagId] = useState(null);
+    const [approvalStatus, setApprovalStatus] = useState("");
+    const [approvalProgress, setApprovalProgress] = useState(0);
+    const [approvalMessage, setApprovalMessage] = useState("");
 
     const fetchTags = useCallback(async () => {
         setLoading(true);
@@ -78,30 +89,63 @@ export default function TagManagementPage() {
         if (!newTagName.trim()) return;
 
         setCreating(true);
+        setCreateStatus("queued");
+        setCreateProgress(0);
+        setCreateMessage("Queued for tag creation");
         setCreateError(null);
 
         try {
-            const auth = getAuth();
-            const token = await auth.currentUser.getIdToken();
-
-            const response = await fetch(`${API_URL}/tags`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    tagName: newTagName.trim(),
-                    tagDesc: newTagDesc.trim() || null,
-                    isApproved: true
-                }),
+            const startResponse = await startTagCreateJob({
+                tagName: newTagName.trim(),
+                isApproved: true,
             });
+            const jobId = startResponse?.data?.job_id;
 
-            if (!response.ok) {
-                const text = await response.text();
-                const errorMsg = text || "Failed to create tag";
-                setCreateError(errorMsg);
-                toast.error("Failed to create tag.", { description: errorMsg });
+            if (!jobId) {
+                throw new Error("No create job ID received.");
+            }
+
+            const pollInterval = 200;
+            const maxAttempts = 450;
+            let attempts = 0;
+            let isCompleted = false;
+
+            while (attempts < maxAttempts) {
+                attempts++;
+                const statusResponse = await getTagCreateJobStatus(jobId);
+                const job = statusResponse?.data;
+
+                if (!job) {
+                    throw new Error("Failed to retrieve create progress.");
+                }
+
+                const status = (job.status || "queued").toLowerCase();
+                const progress = typeof job.progress === "number" ? job.progress : 0;
+                const message = typeof job.message === "string" ? job.message : "";
+
+                setCreateStatus(status);
+                setCreateProgress(progress);
+                setCreateMessage(message);
+
+                if (status === "completed") {
+                    isCompleted = true;
+                    break;
+                }
+
+                if (status === "failed") {
+                    const errorMsg = job.error || "Failed to create tag";
+                    setCreateError(errorMsg);
+                    toast.error("Failed to create tag.", { description: errorMsg });
+                    return;
+                }
+
+                await new Promise((resolve) => setTimeout(resolve, pollInterval));
+            }
+
+            if (!isCompleted) {
+                toast.error("Tag creation timed out.", {
+                    description: "Creation is taking longer than expected. Please refresh shortly.",
+                });
                 return;
             }
 
@@ -113,7 +157,11 @@ export default function TagManagementPage() {
             toast.success("Tag created successfully!");
         } catch (err) {
             console.error("Error creating tag:", err);
-            const errorMsg = err.message || "Failed to create tag";
+            const errorMsg =
+                err?.response?.data?.error ||
+                err?.response?.data ||
+                err.message ||
+                "Failed to create tag";
             setCreateError(errorMsg);
             toast.error("Failed to create tag.", { description: errorMsg });
         } finally {
@@ -123,21 +171,78 @@ export default function TagManagementPage() {
 
     const handleApproveTag = async (tagId, tagName) => {
         setApprovingTagId(tagId);
+        setApprovalStatus("queued");
+        setApprovalProgress(0);
+        setApprovalMessage("Queued for approval and badge generation");
+
         try {
-            await approveTag(tagId);
-            setRefreshKey((prev) => prev + 1);
-            toast.success(`Tag "${tagName}" approved successfully!`);
+            const startResponse = await startTagApprovalJob(tagId);
+            const jobId = startResponse?.data?.job_id;
+
+            if (!jobId) {
+                throw new Error("No approval job ID received.");
+            }
+
+            const pollInterval = 200;
+            const maxAttempts = 450;
+            let attempts = 0;
+
+            while (attempts < maxAttempts) {
+                attempts++;
+                const statusResponse = await getTagApprovalJobStatus(jobId);
+                const job = statusResponse?.data;
+
+                if (!job) {
+                    throw new Error("Failed to retrieve approval progress.");
+                }
+
+                const status = (job.status || "queued").toLowerCase();
+                const progress = typeof job.progress === "number" ? job.progress : 0;
+                const message = typeof job.message === "string" ? job.message : "";
+
+                setApprovalStatus(status);
+                setApprovalProgress(progress);
+                setApprovalMessage(message);
+
+                if (status === "completed") {
+                    setRefreshKey((prev) => prev + 1);
+                    toast.success(`Tag "${tagName}" approved successfully!`);
+                    return;
+                }
+
+                if (status === "failed") {
+                    const errorMsg = job.error || "Badge generation failed.";
+                    toast.error("Failed to approve tag.", { description: errorMsg });
+                    return;
+                }
+
+                await new Promise((resolve) => setTimeout(resolve, pollInterval));
+            }
+
+            toast.error("Approval timed out.", {
+                description: "Badge generation is taking longer than expected. Please refresh shortly.",
+            });
         } catch (err) {
             console.error("Error approving tag:", err);
-            toast.error("Failed to approve tag.", { description: err?.response?.data || err.message || "Badge generation failed." });
+            const errorMsg =
+                err?.response?.data?.error ||
+                err?.response?.data ||
+                err.message ||
+                "Badge generation failed.";
+            toast.error("Failed to approve tag.", { description: errorMsg });
         } finally {
             setApprovingTagId(null);
+            setApprovalStatus("");
+            setApprovalProgress(0);
+            setApprovalMessage("");
         }
     };
 
     const filteredTags = tags.filter((tag) =>
         (tag.tagName || "").toLowerCase().includes(searchQuery.trim().toLowerCase()),
     );
+    const normalizedCreateProgress = Math.max(0, Math.min(100, createProgress));
+    const normalizedApprovalProgress = Math.max(0, Math.min(100, approvalProgress));
 
     const formatDate = (dateString) => {
         if (!dateString) return "N/A";
@@ -315,16 +420,45 @@ export default function TagManagementPage() {
                                                     </td>
                                                     <td className="px-4 py-3">
                                                         {!tag.isApproved && (
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                disabled={approvingTagId === tag.tagId}
-                                                                onClick={() => handleApproveTag(tag.tagId, tag.tagName)}
-                                                                className="gap-1.5 text-xs"
-                                                            >
-                                                                <Check className="w-3.5 h-3.5" />
-                                                                {approvingTagId === tag.tagId ? "Approving..." : "Approve"}
-                                                            </Button>
+                                                            <div className="min-w-[190px] space-y-2">
+                                                                <Button
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    disabled={approvingTagId !== null}
+                                                                    onClick={() => handleApproveTag(tag.tagId, tag.tagName)}
+                                                                    className="gap-1.5 text-xs"
+                                                                >
+                                                                    <Check className="w-3.5 h-3.5" />
+                                                                    {approvingTagId === tag.tagId ? "Generating badge..." : "Approve"}
+                                                                </Button>
+
+                                                                {approvingTagId === tag.tagId && (
+                                                                    <div>
+                                                                        <div className="flex justify-between text-[11px] text-muted-foreground mb-1">
+                                                                            <span className="capitalize">{approvalStatus || "queued"}</span>
+                                                                            <span>{Math.round(normalizedApprovalProgress)}%</span>
+                                                                        </div>
+                                                                        <div
+                                                                            className="w-full h-2.5 bg-muted border-2 border-black rounded overflow-hidden"
+                                                                            role="progressbar"
+                                                                            aria-label="Tag badge generation progress"
+                                                                            aria-valuemin={0}
+                                                                            aria-valuemax={100}
+                                                                            aria-valuenow={Math.round(normalizedApprovalProgress)}
+                                                                        >
+                                                                            <div
+                                                                                className="h-full bg-primary transition-all duration-500 ease-out"
+                                                                                style={{ width: `${normalizedApprovalProgress}%` }}
+                                                                            />
+                                                                        </div>
+                                                                        {!!approvalMessage && (
+                                                                            <p className="mt-1 text-[11px] text-muted-foreground">
+                                                                                {approvalMessage}
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         )}
                                                     </td>
                                                 </tr>
@@ -340,7 +474,13 @@ export default function TagManagementPage() {
             {/* Create Tag Dialog */}
             <Dialog open={showCreateModal} onOpenChange={(open) => {
                 setShowCreateModal(open);
-                if (!open) setCreateError(null);
+                if (!open) {
+                    setCreating(false);
+                    setCreateStatus("");
+                    setCreateProgress(0);
+                    setCreateMessage("");
+                    setCreateError(null);
+                }
             }}>
                 <Dialog.Content size="md">
                     <Dialog.Header>
@@ -381,6 +521,37 @@ export default function TagManagementPage() {
                                     className="w-full px-4 py-2 rounded border-2 shadow-md transition focus:outline-hidden focus:shadow-xs resize-none"
                                 />
                             </div>
+
+                            {createError && (
+                                <Alert status="error">
+                                    <Alert.Description>{createError}</Alert.Description>
+                                </Alert>
+                            )}
+
+                            {(creating || createProgress > 0) && (
+                                <div>
+                                    <div className="flex justify-between text-xs text-muted-foreground mb-2">
+                                        <span className="capitalize">{createStatus || "queued"}</span>
+                                        <span>{Math.round(normalizedCreateProgress)}%</span>
+                                    </div>
+                                    <div
+                                        className="w-full h-3 bg-muted border-2 border-black rounded overflow-hidden"
+                                        role="progressbar"
+                                        aria-label="Tag creation progress"
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={Math.round(normalizedCreateProgress)}
+                                    >
+                                        <div
+                                            className="h-full bg-primary transition-all duration-500 ease-out"
+                                            style={{ width: `${normalizedCreateProgress}%` }}
+                                        />
+                                    </div>
+                                    {!!createMessage && (
+                                        <p className="mt-2 text-xs text-muted-foreground">{createMessage}</p>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <Dialog.Footer>

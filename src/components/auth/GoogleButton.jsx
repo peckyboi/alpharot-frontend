@@ -6,7 +6,6 @@ export default function GoogleButton({ label, onSuccess, onError }) {
     const handleGoogleSignIn = async () => {
         try {
             const { user, backendUser } = await signInWithGoogle();
-            console.log("Google sign in successful:", user);
             if (onSuccess) {
                 onSuccess(user, backendUser);
             }

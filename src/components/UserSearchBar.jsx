@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Search, X } from "lucide-react";
+import { Input } from "@/components/retroui/Input";
 
 /**
  * Reusable debounced search bar for user lookups.
@@ -33,19 +34,20 @@ export default function UserSearchBar({
     };
 
     return (
-        <div className={`relative flex items-center ${className}`}>
-            <Search className="absolute left-3 w-4 h-4 text-text-muted pointer-events-none" />
-            <input
+        <div className={`relative ${className}`}>
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground z-10 pointer-events-none" />
+            <Input
                 type="text"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder={placeholder}
-                className="w-full pl-9 pr-9 py-2 bg-dark-sidebar border border-dark-border rounded-lg text-white text-sm placeholder-text-muted focus:outline-none focus:border-cyan-accent transition"
+                className="pl-9 pr-9"
             />
             {value && (
                 <button
+                    type="button"
                     onClick={handleClear}
-                    className="absolute right-3 text-text-muted hover:text-white transition cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition cursor-pointer"
                     aria-label="Clear search"
                 >
                     <X className="w-4 h-4" />

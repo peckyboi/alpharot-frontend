@@ -31,7 +31,7 @@ export default function AuthPage() {
     }
 
     const handleAuth = (firebaseUser, backendUser) => {
-        console.log("Authentication successful:", firebaseUser.email, backendUser);
+        // console.log("Authentication successful:", firebaseUser.email, backendUser);
         toast.success("Logged in successfully!");
         // No explicit navigate — the if (user) check above redirects once Layout sets the role
     };

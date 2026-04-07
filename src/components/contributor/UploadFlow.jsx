@@ -145,7 +145,7 @@ export default function UploadFlow() {
                                 );
 
                                 if (contentResponse.data) {
-                                    console.log('Content saved successfully:', contentResponse.data);
+                                    // console.log('Content saved successfully:', contentResponse.data);
                                     toast.success("Video Submitted!", { description: "Your video has been submitted for review.", action: { label: "Close", onClick: () => {} } });
                                     resetFlow();
                                 } else {

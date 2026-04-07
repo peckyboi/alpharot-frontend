@@ -8,6 +8,7 @@ import { Loader } from '@/components/retroui/Loader';
 import { useDefinitionCards } from '../queries/dictionaryQueries';
 import DefinitionCard from "../components/definition/DefinitionCard";
 import BossBattle from '../components/BossBattle';
+import BossBattleButton from '../components/BossBattleButton';
 
 export default function DefinitionPage() {
     const navigate = useNavigate();
@@ -91,36 +92,7 @@ export default function DefinitionPage() {
             </div>
 
             {/* ── Boss Battle Sticker ─────────────────────────────────────────── */}
-            <button
-                onClick={() => setBossBattleOpen(true)}
-                aria-label="Open Boss Battle minigame"
-                className="
-                    fixed bottom-6 right-6 z-30
-                    flex flex-col items-center justify-center gap-0.5
-                    w-16 h-16
-                    bg-black
-                    rounded-full
-                    ring-2 ring-orange-500 ring-offset-2 ring-offset-background
-                    shadow-[3px_3px_0px_0px_#000]
-                    hover:shadow-[1px_1px_0px_0px_#000]
-                    hover:translate-x-[2px] hover:translate-y-[2px]
-                    active:shadow-none active:translate-x-[3px] active:translate-y-[3px]
-                    transition-all duration-100
-                    cursor-pointer
-                    group
-                    select-none
-                "
-            >
-                <span className="text-xl leading-none group-hover:scale-125 transition-transform duration-150">
-                    💀
-                </span>
-                <span className="text-[8px] font-black tracking-widest uppercase text-orange-500 leading-none">
-                    BOSS
-                </span>
-                <span className="text-[8px] font-black tracking-widest uppercase text-white leading-none">
-                    BATTLE
-                </span>
-            </button>
+            <BossBattleButton onClick={() => setBossBattleOpen(true)} />
 
             {/* ── Boss Battle Modal ───────────────────────────────────────────── */}
             <BossBattle
