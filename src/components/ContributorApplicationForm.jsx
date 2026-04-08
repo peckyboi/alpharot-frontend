@@ -16,6 +16,7 @@ export default function ContributorApplicationForm() {
     const [application, setApplication] = useState(null);
     const [loading, setLoading] = useState(true);
     const [agreedToGuidelines, setAgreedToGuidelines] = useState(false);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         fetchMyApplication();
