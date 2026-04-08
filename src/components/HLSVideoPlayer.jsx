@@ -45,9 +45,12 @@ const HLSVideoPlayer = ({
     contentDesc,
     tags = [],
     onComment,
+    commentDisabled = false,
     onQuiz,
+    quizDisabled = false,
     onMuteToggle,
     onFlag,
+    flagDisabled = false,
     isFlagged = false,
     flagSlot,
 }) => {
@@ -264,7 +267,12 @@ const HLSVideoPlayer = ({
                     {onComment && (
                         <button
                             onClick={onComment}
-                            className="flex flex-col items-center gap-1 text-white hover:text-primary hover:scale-110 transition-all"
+                            disabled={commentDisabled}
+                            className={`flex flex-col items-center gap-1 transition-all ${
+                                commentDisabled
+                                    ? "text-white/40 cursor-not-allowed"
+                                    : "text-white hover:text-primary hover:scale-110"
+                            }`}
                         >
                             <MessageCircle className="w-8 h-8" />
                             <Text as="p" className="text-xs font-semibold text-inherit">Comment</Text>
@@ -273,7 +281,12 @@ const HLSVideoPlayer = ({
                     {onQuiz && (
                         <button
                             onClick={onQuiz}
-                            className="flex flex-col items-center gap-1 text-white hover:text-primary hover:scale-110 transition-all"
+                            disabled={quizDisabled}
+                            className={`flex flex-col items-center gap-1 transition-all ${
+                                quizDisabled
+                                    ? "text-white/40 cursor-not-allowed"
+                                    : "text-white hover:text-primary hover:scale-110"
+                            }`}
                         >
                             <HelpCircle className="w-8 h-8" />
                             <Text as="p" className="text-xs font-semibold text-inherit">Quiz</Text>
@@ -282,8 +295,11 @@ const HLSVideoPlayer = ({
                     {flagSlot || (onFlag && (
                         <button
                             onClick={onFlag}
-                            className={`flex flex-col items-center gap-1 hover:scale-110 transition-all ${
-                                isFlagged ? "text-destructive" : "text-white hover:text-destructive"
+                            disabled={flagDisabled}
+                            className={`flex flex-col items-center gap-1 transition-all ${
+                                flagDisabled
+                                    ? "text-white/40 cursor-not-allowed"
+                                    : (isFlagged ? "text-destructive hover:scale-110" : "text-white hover:text-destructive hover:scale-110")
                             }`}
                         >
                             <Flag className={`w-8 h-8 ${isFlagged ? "fill-destructive" : ""}`} />
