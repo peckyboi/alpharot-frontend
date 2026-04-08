@@ -1,5 +1,10 @@
 import { X } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/retroui/Button";
+import { Card } from "@/components/retroui/Card";
+import { Text } from "@/components/retroui/Text";
+import { Label } from "@/components/retroui/Label";
+import { Alert } from "@/components/retroui/Alert";
 
 export default function ContributorApplicationModal({ application, onClose, onApprove, onReject }) {
     const [rejectionReason, setRejectionReason] = useState("");
@@ -45,85 +50,90 @@ export default function ContributorApplicationModal({ application, onClose, onAp
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-            <div className="bg-dark-sidebar border border-dark-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-bold text-white">Review Contributor Application</h2>
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+            <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                <Card.Header className="flex flex-row items-center justify-between">
+                    <Card.Title>Review Contributor Application</Card.Title>
                     <button
                         onClick={onClose}
-                        className="text-text-secondary hover:text-white transition"
+                        className="text-muted-foreground hover:text-foreground transition"
                     >
                         <X className="w-5 h-5" />
                     </button>
-                </div>
+                </Card.Header>
 
-                <div className="mb-6">
-                    <div className="mb-4">
-                        <p className="text-text-secondary text-sm">Applicant:</p>
-                        <p className="text-white font-semibold text-lg">{application.userName}</p>
-                        <p className="text-text-secondary text-sm">{application.userEmail}</p>
+                <Card.Content className="space-y-4">
+                    {/* Applicant info */}
+                    <div>
+                        <Text as="p" className="text-sm text-muted-foreground mb-1">Applicant</Text>
+                        <Text as="p" className="font-semibold">{application.userName}</Text>
+                        <Text as="p" className="text-sm text-muted-foreground">{application.userEmail}</Text>
                     </div>
 
-                    <div className="mb-4">
-                        <p className="text-text-secondary text-sm">Applied:</p>
-                        <p className="text-white">{new Date(application.submittedAt).toLocaleString()}</p>
+                    {/* Date */}
+                    <div>
+                        <Text as="p" className="text-sm text-muted-foreground mb-1">Applied</Text>
+                        <Text as="p">{new Date(application.submittedAt).toLocaleString()}</Text>
                     </div>
 
-                    <div className="mb-4">
-                        <p className="text-text-secondary text-sm mb-2">Application Reason:</p>
-                        <div className="bg-dark-bg border border-dark-border rounded p-4">
-                            <p className="text-white whitespace-pre-wrap">{application.applicationReason}</p>
+                    {/* Reason */}
+                    <div>
+                        <Text as="p" className="text-sm text-muted-foreground mb-2">Application Reason</Text>
+                        <div className="border-2 border-black rounded px-3 py-2 bg-muted">
+                            <Text as="p" className="whitespace-pre-wrap">{application.applicationReason}</Text>
                         </div>
                     </div>
-                </div>
 
-                <div className="mb-6">
-                    <label className="block text-white font-medium mb-2">
-                        Rejection Reason (if rejecting)
-                    </label>
-                    <textarea
-                        value={rejectionReason}
-                        onChange={(e) => setRejectionReason(e.target.value)}
-                        placeholder="Enter reason for rejection..."
-                        maxLength={500}
-                        className="w-full bg-dark-bg border border-dark-border rounded px-3 py-2 text-white placeholder-text-secondary resize-none focus:outline-none focus:border-cyan-accent"
-                        rows="3"
-                    />
-                    <p className="text-xs text-text-secondary mt-1">
-                        {rejectionReason.length}/500 characters
-                    </p>
-                </div>
-
-                {error && (
-                    <div className="mb-4 p-3 bg-red-900/20 border border-red-500 rounded">
-                        <p className="text-red-400 text-sm">{error}</p>
+                    {/* Rejection reason */}
+                    <div>
+                        <Label className="block font-medium mb-2">
+                            Rejection Reason (if rejecting)
+                        </Label>
+                        <textarea
+                            value={rejectionReason}
+                            onChange={(e) => setRejectionReason(e.target.value)}
+                            placeholder="Enter reason for rejection..."
+                            maxLength={500}
+                            className="w-full border-2 border-black rounded px-3 py-2 bg-background text-foreground placeholder:text-muted-foreground resize-none focus:outline-none"
+                            rows="3"
+                        />
+                        <Text as="p" className="text-xs text-muted-foreground mt-1">
+                            {rejectionReason.length}/500 characters
+                        </Text>
                     </div>
-                )}
 
-                <div className="flex gap-3">
-                    <button
+                    {error && (
+                        <Alert status="error">
+                            <Alert.Description className="text-red-800">{error}</Alert.Description>
+                        </Alert>
+                    )}
+                </Card.Content>
+
+                <div className="flex gap-3 p-6 pt-0">
+                    <Button
+                        variant="outline"
                         onClick={onClose}
                         disabled={submitting}
-                        className="flex-1 px-4 py-2 bg-dark-bg border border-dark-border text-white rounded hover:bg-dark-hover transition disabled:opacity-50"
+                        className="flex-1"
                     >
                         Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         onClick={handleReject}
                         disabled={submitting}
-                        className="flex-1 px-4 py-2 rounded font-semibold transition disabled:opacity-50 bg-red-600 hover:bg-red-700 text-white"
+                        className="flex-1 bg-red-600 hover:bg-red-700 border-red-800 text-white"
                     >
                         {submitting && action === "reject" ? "Rejecting..." : "Reject"}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         onClick={handleApprove}
                         disabled={submitting}
-                        className="flex-1 px-4 py-2 rounded font-semibold transition disabled:opacity-50 bg-green-600 hover:bg-green-700 text-white"
+                        className="flex-1 bg-green-600 hover:bg-green-700 border-green-800 text-white"
                     >
                         {submitting && action === "approve" ? "Approving..." : "Approve"}
-                    </button>
+                    </Button>
                 </div>
-            </div>
+            </Card>
         </div>
     );
 }
