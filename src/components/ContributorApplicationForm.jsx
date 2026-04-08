@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/retroui/Button";
 import { Card } from "@/components/retroui/Card";
 import { Text } from "@/components/retroui/Text";
@@ -10,6 +11,7 @@ import { getMyApplication, submitApplication } from "@/services/contributorAppli
 import { toast } from "sonner";
 
 export default function ContributorApplicationForm() {
+    const navigate = useNavigate();
     const [applicationReason, setApplicationReason] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [success, setSuccess] = useState(false);
@@ -83,7 +85,7 @@ export default function ContributorApplicationForm() {
     if (success) {
         return (
             <div className="flex items-center justify-center min-h-screen p-4">
-                <div className="max-w-4xl w-full text-center">
+                <div className="max-w-lg w-full text-center mx-auto">
                     <div className="w-16 h-16 bg-green-300 border-2 border-green-800 rounded-full flex items-center justify-center mx-auto mb-4">
                         <svg className="w-8 h-8 text-green-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -94,8 +96,8 @@ export default function ContributorApplicationForm() {
                         Thank you for applying to be a contributor. Our moderators will review your application soon.
                         You will receive an email notification once a decision has been made.
                     </Text>
-                    <Button onClick={() => window.location.reload()}>
-                        Refresh Page
+                    <Button className="mx-auto" onClick={() => navigate("/home")}>
+                        Return to Home
                     </Button>
                 </div>
             </div>
