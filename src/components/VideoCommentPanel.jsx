@@ -84,6 +84,13 @@ function DeleteCommentModal({ commentInfo, open, onClose, onConfirm }) {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 
+    useEffect(() => {
+        if (open) {
+            setSubmitting(false);
+            setError('');
+        }
+    }, [open, commentInfo?.commentId]);
+
     const handleConfirm = async () => {
         setSubmitting(true);
         setError('');
@@ -91,6 +98,7 @@ function DeleteCommentModal({ commentInfo, open, onClose, onConfirm }) {
             await onConfirm();
         } catch (err) {
             setError(err.message || 'Failed to delete comment.');
+        } finally {
             setSubmitting(false);
         }
     };
