@@ -3,13 +3,13 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyCpGX6N5Z4zBcrlgq37oEjb_ek1llNeThA",
-    authDomain: "alpharot-e5307.firebaseapp.com",
-    projectId: "alpharot-e5307",
-    storageBucket: "alpharot-e5307.firebasestorage.app",
-    messagingSenderId: "120070578542",
-    appId: "1:120070578542:web:489ddb1869a414f89c217f",
-    measurementId: "G-8H0RKGWKQQ"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
 
 const app = initializeApp(firebaseConfig);
